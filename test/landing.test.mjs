@@ -45,11 +45,24 @@ test('the visual system follows Another light and dark theme tokens', async () =
   assert.match(styles, /prefers-color-scheme:dark/);
 });
 
-test('desktop download links come from the downloads service, never from the bucket', async () => {
+test('desktop download links come from the downloads service, through its generated client, never from the bucket', async () => {
   const releases = await readFile(new URL('../app/api/releases/route.ts', import.meta.url), 'utf8');
-  assert.match(releases, /\/download\/index\.json/);
+  assert.match(releases, /AnotherDownloadsClientClient/);
+  assert.match(releases, /procedures\.downloadIndex/);
+  assert.match(releases, /compactKeys: true/);
   assert.match(releases, /entry\.url !== link/);
-  assert.doesNotMatch(releases, /objectstorage|releases\.\$\{|assets\.|Portable|FileName/);
+  assert.doesNotMatch(releases, /objectstorage|releases\.\$\{|assets\.|Portable|FileName|index\.json|response\.json/);
+});
+
+test('the client is generated from the service schema and never committed', async () => {
+  const schema = await readFile(new URL('../schema/public.cstack', import.meta.url), 'utf8');
+  assert.match(schema, /^transport rpc$/m);
+  assert.match(schema, /procedure downloadIndex\(\): DownloadIndex/);
+  const {execFileSync} = await import('node:child_process');
+  const tracked = execFileSync('git', ['ls-files', 'generated'], {cwd: new URL('..', import.meta.url), encoding: 'utf8'});
+  assert.equal(tracked.trim(), '', 'generated files are not committed');
+  const ignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
+  assert.match(ignore, /^generated$/m);
 });
 
 test('no file of the site names an object storage address', async () => {

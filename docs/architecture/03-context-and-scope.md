@@ -11,7 +11,7 @@ flowchart LR
   downloads["Downloads service<br/>[External system: another-releases]<br/>Serves the installers and the update feeds"]
   stores["App stores<br/>[External system]<br/>Google Play, App Store"]
   visitor -->|Opens /en or /fr, HTTPS| site
-  site -->|Reads /download/index.json, HTTPS JSON| downloads
+  site -->|Calls downloadIndex on /public/rpc, compact CBOR| downloads
   visitor -->|Follows /download/platform, HTTPS| downloads
   visitor -.->|Not linked yet| stores
 ```
@@ -19,7 +19,7 @@ flowchart LR
 | Boundary | What crosses it | Code |
 |---|---|---|
 | Visitor to site | Page requests for `/`, `/en`, `/fr` and `/api/releases` | [proxy.ts](../../proxy.ts), [app/](../../app) |
-| Site to downloads service | `GET /download/index.json` | [route.ts](../../app/api/releases/route.ts) |
+| Site to downloads service | the procedure `downloadIndex`, `POST /public/rpc/...`, CBOR with compact keys, no JSON | [route.ts](../../app/api/releases/route.ts) |
 | Visitor to downloads service | `GET /download/<platform>`, which redirects to the installer | [route.ts](../../app/api/releases/route.ts) |
 | Visitor to app stores | Nothing yet: the mobile buttons have no link | [downloads.ts](../../app/downloads.ts) |
 

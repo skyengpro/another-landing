@@ -1,0 +1,41 @@
+// another-releases, the public schema (ADR-0084): what the landing page asks. Served on `/public/rpc` of the downloads host,
+// to anyone. Compact on the wire but not signed: an anonymous reader has no key to sign with.
+//
+// The files themselves (`/desktop/<stage>/<file>`, `/download/<platform>`) are not here. They are plain HTTP, because an
+// installed app, a browser and `vpk` read them as files and follow a redirect.
+
+transport rpc
+
+datasource db {
+  provider = "none"
+}
+
+auth Principal {
+  id String
+}
+
+enum Availability {
+  available
+  unavailable
+}
+
+// One desktop platform of the downloads page.
+type PlatformEntry {
+  // `windows`, `mac` or `linux`.
+  platform String
+  status   Availability
+  // The newest version, when there is one.
+  version  String?
+  // The newest five versions, newest first.
+  versions String[]
+  // The short link (`/download/<platform>` on this host), when the installer is available.
+  url      String?
+}
+
+type DownloadIndex {
+  platforms PlatformEntry[]
+}
+
+// What the downloads page shows: one entry per platform, from the newest release.
+procedure downloadIndex(): DownloadIndex
+  @allow(true)

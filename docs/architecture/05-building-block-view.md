@@ -15,7 +15,7 @@ flowchart TB
   proxy --> pages
   pages -->|Renders| picker
   picker -->|GET /api/releases, JSON| route
-  route -->|GET /download/index.json, HTTPS| downloads
+  route -->|downloadIndex on /public/rpc, compact CBOR| downloads
 ```
 
 | Block | Code | Responsibility |

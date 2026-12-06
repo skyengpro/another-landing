@@ -10,7 +10,16 @@ Mobile download buttons intentionally remain unavailable until their store URLs 
 
 ## Desktop
 
-Desktop downloads resolve through `/api/releases`, which asks the downloads service (another-releases, on `downloads.<domain>`) for `/download/index.json`: for each platform, whether an installer exists, the newest version and the five most recent. The service reads the release bucket, which is private. The landing never reads the bucket and holds no bucket address.
+Desktop downloads resolve through `/api/releases`, which asks the downloads service (another-releases, on `downloads.<domain>`) for its index: for each platform, whether an installer exists, the newest version and the five most recent. The service reads the release bucket, which is private. The landing never reads the bucket and holds no bucket address.
+
+The route asks the service through a **generated TypeScript client**. The schema, `schema/public.cstack`, is a copy of the file
+`crates/bin/another-releases/schema/public.cstack` of another-backend (the service is built from the original). `npm run generate`
+runs `@cratestack/cli` (0.23.1) on it and writes `generated/downloads/`, which git ignores: no generated file is committed. The client
+speaks CBOR with compact keys, with no JSON, and the index is anonymous, so it is not signed. When the schema changes in
+another-backend, copy the file here by hand and run `npm run generate` again.
+
+The generated client imports its own files as `./runtime.js`, which is TypeScript source. `next.config.ts` aliases `.js` to `.ts`
+for webpack. The Docker image generates the client in a Debian stage, because the CLI's binary does not run on Alpine.
 
 Each button links to the service's short link, `https://downloads.<domain>/download/<platform>` (`windows`, `mac` or `linux`). The service redirects it to a short-lived presigned URL of the installer, with a clean file name. The route returns a link only when it is exactly that short link, so the page cannot be made to link anywhere else. It caches the answer for five minutes. A failed or malformed answer leaves that platform visibly unavailable rather than linking visitors to an invalid download.
 

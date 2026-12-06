@@ -1,4 +1,5 @@
 import {NextResponse} from 'next/server';
+import {AnotherDownloadsClientClient} from '../../../generated/downloads/src/index';
 
 // Read per request, so the origin below can be set when the container starts.
 export const dynamic = 'force-dynamic';
@@ -43,12 +44,18 @@ function releaseFor(platform: Platform, entries: unknown[], base: string): Relea
   return {platform, status: 'available', version: entry.version, downloadUrl: link, versions};
 }
 
+// The downloads service's public API, from its schema (`schema/public.cstack`): a generated client, built on `npm run generate`.
+// It speaks CBOR with compact keys, with no JSON. The index is anonymous, so it is not signed.
+const fiveMinutes = 5 * 60 * 1000;
+let kept: {origin: string; at: number; entries: unknown[]} | undefined;
+
 async function index(base: string): Promise<unknown[]> {
-  const response = await fetch(`${base}/download/index.json`, {next: {revalidate: 300}});
-  if (!response.ok) throw new Error(`The downloads service returned ${response.status}`);
-  const body = await response.json() as {platforms?: unknown};
-  if (!Array.isArray(body.platforms)) throw new Error('The downloads service answered with no platform list');
-  return body.platforms;
+  if (kept && kept.origin === base && Date.now() - kept.at < fiveMinutes) return kept.entries;
+  const client = new AnotherDownloadsClientClient(base, {compactKeys: true});
+  const answer = await client.procedures.downloadIndex({});
+  if (!Array.isArray(answer.platforms)) throw new Error('The downloads service answered with no platform list');
+  kept = {origin: base, at: Date.now(), entries: answer.platforms};
+  return answer.platforms;
 }
 
 export async function GET() {

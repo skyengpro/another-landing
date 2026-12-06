@@ -6,15 +6,29 @@ WORKDIR /app
 # Some Next.js dependencies expect glibc-compatible interfaces on Alpine.
 RUN apk add --no-cache libc6-compat
 
-FROM base AS dependencies
+# The downloads client is generated from `schema/public.cstack` by `@cratestack/cli`, whose prebuilt binary is for glibc, not for
+# Alpine's musl. So the client is generated on Debian, in a stage of its own, and only its TypeScript source goes on.
+FROM node:22-bookworm-slim AS generate
+
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
 
 COPY package.json package-lock.json ./
 RUN npm ci
+COPY schema ./schema
+RUN npm run generate
+
+FROM base AS dependencies
+
+COPY package.json package-lock.json ./
+# No install scripts here: the CLI's binary is fetched by its install script, and it is not needed on Alpine.
+RUN npm ci --ignore-scripts
 
 FROM base AS builder
 
 COPY --from=dependencies /app/node_modules ./node_modules
 COPY . ./
+COPY --from=generate /app/generated ./generated
 RUN npm run build
 
 FROM node:22-alpine AS runtime
