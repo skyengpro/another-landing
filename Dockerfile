@@ -8,7 +8,8 @@ RUN apk add --no-cache libc6-compat
 
 # The downloads client is generated from `schema/public.cstack` by `@cratestack/cli`, whose prebuilt binary is for glibc, not for
 # Alpine's musl. So the client is generated on Debian, in a stage of its own, and only its TypeScript source goes on.
-FROM node:22-bookworm-slim AS generate
+# The binary needs glibc 2.39 or newer: bookworm has 2.36, trixie (Debian 13) has 2.41.
+FROM node:22-trixie-slim AS generate
 
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
