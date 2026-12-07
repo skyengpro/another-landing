@@ -12,8 +12,8 @@ import {isLocale, locales, pageMetadata, siteUrl} from '../../site';
 export const revalidate = 3600;
 
 const copy = {
-  en: {title: 'Models and prices', eyebrow: 'Models', lead: 'Every model the Another gateway serves, with its context window and its price in US dollars. The list is read live from the gateway, so it is never out of date for long.', description: 'The language and speech models on the Another LLM gateway, with context windows and prices per million tokens or per hour of audio.', all: 'Every model', gateway: 'About the gateway'},
-  fr: {title: 'Modèles et prix', eyebrow: 'Modèles', lead: 'Tous les modèles que sert la passerelle d’Another, avec leur fenêtre de contexte et leur prix en dollars américains. La liste est lue en direct sur la passerelle : elle ne reste jamais longtemps périmée.', description: 'Les modèles de langage et de parole de la passerelle LLM d’Another, avec fenêtres de contexte et prix par million de tokens ou par heure d’audio.', all: 'Tous les modèles', gateway: 'À propos de la passerelle'},
+  en: {title: 'Models and prices', eyebrow: 'Models', lead: 'Every model the Another gateway serves, with its context window and its price in US dollars. The list is read live from the gateway, so it is never out of date for long.', description: 'The language, speech-to-text and text-to-speech models on the Another LLM gateway, with context windows and prices per million tokens or per hour of audio.', all: 'Every model', gateway: 'About the gateway'},
+  fr: {title: 'Modèles et prix', eyebrow: 'Modèles', lead: 'Tous les modèles que sert la passerelle d’Another, avec leur fenêtre de contexte et leur prix en dollars américains. La liste est lue en direct sur la passerelle : elle ne reste jamais longtemps périmée.', description: 'Les modèles de langage, de parole en texte et de synthèse vocale de la passerelle LLM d’Another, avec fenêtres de contexte et prix par million de tokens ou par heure d’audio.', all: 'Tous les modèles', gateway: 'À propos de la passerelle'},
 };
 
 export function generateStaticParams() { return locales.map(locale => ({locale})); }

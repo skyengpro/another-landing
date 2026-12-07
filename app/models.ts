@@ -6,7 +6,8 @@ import {apiOrigin, type Locale} from './site';
 // serves now. A page asks again at most once an hour. When the gateway does not answer, the site uses the snapshot committed in
 // `content/models.snapshot.json` (`npm run models:sync` refreshes it), so a build never fails for want of the network.
 
-export type Kind = 'text' | 'speech';
+// `text`: a language model. `speech`: speech to text (audio in). `voice`: text to speech (audio out).
+export type Kind = 'text' | 'speech' | 'voice';
 
 export type Model = {
   id: string;
@@ -16,11 +17,13 @@ export type Model = {
   contextLength: number;
   maxOutputTokens: number;
   inputModalities: string[];
+  outputModalities: string[];
   reasoning: null | {mandatory: boolean; defaultEnabled: boolean; efforts: string[]; defaultEffort?: string};
   parameters: string[];
   openWeight: boolean;
   huggingFaceId: string | null;
-  // USD per token, as the gateway writes it (a decimal string). Null for a speech model, which is priced by the second.
+  // USD per token, as the gateway writes it (a decimal string). Null for a speech or voice model, and for any model whose list
+  // price is all zero: a model is never shown as free because the gateway counts no tokens for it.
   pricing: null | {input: string; cachedInput: string; output: string};
   // USD per million seconds of audio, for a speech model.
   audioPerMillionSeconds: string | null;
@@ -40,6 +43,7 @@ type Raw = Record<string, unknown>;
 
 const isString = (value: unknown): value is string => typeof value === 'string';
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter(isString) : []);
+const positive = (value: string | null): boolean => value !== null && new Decimal(value).gt(0);
 const decimal = (value: unknown): string | null => {
   if (!isString(value)) return null;
   try {
@@ -58,12 +62,16 @@ export function normalise(raw: unknown): Model | null {
   if (!isString(id) || !/^[a-z0-9][a-z0-9.\-]*$/.test(id) || !isString(entry.name)) return null;
   const architecture = (entry.architecture ?? {}) as Raw;
   const inputModalities = strings(architecture.input_modalities);
-  const kind: Kind = isString(architecture.modality) && architecture.modality.startsWith('audio') ? 'speech' : 'text';
+  // Audio out (text to speech) is checked first: its modality `text->audio` does not start with `audio`.
+  const kind: Kind = strings(architecture.output_modalities).includes('audio') ? 'voice'
+    : isString(architecture.modality) && architecture.modality.startsWith('audio') ? 'speech' : 'text';
   const top = (entry.top_provider ?? {}) as Raw;
   const pricing = (entry.pricing ?? {}) as Raw;
   const input = decimal(pricing.prompt);
   const output = decimal(pricing.completion);
   const cachedInput = decimal(pricing.input_cache_read) ?? input;
+  // An all-zero token price means "not priced", never "free".
+  const priced = kind === 'text' && input && output && cachedInput && (positive(input) || positive(output) || positive(cachedInput));
   const reasoning = entry.reasoning && typeof entry.reasoning === 'object' ? (entry.reasoning as Raw) : null;
   return {
     id,
@@ -73,6 +81,7 @@ export function normalise(raw: unknown): Model | null {
     contextLength: typeof entry.context_length === 'number' ? entry.context_length : 0,
     maxOutputTokens: typeof top.max_completion_tokens === 'number' ? top.max_completion_tokens : 0,
     inputModalities,
+    outputModalities: strings(architecture.output_modalities),
     reasoning: reasoning
       ? {
           mandatory: reasoning.mandatory === true,
@@ -84,14 +93,16 @@ export function normalise(raw: unknown): Model | null {
     parameters: strings(entry.supported_parameters),
     openWeight: entry.is_open_weight === true,
     huggingFaceId: isString(entry.hugging_face_id) ? entry.hugging_face_id : null,
-    pricing: kind === 'text' && input && output && cachedInput ? {input, cachedInput, output} : null,
+    pricing: priced && input && output && cachedInput ? {input, cachedInput, output} : null,
     audioPerMillionSeconds: kind === 'speech' ? audioPrices[id] ?? null : null,
   };
 }
 
-/** Text models first, cheapest output first; then speech models, cheapest first. */
+const kindOrder: Record<Kind, number> = {text: 0, speech: 1, voice: 2};
+
+/** Text models first, cheapest output first; then speech to text, cheapest first; then voices, by name (none is priced yet). */
 function order(a: Model, b: Model): number {
-  if (a.kind !== b.kind) return a.kind === 'text' ? -1 : 1;
+  if (a.kind !== b.kind) return kindOrder[a.kind] - kindOrder[b.kind];
   const price = (model: Model) => new Decimal(model.pricing?.output ?? model.audioPerMillionSeconds ?? '1e9');
   return price(a).comparedTo(price(b)) || a.name.localeCompare(b.name);
 }

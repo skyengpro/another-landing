@@ -39,4 +39,16 @@ export const modelNotes: Record<string, Record<Locale, Note>> = {
     en: {summary: 'Mistral’s Voxtral Mini 3B, a speech-to-text model.', bestFor: ['Transcription', 'Dictation'], hosting: 'partner'},
     fr: {summary: 'Voxtral Mini 3B de Mistral, un modèle de parole en texte.', bestFor: ['Transcription', 'Dictée'], hosting: 'partner'},
   },
+  'kokoro-82m': {
+    en: {summary: 'Kokoro 82M, a small text-to-speech model. The gateway lists it; its voice API is not open yet.', bestFor: ['Reading text aloud', 'Short voice replies'], hosting: 'partner'},
+    fr: {summary: 'Kokoro 82M, un petit modèle de synthèse vocale. La passerelle le liste ; son API de voix n’est pas encore ouverte.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales'], hosting: 'partner'},
+  },
+  'chatterbox-multilingual': {
+    en: {summary: 'Chatterbox Multilingual, Resemble AI’s multilingual text-to-speech model. The gateway lists it; its voice API is not open yet.', bestFor: ['Reading text aloud', 'Several languages'], hosting: 'partner'},
+    fr: {summary: 'Chatterbox Multilingual, le modèle de synthèse vocale multilingue de Resemble AI. La passerelle le liste ; son API de voix n’est pas encore ouverte.', bestFor: ['Lire un texte à voix haute', 'Plusieurs langues'], hosting: 'partner'},
+  },
+  'qwen3-tts': {
+    en: {summary: 'Qwen3 TTS, Qwen’s text-to-speech model. The gateway lists it; its voice API is not open yet.', bestFor: ['Reading text aloud', 'Short voice replies'], hosting: 'partner'},
+    fr: {summary: 'Qwen3 TTS, le modèle de synthèse vocale de Qwen. La passerelle le liste ; son API de voix n’est pas encore ouverte.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales'], hosting: 'partner'},
+  },
 };

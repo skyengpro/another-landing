@@ -78,3 +78,121 @@ test('no file of the site names an object storage address', async () => {
     }
   }
 });
+
+// ---- The multi-page site ----------------------------------------------------------------------------------------------
+
+const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+const walkFiles = async (dir, ext) => {
+  const {readdir} = await import('node:fs/promises');
+  const out = [];
+  for (const entry of await readdir(dir, {withFileTypes: true})) {
+    const path = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, dir);
+    if (entry.isDirectory()) out.push(...await walkFiles(path, ext));
+    else if (!ext || ext.some(e => entry.name.endsWith(e))) out.push(path);
+  }
+  return out;
+};
+const {existsSync} = await import('node:fs');
+const mdxFiles = await walkFiles(new URL('../content/', import.meta.url), ['.mdx']);
+
+test('every page exists for both locales: gateway, models, a model, integrations, an integration', () => {
+  for (const route of ['gateway/page.tsx', 'models/page.tsx', 'models/[model]/page.tsx', 'integrations/page.tsx', 'integrations/[slug]/page.tsx']) {
+    assert.ok(existsSync(new URL(`../app/[locale]/${route}`, import.meta.url)), route);
+  }
+  for (const name of ['gateway/gateway', 'integrations/opencode', 'integrations/mcp']) {
+    for (const locale of ['en', 'fr']) assert.ok(existsSync(new URL(`../content/${name}.${locale}.mdx`, import.meta.url)), `${name}.${locale}.mdx`);
+  }
+});
+
+test('the web app button is in the header and is the primary button of the home hero', async () => {
+  const ui = await read('app/components/ui.tsx');
+  const header = await read('app/components/site-header.tsx');
+  const home = await read('app/[locale]/page.tsx');
+  assert.match(ui, /data-cta="web-app"/);
+  assert.match(header, /<OpenAppButton/);
+  const hero = home.slice(home.indexOf('<section'), home.indexOf('</section>'));
+  assert.match(hero, /<OpenAppButton locale=\{locale\}\/>/);
+  assert.ok(hero.indexOf('<OpenAppButton') < hero.indexOf('secondaryButton'), 'the web app button comes before the secondary button');
+});
+
+test('the sitemap and robots exist, and robots points at the sitemap', async () => {
+  const sitemap = await read('app/sitemap.ts');
+  const robots = await read('app/robots.ts');
+  for (const path of ["'/gateway'", "'/models'", "'/integrations'", '/integrations/opencode', '/integrations/mcp']) assert.ok(sitemap.includes(path), path);
+  assert.match(robots, /sitemap: `\$\{siteUrl\}\/sitemap\.xml`/);
+});
+
+test('every MDX file exports meta with a title, a description of at most 160 characters, an eyebrow and a lead', async () => {
+  assert.ok(mdxFiles.length >= 8);
+  for (const file of mdxFiles) {
+    const source = await read(file.pathname.replace(/^.*\/another-landing\//, ''));
+    if (file.pathname.includes('/shared/')) continue;
+    assert.match(source, /export const meta = \{/, file.pathname);
+    const field = name => source.match(new RegExp(`^\\s*${name}: "((?:[^"\\\\]|\\\\.)*)",?$`, 'm'))?.[1];
+    for (const name of ['title', 'description', 'eyebrow', 'lead']) assert.ok(field(name), `${file.pathname} has no ${name}`);
+    assert.ok(field('description').length <= 160, `${file.pathname}: description has ${field('description').length} characters`);
+  }
+});
+
+test('the hosts in MDX code are the defaults of app/site.ts', async () => {
+  const site = await read('app/site.ts');
+  const defaults = new Set([...site.matchAll(/origin\('[A-Z_]+', '(https:\/\/[^']+)'\)/g)].map(match => new URL(match[1]).host));
+  const allowed = new Set([...defaults, 'opencode.ai', 'mcp.example.com']);
+  for (const file of mdxFiles) {
+    const source = await read(file.pathname.replace(/^.*\/another-landing\//, ''));
+    for (const match of source.matchAll(/https?:\/\/([a-z0-9.-]+)/g)) assert.ok(allowed.has(match[1]), `${file.pathname} names ${match[1]}`);
+    for (const match of source.matchAll(/https:\/\/([a-z0-9-]+\.another\.camer\.digital)/g)) assert.ok(defaults.has(match[1]), `${file.pathname}: ${match[1]} is not a default of app/site.ts`);
+  }
+});
+
+test('no file under app/ or content/ mentions XAF, and none names the private GitOps repository', async () => {
+  const files = [...await walkFiles(new URL('../app/', import.meta.url)), ...mdxFiles, new URL('../content/models.snapshot.json', import.meta.url)];
+  for (const file of files) {
+    if (!/\.(tsx?|mdx|css|json|svg)$/.test(file.pathname)) continue;
+    const source = await readFile(file, 'utf8');
+    assert.doesNotMatch(source, /XAF/, file.pathname);
+    assert.doesNotMatch(source, /another-gitops/i, file.pathname);
+  }
+});
+
+test('a zero price is never shown as free: the model list treats an all-zero token price as unpriced', async () => {
+  const models = await read('app/models.ts');
+  assert.match(models, /const positive = .*\.gt\(0\)/);
+  assert.match(models, /priced = kind === 'text' && .*positive\(input\) \|\| positive\(output\) \|\| positive\(cachedInput\)/);
+  assert.match(models, /pricing: priced && /);
+});
+
+test('text to speech is its own kind, found from the output modalities and checked before speech to text', async () => {
+  const models = await read('app/models.ts');
+  assert.match(models, /export type Kind = 'text' \| 'speech' \| 'voice'/);
+  assert.ok(models.indexOf("output_modalities).includes('audio')") < models.indexOf("startsWith('audio')"));
+  const table = await read('app/components/model-table.tsx');
+  assert.match(table, /kind === 'voice'/);
+  assert.match(table, /voiceModels/);
+  const i18n = await read('app/i18n.ts');
+  assert.match(i18n, /voiceModels: 'Text to speech'/);
+  assert.match(i18n, /voiceModels: 'Synthèse vocale'/);
+});
+
+test('every model of the snapshot has a positive price, an audio price entry, or is explicitly unpriced (voice, or all zero)', async () => {
+  const snapshot = JSON.parse(await read('content/models.snapshot.json'));
+  const models = await read('app/models.ts');
+  const audioPrices = Object.fromEntries([...models.match(/audioPrices[^{]*\{([^}]*)\}/s)[1].matchAll(/'([^']+)': '([^']+)'/g)].map(m => [m[1], m[2]]));
+  const notes = await read('app/model-notes.ts');
+  for (const model of snapshot.data) {
+    const voice = model.architecture.output_modalities.includes('audio');
+    const speech = !voice && model.architecture.modality.startsWith('audio');
+    const positive = ['prompt', 'completion', 'input_cache_read'].some(key => Number(model.pricing?.[key]) > 0);
+    if (voice) assert.ok(!(model.id in audioPrices), `${model.id} is a voice with no price book entry`);
+    else if (speech) assert.ok(Number(audioPrices[model.id]) > 0, `${model.id} has no audio price`);
+    else assert.ok(positive, `${model.id} is a text model with an all-zero price: it must show as unpriced`);
+    assert.ok(notes.includes(`'${model.id}'`), `${model.id} has no note`);
+  }
+  assert.deepEqual(snapshot.data.filter(m => m.architecture.output_modalities.includes('audio')).map(m => m.id).sort(), ['chatterbox-multilingual', 'kokoro-82m', 'qwen3-tts']);
+});
+
+test('a voice model page shows no curl, and the OpenCode config lists text models only', async () => {
+  const page = await read('app/[locale]/models/[model]/page.tsx');
+  assert.match(page, /\{!voice && <CodeBlock/);
+  assert.match(await read('app/components/code.tsx'), /models\.filter\(m => m\.kind === 'text'\)/);
+});
