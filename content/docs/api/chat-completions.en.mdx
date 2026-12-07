@@ -1,0 +1,160 @@
+export const meta = {
+  title: "Chat Completions (legacy)",
+  description: "POST /chat/completions: the legacy OpenAI chat wire, kept for old clients. Request fields, refusals, answer and stream, and how to move to Responses.",
+  eyebrow: "POST /chat/completions",
+  lead: "OpenAI's older chat wire, kept for clients that still speak it. It is deprecated: new code should call Responses. It is stateless, and takes fewer fields.",
+};
+
+<Endpoint method="POST" path="/chat/completions" base="openai" auth="required" request="application/json" response="application/json, or text/event-stream with stream: true" deprecated/>
+
+## Deprecated
+
+Every answer of this route, success or error, carries two headers:
+
+<Params rows={[
+  { name: "Deprecation", type: "string", description: "`@1796342400`: the date the route was marked deprecated, in Unix seconds with a leading `@` (RFC 9745). It is 4 December 2026." },
+  { name: "Link", type: "string", description: "Points to the route to use instead, with `rel=\"successor-version\"`: the [Responses](/en/docs/api/responses) route." },
+]}/>
+
+<Sample id="chat-headers"/>
+
+Moving to Responses is mostly a renaming. The same call as the example below:
+
+<Sample id="chat-migrated"/>
+
+| On Chat Completions | On Responses |
+|---|---|
+| `messages` | `input`, with the system message as `instructions` |
+| `max_completion_tokens` or `max_tokens` | `max_output_tokens` |
+| `reasoning_effort` | `reasoning.effort` |
+| `response_format` | `text.format` |
+| `tool_calls` in a message, and a `tool` message | `function_call` and `function_call_output` items |
+| `choices[0].message.content` | `output[].content[].text` |
+| `usage.prompt_tokens`, `completion_tokens` | `usage.input_tokens`, `output_tokens` |
+
+## Request
+
+The route is stateless: the gateway keeps no completion, and you send the whole conversation each time. It reads the body as the Chat Completions request, and refuses what it does not carry, with a stable error code, instead of ignoring it.
+
+### Headers
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <access token>`. See [authentication](/en/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+]}/>
+
+### Body
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "A model id from the [model list](/en/docs/api/models)." },
+  { name: "messages", type: "array", required: true, description: "The conversation, not empty. See the message table below." },
+  { name: "stream", type: "boolean", required: false, default: "false", description: "`true` answers with server-sent chunks ending with `data: [DONE]`." },
+  { name: "stream_options.include_usage", type: "boolean", required: false, default: "false", description: "With `stream: true`, adds a last chunk with `usage` and an empty `choices`. Without `stream: true`, `stream_options` is refused." },
+  { name: "max_completion_tokens", type: "integer", required: false, description: "The most output tokens, thinking included. A whole number above 0." },
+  { name: "max_tokens", type: "integer", required: false, description: "The older name of `max_completion_tokens`. If you set both, they must be equal." },
+  { name: "temperature", type: "number", required: false, description: "Passed on as it is." },
+  { name: "top_p", type: "number", required: false, description: "Passed on as it is." },
+  { name: "stop", type: "string | string[]", required: false, description: "Up to 4 sequences of 1 to 256 bytes. The gateway cuts the answer at the first one." },
+  { name: "tools", type: "array", required: false, description: "Function tools only: `{type: \"function\", function: {name, description, parameters, strict}}`." },
+  { name: "tool_choice", type: "string | object", required: false, description: "`none`, `auto`, `required`, or `{type: \"function\", function: {name}}`." },
+  { name: "parallel_tool_calls", type: "boolean", required: false, description: "Passed on as it is." },
+  { name: "response_format", type: "object", required: false, description: "`{type: \"text\"}`, `{type: \"json_object\"}`, or `{type: \"json_schema\", json_schema: {name, schema, strict, description}}`." },
+  { name: "reasoning_effort", type: "string", required: false, description: "How hard the model thinks. The values are those of `reasoning.supported_efforts` in the model list. Another value is `400` `reasoning_effort_not_supported`." },
+  { name: "user", type: "string", required: false, description: "An end-user label, at most 256 bytes." },
+]}/>
+
+### Messages
+
+<Params rows={[
+  { name: "system, developer", type: "object", description: "`{role, content}`. `content` is a string or a list of text parts." },
+  { name: "user", type: "object", description: "`{role: \"user\", content}`. `content` is a string, or a list of `{type: \"text\", text}` and `{type: \"image_url\", image_url: {url, detail}}` parts." },
+  { name: "assistant", type: "object", description: "`{role: \"assistant\", content, tool_calls}`. Send back the answer of an earlier turn, with its `tool_calls` if it made any." },
+  { name: "tool", type: "object", description: "`{role: \"tool\", tool_call_id, content}`: the result of a function the model called. `content` is text." },
+]}/>
+
+The `name` field of a message is ignored. On an assistant message, `refusal` and `reasoning_content` are ignored too: the model's earlier thinking is not replayed.
+
+### Refusals
+
+A field the gateway does not carry is refused with `400` and one of these codes. `error.param` names the field.
+
+<Statuses rows={[
+  { status: 400, code: "unsupported_parameter", when: "A known field the gateway does not carry: `n` other than 1, `logprobs`, `top_logprobs`, `frequency_penalty` or `presence_penalty` other than 0, a non-empty `logit_bias`, `audio`, `prediction`, `web_search_options`, `verbosity`, the old `functions` and `function_call`, tools that are not functions, and audio or file parts." },
+  { status: 400, code: "server_state_unsupported", when: "`previous_response_id`, `conversation`, `background`, or `store: true`. Use the Responses route for these." },
+  { status: 400, code: "unknown_parameter", when: "A field that no Chat Completions request has." },
+  { status: 400, code: "invalid_parameter", when: "A value of the wrong kind or out of bounds, `stream_options` without `stream: true`, or an empty `messages`." },
+]}/>
+
+Fields that mean the same as leaving them out (`n: 1`, `store: false`, `logprobs: false`, a penalty of `0`, any field set to `null`) are accepted. `seed`, `metadata`, `prompt_cache_key`, `safety_identifier` are accepted and ignored.
+
+### Example
+
+<Sample id="chat-body"/>
+
+<Sample id="chat-curl"/>
+
+## Response
+
+A call without `stream` answers `200` with a `chat.completion`.
+
+<Params rows={[
+  { name: "id", type: "string", description: "`chatcmpl-` and a random id." },
+  { name: "object", type: "string", description: "`chat.completion`." },
+  { name: "created", type: "integer", description: "Unix time, in seconds." },
+  { name: "model", type: "string", description: "The model that answered." },
+  { name: "choices", type: "array", description: "Always one entry: `{index: 0, finish_reason, logprobs: null, message}`." },
+  { name: "choices[0].message.content", type: "string | null", description: "The answer. `null` when the model only made a tool call." },
+  { name: "choices[0].message.reasoning_content", type: "string", description: "The model's thinking, when it shares it. Present only then. This field is not OpenAI's: DeepSeek, Qwen and OpenRouter use it." },
+  { name: "choices[0].message.tool_calls", type: "array", description: "`{id, type: \"function\", function: {name, arguments}}`. `arguments` is a JSON object written as a string. Answer with a `tool` message that has the same `tool_call_id`." },
+  { name: "choices[0].finish_reason", type: "string", description: "`stop` (also for a stop sequence), `length` (out of output tokens), `tool_calls`, or `content_filter`." },
+  { name: "usage", type: "object", description: "`prompt_tokens`, `completion_tokens`, `total_tokens`, `prompt_tokens_details.cached_tokens`, and `completion_tokens_details.reasoning_tokens` when the provider says. `billing_id` is present on a billed call, and left out otherwise." },
+]}/>
+
+`system_fingerprint` and `service_tier` are never sent.
+
+<Sample id="chat-response"/>
+
+## Streaming
+
+With `stream: true` the answer is `text/event-stream`: one `data:` line for each chunk, then `data: [DONE]`. The chunks, in order:
+
+<Events rows={[
+  { event: "First chunk", when: "`delta: {role: \"assistant\", content: \"\"}`." },
+  { event: "Reasoning chunks", when: "`delta: {reasoning_content: piece}`, whenever the provider sends thinking." },
+  { event: "Text chunks", when: "`delta: {content: piece}`." },
+  { event: "Tool call chunk", when: "`delta: {tool_calls: [{index, id, type, function: {name, arguments}}]}`. The call comes whole, so its arguments are in one chunk." },
+  { event: "Last chunk", when: "`delta: {}` and the `finish_reason`." },
+  { event: "Usage chunk", when: "Only with `include_usage`: `choices: []` and `usage`. Every other chunk then has `usage: null`." },
+  { event: "[DONE]", when: "The end of the stream." },
+]}/>
+
+<Sample id="chat-stream"/>
+
+A comment line `: keep-alive` is sent after 15 seconds without a chunk. Ignore lines that start with a colon. A failure after the stream began is one last `data:` line with `{"error": {...}}` and no `[DONE]`. See [streaming](/en/docs/streaming).
+
+## Errors
+
+The error object is OpenAI's: `{error: {message, type, param, code}}`. The same statuses as on [Responses](/en/docs/api/responses) apply, with these codes in addition to the refusals above:
+
+<Statuses rows={[
+  { status: 400, code: "invalid_request", when: "The body is not JSON, or `model` is missing." },
+  { status: 400, code: "reasoning_effort_not_supported", when: "The model does not list this `reasoning_effort`." },
+  { status: 401, when: "No token, or an expired or wrong one. The body is `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "The balance is spent." },
+  { status: 404, code: "model_not_found", when: "No such model." },
+  { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
+  { status: 502, code: "provider_unavailable", when: "The model provider could not be reached." },
+  { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
+  { status: 504, code: "provider_timeout", when: "The model provider did not answer in time." },
+]}/>
+
+A refusal of the model provider keeps its status and message. See the [errors page](/en/docs/errors).
+
+## Limits
+
+<Limits rows={[
+  { name: "Requests", value: "30 per minute per person", over: "`429`, `Retry-After`" },
+  { name: "Stop sequences", value: "4, of 1 to 256 bytes each", over: "`400` `invalid_parameter`" },
+  { name: "Choices", value: "1", over: "`400` `unsupported_parameter`" },
+  { name: "Context window and output", value: "`context_length` and `max_completion_tokens` of the model", over: "The provider refuses the call, or `finish_reason` is `length`." },
+]}/>

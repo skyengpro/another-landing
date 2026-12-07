@@ -1,0 +1,93 @@
+export const meta = {
+  title: "Flux (streaming)",
+  description: "Comment la passerelle LLM d’Another diffuse ses réponses : les événements serveur de Responses, Messages et Chat Completions, dans l’ordre.",
+  eyebrow: "Notions",
+  lead: "Un flux envoie la réponse au fil de l’écriture du modèle. Chaque API diffuse dans son propre format d’événements : utilisez la liste de l’API que vous appelez.",
+};
+
+## Comment demander un flux
+
+| API | Demander avec | Format |
+| --- | --- | --- |
+| [Responses](/fr/docs/api/responses) | `"stream": true` | Événements serveur, lignes `event:` et `data:` |
+| [Messages](/fr/docs/api/anthropic-messages) | `"stream": true` | Événements serveur, dans l’ordre d’Anthropic |
+| [Chat Completions](/fr/docs/api/chat-completions) (obsolète) | `"stream": true` | Lignes `data:`, terminées par `data: [DONE]` |
+| [Voix en direct](/fr/docs/api/speech-stream) | Un WebSocket | Messages binaires. Fermé aux tiers |
+
+Un flux répond `200` avec `Content-Type: text/event-stream`, `Cache-Control: no-cache` et `X-Accel-Buffering: no`. Ce dernier en-tête demande aux proxys de ne pas retenir les événements. Envoyez la requête comme d’habitude et lisez le corps au fur et à mesure : avec curl, ajoutez `-N`. Les SDK officiels d’OpenAI et d’Anthropic lisent ces flux pour vous.
+
+## Événements de Responses
+
+Chaque événement est une paire de lignes, `event: <type>` et `data: <JSON>`, suivie d’une ligne vide. Le JSON répète le type dans `type` et porte un `sequence_number` qui commence à 0. Les événements d’une réponse en texte simple arrivent dans cet ordre :
+
+<Events rows={[
+  { event: "response.created", when: "Le premier événement. `response` contient l’identifiant, le modèle et `status: in_progress`." },
+  { event: "response.in_progress", when: "Le même objet de nouveau, pour dire que le travail a commencé." },
+  { event: "response.output_item.added", when: "Un nouvel élément de sortie s’ouvre : un `message`, un élément `reasoning` ou un `function_call`. `output_index` est sa place dans `output`." },
+  { event: "response.content_part.added", when: "Une partie de texte s’ouvre dans un message." },
+  { event: "response.output_text.delta", when: "Un morceau de texte, dans `delta`. Il en arrive beaucoup. Assemblez-les dans l’ordre." },
+  { event: "response.output_text.done", when: "Le texte complet de la partie, dans `text`." },
+  { event: "response.content_part.done", when: "La partie est fermée, avec son contenu complet." },
+  { event: "response.output_item.done", when: "L’élément est fermé, avec son contenu complet." },
+  { event: "response.completed", when: "Le dernier événement d’une bonne réponse. `response` est l’objet complet, avec `usage`." },
+]}/>
+
+<Sample id="responses-stream"/>
+
+Trois autres sortes de sortie s’intercalent entre les premiers événements et le dernier :
+
+- **Raisonnement.** Un modèle qui réfléchit envoie d’abord son raisonnement, comme un élément de type `reasoning` : `response.output_item.added`, `response.reasoning_summary_part.added`, de nombreux `response.reasoning_summary_text.delta`, puis `response.reasoning_summary_text.done`, `response.reasoning_summary_part.done` et `response.output_item.done`. Le message suit.
+- **Appels d’outils.** Un appel à votre fonction arrive comme un seul élément de type `function_call` : `response.output_item.added`, un seul `response.function_call_arguments.delta` qui contient tous les arguments, `response.function_call_arguments.done`, puis `response.output_item.done`. La passerelle envoie les arguments en entier, pas par morceaux.
+- **Autres fins.** Une réponse coupée se termine par `response.incomplete` au lieu de `response.completed`. `response.incomplete_details.reason` vaut `max_output_tokens` ou `content_filter`. Une réponse en échec se termine par `response.failed`.
+
+Ignorez tout événement que vous ne connaissez pas. Un modèle peut venir d’un fournisseur qui ajoute des événements de la référence Responses d’OpenAI, par exemple `response.reasoning_text.delta`.
+
+`usage.billing_id` se trouve dans le `response` du dernier événement, quand l’appel a été facturé. Les champs d’usage sont dans la [référence Responses](/fr/docs/api/responses).
+
+## Événements de Messages
+
+L’API Messages diffuse dans l’ordre d’Anthropic :
+
+<Events rows={[
+  { event: "message_start", when: "Le message, avec un `content` vide et des compteurs à zéro." },
+  { event: "ping", when: "Juste après le début, puis de nouveau après 15 secondes sans autre événement." },
+  { event: "content_block_start", when: "Un bloc s’ouvre à `index` : `text`, `thinking` ou `tool_use`." },
+  { event: "content_block_delta", when: "Un morceau du bloc : `text_delta`, `thinking_delta` ou `input_json_delta`." },
+  { event: "content_block_stop", when: "Le bloc à `index` est fermé." },
+  { event: "message_delta", when: "Une fois, vers la fin : `stop_reason`, `stop_sequence` et tout l’`usage`." },
+  { event: "message_stop", when: "Le dernier événement." },
+]}/>
+
+Les compteurs arrivent dans `message_delta`, pas dans `message_start`, car la plupart des fournisseurs comptent à la fin. Voir la [référence Messages](/fr/docs/api/anthropic-messages) pour un flux d’exemple.
+
+## Fragments de Chat Completions
+
+La route Chat Completions, obsolète, envoie des objets `chat.completion.chunk`, un par ligne `data:`, puis `data: [DONE]` :
+
+- le premier fragment a `delta: {"role": "assistant", "content": ""}` ;
+- le texte arrive dans `delta.content`, le raisonnement dans `delta.reasoning_content`, et un appel d’outil entier dans `delta.tool_calls` ;
+- le dernier fragment a un `delta` vide et un `finish_reason` ;
+- avec `stream_options.include_usage`, un fragment de plus suit, avec un `choices` vide et l’`usage`.
+
+Une ligne qui commence par deux-points, `: keep-alive`, est un commentaire envoyé après 15 secondes de silence. Les lecteurs d’événements serveur l’ignorent. Voir la [référence Chat Completions](/fr/docs/api/chat-completions).
+
+## Erreurs dans un flux
+
+Le statut est `200` dès le début du flux : un échec ultérieur est donc un événement.
+
+<Table head={["API", "Ce que vous recevez", "Ensuite"]} rows={[
+  ["Responses", "`response.failed`, avec `response.error`", "Le flux se termine."],
+  ["Messages", "`error`, avec un objet d’erreur Anthropic", "Le flux se termine, sans `message_stop`."],
+  ["Chat Completions", "Une dernière ligne `data:` avec un objet `error`", "Le flux se termine, sans `[DONE]`."],
+]}/>
+
+Un échec avant le premier octet est une erreur HTTP normale. Voir la [page des erreurs](/fr/docs/errors). Un flux qui se termine sans événement final a été coupé : traitez-le comme un échec et réessayez.
+
+## Fermer un flux plus tôt
+
+Vous pouvez fermer la connexion à tout moment. La passerelle cesse d’envoyer, et l’appel est facturé pour les jetons que le modèle avait produits. Fermez le flux quand vous ne le lisez plus : un appel ouvert compte dans les [appels en cours](/fr/docs/rate-limits) de la personne.
+
+## Pas encore disponible
+
+- **Mode WebSocket de Responses.** La passerelle le propose, mais il n’est pas encore joignable depuis l’extérieur de la plateforme.
+- **Le flux compact.** Envoyer `Accept: application/cbor-seq` à `POST /responses` demande un flux binaire compact. Sa structure n’est pas encore documentée ici. Utilisez les événements serveur.

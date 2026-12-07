@@ -1,0 +1,160 @@
+export const meta = {
+  title: "Chat Completions (ancien)",
+  description: "POST /chat/completions : l’ancien format de chat d’OpenAI. Champs, refus, réponse, flux, et passage à Responses.",
+  eyebrow: "POST /chat/completions",
+  lead: "L’ancien format de chat d’OpenAI, gardé pour les clients qui le parlent encore. Il est obsolète : le nouveau code doit appeler Responses. Il ne garde pas d’état et prend moins de champs.",
+};
+
+<Endpoint method="POST" path="/chat/completions" base="openai" auth="required" request="application/json" response="application/json, ou text/event-stream avec stream: true" deprecated/>
+
+## Obsolète
+
+Chaque réponse de cette route, succès ou erreur, porte deux en-têtes :
+
+<Params rows={[
+  { name: "Deprecation", type: "string", description: "`@1796342400` : la date à laquelle la route a été déclarée obsolète, en secondes Unix avec un `@` devant (RFC 9745). C’est le 4 décembre 2026." },
+  { name: "Link", type: "string", description: "Désigne la route à utiliser à la place, avec `rel=\"successor-version\"` : la route [Responses](/fr/docs/api/responses)." },
+]}/>
+
+<Sample id="chat-headers"/>
+
+Passer à Responses revient surtout à renommer. Le même appel que l’exemple plus bas :
+
+<Sample id="chat-migrated"/>
+
+| Sur Chat Completions | Sur Responses |
+|---|---|
+| `messages` | `input`, avec le message système en `instructions` |
+| `max_completion_tokens` ou `max_tokens` | `max_output_tokens` |
+| `reasoning_effort` | `reasoning.effort` |
+| `response_format` | `text.format` |
+| `tool_calls` dans un message, et un message `tool` | éléments `function_call` et `function_call_output` |
+| `choices[0].message.content` | `output[].content[].text` |
+| `usage.prompt_tokens`, `completion_tokens` | `usage.input_tokens`, `output_tokens` |
+
+## Requête
+
+La route ne garde pas d’état : la passerelle ne conserve aucune complétion, et vous envoyez toute la conversation à chaque fois. Elle lit le corps comme une requête Chat Completions, et refuse ce qu’elle ne prend pas, avec un code d’erreur stable, au lieu de l’ignorer.
+
+### En-têtes
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <jeton d’accès>`. Voir [authentification](/fr/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+]}/>
+
+### Corps
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "Un identifiant de la [liste des modèles](/fr/docs/api/models)." },
+  { name: "messages", type: "array", required: true, description: "La conversation, non vide. Voir le tableau des messages plus bas." },
+  { name: "stream", type: "boolean", required: false, default: "false", description: "`true` répond par des morceaux envoyés au fil de l’eau, qui finissent par `data: [DONE]`." },
+  { name: "stream_options.include_usage", type: "boolean", required: false, default: "false", description: "Avec `stream: true`, ajoute un dernier morceau avec `usage` et un `choices` vide. Sans `stream: true`, `stream_options` est refusé." },
+  { name: "max_completion_tokens", type: "integer", required: false, description: "Le plus grand nombre de tokens de sortie, réflexion comprise. Un entier supérieur à 0." },
+  { name: "max_tokens", type: "integer", required: false, description: "L’ancien nom de `max_completion_tokens`. Si vous fixez les deux, ils doivent être égaux." },
+  { name: "temperature", type: "number", required: false, description: "Transmis tel quel." },
+  { name: "top_p", type: "number", required: false, description: "Transmis tel quel." },
+  { name: "stop", type: "string | string[]", required: false, description: "Jusqu’à 4 séquences de 1 à 256 octets. La passerelle coupe la réponse à la première." },
+  { name: "tools", type: "array", required: false, description: "Des outils de type fonction seulement : `{type: \"function\", function: {name, description, parameters, strict}}`." },
+  { name: "tool_choice", type: "string | object", required: false, description: "`none`, `auto`, `required`, ou `{type: \"function\", function: {name}}`." },
+  { name: "parallel_tool_calls", type: "boolean", required: false, description: "Transmis tel quel." },
+  { name: "response_format", type: "object", required: false, description: "`{type: \"text\"}`, `{type: \"json_object\"}`, ou `{type: \"json_schema\", json_schema: {name, schema, strict, description}}`." },
+  { name: "reasoning_effort", type: "string", required: false, description: "À quel point le modèle réfléchit. Les valeurs sont celles de `reasoning.supported_efforts` dans la liste des modèles. Une autre valeur donne `400` `reasoning_effort_not_supported`." },
+  { name: "user", type: "string", required: false, description: "Une étiquette d’utilisateur final, 256 octets au plus." },
+]}/>
+
+### Messages
+
+<Params rows={[
+  { name: "system, developer", type: "object", description: "`{role, content}`. `content` est une chaîne ou une liste de parties texte." },
+  { name: "user", type: "object", description: "`{role: \"user\", content}`. `content` est une chaîne, ou une liste de parties `{type: \"text\", text}` et `{type: \"image_url\", image_url: {url, detail}}`." },
+  { name: "assistant", type: "object", description: "`{role: \"assistant\", content, tool_calls}`. Renvoyez la réponse d’un tour précédent, avec ses `tool_calls` s’il y en a." },
+  { name: "tool", type: "object", description: "`{role: \"tool\", tool_call_id, content}` : le résultat d’une fonction appelée par le modèle. `content` est du texte." },
+]}/>
+
+Le champ `name` d’un message est ignoré. Sur un message `assistant`, `refusal` et `reasoning_content` le sont aussi : la réflexion antérieure du modèle n’est pas rejouée.
+
+### Refus
+
+Un champ que la passerelle ne prend pas est refusé avec `400` et l’un de ces codes. `error.param` désigne le champ.
+
+<Statuses rows={[
+  { status: 400, code: "unsupported_parameter", when: "Un champ connu que la passerelle ne prend pas : `n` autre que 1, `logprobs`, `top_logprobs`, `frequency_penalty` ou `presence_penalty` autre que 0, un `logit_bias` non vide, `audio`, `prediction`, `web_search_options`, `verbosity`, les anciens `functions` et `function_call`, des outils qui ne sont pas des fonctions, et les parties audio ou fichier." },
+  { status: 400, code: "server_state_unsupported", when: "`previous_response_id`, `conversation`, `background`, ou `store: true`. Utilisez la route Responses pour cela." },
+  { status: 400, code: "unknown_parameter", when: "Un champ qu’aucune requête Chat Completions ne contient." },
+  { status: 400, code: "invalid_parameter", when: "Une valeur du mauvais type ou hors limites, `stream_options` sans `stream: true`, ou un `messages` vide." },
+]}/>
+
+Les champs qui veulent dire la même chose que leur absence (`n: 1`, `store: false`, `logprobs: false`, une pénalité de `0`, tout champ à `null`) sont acceptés. `seed`, `metadata`, `prompt_cache_key` et `safety_identifier` sont acceptés et ignorés.
+
+### Exemple
+
+<Sample id="chat-body"/>
+
+<Sample id="chat-curl"/>
+
+## Réponse
+
+Un appel sans `stream` répond `200` avec un `chat.completion`.
+
+<Params rows={[
+  { name: "id", type: "string", description: "`chatcmpl-` suivi d’un identifiant aléatoire." },
+  { name: "object", type: "string", description: "`chat.completion`." },
+  { name: "created", type: "integer", description: "Heure Unix, en secondes." },
+  { name: "model", type: "string", description: "Le modèle qui a répondu." },
+  { name: "choices", type: "array", description: "Toujours une entrée : `{index: 0, finish_reason, logprobs: null, message}`." },
+  { name: "choices[0].message.content", type: "string | null", description: "La réponse. `null` quand le modèle n’a fait qu’un appel d’outil." },
+  { name: "choices[0].message.reasoning_content", type: "string", description: "La réflexion du modèle, quand il la partage. Présent seulement alors. Ce champ n’est pas celui d’OpenAI : DeepSeek, Qwen et OpenRouter l’utilisent." },
+  { name: "choices[0].message.tool_calls", type: "array", description: "`{id, type: \"function\", function: {name, arguments}}`. `arguments` est un objet JSON écrit en chaîne. Répondez par un message `tool` qui a le même `tool_call_id`." },
+  { name: "choices[0].finish_reason", type: "string", description: "`stop` (aussi pour une séquence d’arrêt), `length` (plus de tokens de sortie), `tool_calls`, ou `content_filter`." },
+  { name: "usage", type: "object", description: "`prompt_tokens`, `completion_tokens`, `total_tokens`, `prompt_tokens_details.cached_tokens`, et `completion_tokens_details.reasoning_tokens` quand le fournisseur l’indique. `billing_id` est présent sur un appel facturé, absent sinon." },
+]}/>
+
+`system_fingerprint` et `service_tier` ne sont jamais envoyés.
+
+<Sample id="chat-response"/>
+
+## Flux
+
+Avec `stream: true`, la réponse est du `text/event-stream` : une ligne `data:` par morceau, puis `data: [DONE]`. Les morceaux, dans l’ordre :
+
+<Events rows={[
+  { event: "Premier morceau", when: "`delta: {role: \"assistant\", content: \"\"}`." },
+  { event: "Morceaux de réflexion", when: "`delta: {reasoning_content: piece}`, chaque fois que le fournisseur envoie de la réflexion." },
+  { event: "Morceaux de texte", when: "`delta: {content: piece}`." },
+  { event: "Morceau d’appel d’outil", when: "`delta: {tool_calls: [{index, id, type, function: {name, arguments}}]}`. L’appel arrive entier, donc ses arguments tiennent en un morceau." },
+  { event: "Dernier morceau", when: "`delta: {}` et le `finish_reason`." },
+  { event: "Morceau d’usage", when: "Seulement avec `include_usage` : `choices: []` et `usage`. Tous les autres morceaux ont alors `usage: null`." },
+  { event: "[DONE]", when: "La fin du flux." },
+]}/>
+
+<Sample id="chat-stream"/>
+
+Une ligne de commentaire `: keep-alive` est envoyée après 15 secondes sans morceau. Ignorez les lignes qui commencent par deux-points. Un échec après le début du flux est une dernière ligne `data:` avec `{"error": {...}}` et pas de `[DONE]`. Voir [flux](/fr/docs/streaming).
+
+## Erreurs
+
+L’objet d’erreur est celui d’OpenAI : `{error: {message, type, param, code}}`. Les mêmes statuts que sur [Responses](/fr/docs/api/responses) s’appliquent, avec ces codes en plus des refus ci-dessus :
+
+<Statuses rows={[
+  { status: 400, code: "invalid_request", when: "Le corps n’est pas du JSON, ou `model` manque." },
+  { status: 400, code: "reasoning_effort_not_supported", when: "Le modèle ne liste pas ce `reasoning_effort`." },
+  { status: 401, when: "Pas de jeton, ou un jeton expiré ou faux. Le corps est `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "Le solde est épuisé." },
+  { status: 404, code: "model_not_found", when: "Ce modèle n’existe pas." },
+  { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
+  { status: 502, code: "provider_unavailable", when: "Le fournisseur du modèle est injoignable." },
+  { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
+  { status: 504, code: "provider_timeout", when: "Le fournisseur du modèle n’a pas répondu à temps." },
+]}/>
+
+Un refus du fournisseur du modèle garde son statut et son message. Voir la [page des erreurs](/fr/docs/errors).
+
+## Limites
+
+<Limits rows={[
+  { name: "Requêtes", value: "30 par minute et par personne", over: "`429`, `Retry-After`" },
+  { name: "Séquences d’arrêt", value: "4, de 1 à 256 octets chacune", over: "`400` `invalid_parameter`" },
+  { name: "Choix", value: "1", over: "`400` `unsupported_parameter`" },
+  { name: "Fenêtre de contexte et sortie", value: "`context_length` et `max_completion_tokens` du modèle", over: "Le fournisseur refuse l’appel, ou `finish_reason` vaut `length`." },
+]}/>

@@ -1,0 +1,93 @@
+export const meta = {
+  title: "Erreurs",
+  description: "Les formes d’erreur de la passerelle LLM d’Another, le statut et le code de chaque refus, ce qu’il faut réessayer et ce qu’il faut corriger.",
+  eyebrow: "Notions",
+  lead: "Chaque refus a un statut HTTP et, côté passerelle, un code d’erreur stable. Lisez d’abord le statut, puis le code. Le code ne change pas d’une version à l’autre ; le message, si.",
+};
+
+## D’où vient une erreur
+
+Une requête traverse deux endroits avant qu’un modèle réponde, et chacun peut la refuser sous sa propre forme.
+
+1. **La porte d’entrée** vérifie le jeton, la taille de la requête et la limite de débit. Ses refus ont un statut et le corps `{"error": "unauthorized"}` pour un jeton refusé ou une limite de débit, quelle que soit la vraie raison. Fiez-vous au statut et, pour un `429`, à l’en-tête `Retry-After`.
+2. **La passerelle** vérifie le modèle, la requête, votre solde et le fournisseur du modèle. Ses refus ont un objet d’erreur avec un code, dans la forme de l’interface appelée.
+3. **Le fournisseur du modèle** peut aussi refuser. La passerelle transmet son statut, avec son message.
+
+<Sample id="error-edge"/>
+
+## L’objet d’erreur OpenAI
+
+Sur `/openai/v1`, la passerelle répond avec l’objet d’erreur d’OpenAI :
+
+<Params rows={[
+  { name: "error.message", type: "string", description: "Une phrase pour les humains. Elle peut changer. Elle ne répète jamais votre prompt ni une valeur envoyée." },
+  { name: "error.type", type: "string", description: "La classe de l’erreur : `invalid_request_error`, `authentication_error`, `permission_error`, `insufficient_quota`, `rate_limit_error`, `service_unavailable`, `upstream_error`, `not_implemented` ou `model_output_error`." },
+  { name: "error.code", type: "string", description: "Le code stable. Appuyez-vous sur lui." },
+  { name: "error.param", type: "string | null", description: "Le champ concerné, comme `model` ou `reasoning.effort`, ou `null`." },
+]}/>
+
+<Sample id="error-openai"/>
+
+## L’objet d’erreur Anthropic
+
+Sur `/anthropic/v1`, la passerelle répond avec l’objet d’erreur d’Anthropic. Le type suit le statut HTTP, comme dans l’API d’Anthropic, et le code de la passerelle est dans `error.details.error_code`.
+
+<Sample id="messages-error"/>
+
+| Statut | `error.type` |
+| --- | --- |
+| 400, autres 4xx | `invalid_request_error` |
+| 401 | `authentication_error` |
+| 402 | `billing_error` |
+| 403 | `permission_error` |
+| 404 | `not_found_error` |
+| 413 | `request_too_large` |
+| 429 | `rate_limit_error` |
+| 504 | `timeout_error` |
+| 500 et autres 5xx | `api_error` |
+
+## Les codes de la passerelle
+
+Ces codes viennent de la passerelle. Chaque page d’endpoint liste ceux qu’il peut renvoyer, et ajoute les siens.
+
+<Statuses rows={[
+  { status: 400, code: "invalid_request", type: "invalid_request_error", when: "Le corps n’est pas du JSON, n’est pas un objet, ou n’a pas de `model`. Sur l’interface Anthropic : un champ que la passerelle ne prend pas en charge." },
+  { status: 400, code: "endpoint_not_supported_for_model", type: "invalid_request_error", when: "Le modèle n’est pas servi sur cet endpoint, par exemple un modèle vocal envoyé à `/responses`. `param` vaut `model`." },
+  { status: 400, code: "reasoning_effort_not_supported", type: "invalid_request_error", when: "Le modèle ne propose pas ce `reasoning.effort`. Le message liste ceux qu’il accepte." },
+  { status: 400, code: "unsupported_for_model", type: "invalid_request_error", when: "Le fournisseur du modèle ne peut pas porter un élément de la requête." },
+  { status: 402, code: "budget_exhausted", type: "insufficient_quota", when: "Votre solde est épuisé. Ajoutez du crédit. L’appel n’a pas été fait." },
+  { status: 404, code: "model_not_found", type: "invalid_request_error", when: "Aucun modèle n’a cet identifiant, ou vous ne pouvez pas l’utiliser. `param` vaut `model`." },
+  { status: 422, code: "model_output_invalid", type: "model_output_error", when: "Le modèle a écrit un appel d’outil dont les arguments ne sont pas du JSON valide. Le corps indique `retryable: false` : un simple nouvel essai échouera sans doute de la même façon. Changez le prompt." },
+  { status: 429, code: "rate_limit_exceeded", type: "rate_limit_error", when: "La limite propre à un modèle est atteinte. Attendez les secondes de `Retry-After`." },
+  { status: 429, code: "too_many_in_flight", type: "rate_limit_error", when: "Vous avez déjà le maximum d’appels facturés en cours. Réessayez quand l’un se termine. `Retry-After` vaut 1." },
+  { status: 502, code: "provider_unavailable", type: "upstream_error", when: "Le fournisseur du modèle est injoignable ou a fermé la réponse trop tôt." },
+  { status: 503, code: "budget_unavailable", type: "service_unavailable", when: "Le solde n’a pas pu être lu. La passerelle refuse plutôt que d’appeler sans solde. Réessayez sous peu." },
+  { status: 503, code: "rate_limit_unavailable", type: "service_unavailable", when: "Une limite n’a pas pu être vérifiée. Réessayez sous peu." },
+  { status: 504, code: "provider_timeout", type: "upstream_error", when: "Le fournisseur du modèle n’a pas répondu à temps." },
+]}/>
+
+Le refus d’un fournisseur, par exemple un `400` pour un champ qu’il ne prend pas, garde son statut. Si son message dépasse 4 Kio, la passerelle remplace le corps par un corps court avec le code `provider_refused`.
+
+## Erreurs au milieu d’un flux
+
+Quand un flux a commencé, le statut HTTP est déjà `200`. Un échec ensuite est envoyé comme un événement, puis le flux s’arrête :
+
+- Responses : un événement `response.failed`, avec `response.error` rempli. Voir les [flux](/fr/docs/streaming).
+- Messages : un événement `error`, et pas de `message_stop`.
+- Chat Completions : une dernière ligne `data:` avec un objet `error`, et pas de `[DONE]`.
+
+Un échec avant le premier octet est une erreur HTTP normale, avec un statut.
+
+<Sample id="error-stream-responses"/>
+
+## Que réessayer
+
+| Statut | Réessayer ? | Que faire |
+| --- | --- | --- |
+| `401` | Une fois | Renouvelez le jeton d’accès, puis renvoyez la même requête. Si cela échoue encore, reconnectez-vous. |
+| `429` | Oui | Attendez les secondes de `Retry-After`, puis réessayez. Voir les [limites](/fr/docs/rate-limits). |
+| `502`, `503`, `504` | Oui | Attendez, puis réessayez avec un délai croissant : 1, 2, 4, 8 secondes, avec un peu d’aléa. Arrêtez après quelques essais. |
+| `402` | Non | Ajoutez d’abord du crédit. |
+| `400`, `404`, `413`, `422` | Non | La requête est fausse. Corrigez-la. Un nouvel essai donne la même réponse. |
+
+Un appel que la passerelle refuse n’est pas facturé.

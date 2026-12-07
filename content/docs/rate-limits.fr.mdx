@@ -1,0 +1,50 @@
+export const meta = {
+  title: "Limites de débit",
+  description: "Les limites de requêtes, de taille et de simultanéité de la passerelle LLM d’Another, la forme d’une réponse 429 et la manière de réessayer.",
+  eyebrow: "Notions",
+  lead: "Chaque personne peut envoyer 30 requêtes par minute à chaque interface. Au-delà, la passerelle répond 429 avec un en-tête Retry-After qui dit combien de temps attendre.",
+};
+
+## Les limites en bref
+
+<Limits rows={[
+  { name: "Requêtes sur `/openai/v1`", value: "30 par minute, par personne", over: "`429` avec `Retry-After`" },
+  { name: "Requêtes sur `/anthropic/v1`", value: "30 par minute, par personne, comptées à part", over: "`429` avec `Retry-After`" },
+  { name: "Listes de modèles (`GET /models`)", value: "Non comptées", over: "Publiques, sans jeton" },
+  { name: "Appels facturés en cours en même temps", value: "4 par personne", over: "`429` `too_many_in_flight`, `Retry-After: 1`" },
+  { name: "Corps de requête JSON", value: "32 Mio", over: "`413`" },
+  { name: "Fichier audio", value: "25 Mio et 120 secondes", over: "`413` `request_too_large` ou `audio_too_long`" },
+  { name: "Réponses en arrière-plan en cours", value: "Un nombre fixe par instance de la passerelle", over: "`429` `background_capacity`" },
+  { name: "Codes d’appareil (connexion)", value: "20 par adresse en 10 minutes", over: "`429` avec `Retry-After`" },
+]}/>
+
+Ce sont les valeurs d’aujourd’hui. Elles peuvent changer : lisez `Retry-After` plutôt que de compter vous-même.
+
+## Requêtes par minute
+
+Les interfaces OpenAI et Anthropic ont chacune leur propre compte de 30 requêtes par minute et par personne. Un appel à `/openai/v1` n’entame pas le quota de `/anthropic/v1`.
+
+- Le compte est par personne, pas par jeton. Deux outils connectés au nom de la même personne le partagent.
+- Il utilise des fenêtres fixes de 60 secondes. Quand une fenêtre se termine, le compte repart de zéro. Une rafale à la fin d’une fenêtre et au début de la suivante peut dépasser 30 en peu de temps.
+- Tous les appels comptent : Responses, Messages, Chat Completions, transcription audio, et un flux compte une fois, à son début.
+- Le refus est un `429` avec un en-tête `Retry-After` en secondes. C’est le temps avant l’ouverture de la fenêtre suivante. Le corps de ce refus est le même corps court qu’un jeton refusé, `{"error": "unauthorized"}`. Ne le lisez pas : appuyez-vous sur le statut et l’en-tête.
+
+<Sample id="error-edge"/>
+
+## Appels en cours
+
+Une personne peut avoir un petit nombre d’appels facturés en cours en même temps : 4 aujourd’hui. Un appel compte dès qu’il est accepté et jusqu’à la fin de sa réponse, donc un long flux garde une place. Le cinquième appel simultané reçoit `429` avec le code `too_many_in_flight` et `Retry-After: 1`. Fermez les flux que vous ne lisez plus.
+
+## Autres limites
+
+- Un modèle peut avoir sa propre limite. Au-delà, la réponse est `429` avec le code `rate_limit_exceeded` et un `Retry-After`. Aucune n’est fixée aujourd’hui.
+- Une session vocale en direct est limitée à 2 en même temps par personne, et à 120 secondes d’audio chacune. Voir la [page de la voix en direct](/fr/docs/api/speech-stream).
+- Le service de connexion limite les codes qu’il émet : 20 par adresse en 10 minutes. Voir l’[authentification](/fr/docs/authentication).
+
+## Quand vous êtes limité
+
+Attendez le nombre de secondes de `Retry-After`, puis renvoyez la même requête. Ne réessayez pas en boucle serrée : chaque requête refusée atteint quand même la porte d’entrée. Une boucle qui respecte l’en-tête :
+
+<Sample id="retry"/>
+
+Pour une charge régulière, ralentissez votre client sous 30 requêtes par minute. Si vous en avez besoin de plus, étalez le travail dans le temps, ou regroupez plusieurs questions dans une seule requête.

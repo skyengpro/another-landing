@@ -1,0 +1,83 @@
+export const meta = {
+  title: "Voix en direct",
+  description: "La session de voix en direct : un WebSocket qui reçoit l’audio et renvoie le texte par segment. Messages, limites, erreurs. Apps seulement.",
+  eyebrow: "WebSocket /speech/v1/stream",
+  lead: "La dictée au fil de la parole : envoyez l’audio par WebSocket et recevez le texte à mesure que chaque segment se ferme. Cette porte n’est pas encore ouverte aux tiers.",
+};
+
+<Endpoint method="GET" path="/stream" base="speech" auth="signed" request="mise à niveau WebSocket, puis trames CBOR binaires" response="trames CBOR binaires"/>
+
+## Qui peut l’utiliser
+
+La session ne prend que des requêtes signées des apps Another. Elle n’accepte pas de jeton d’accès porteur, et vous ne pouvez pas en obtenir un qui marche ici. Cette page décrit le protocole pour que vous puissiez lire ce que font les apps ; ce n’est pas une porte d’entrée. Pour transcrire depuis votre propre code, utilisez la [transcription audio](/fr/docs/api/audio-transcriptions), qui prend un jeton porteur.
+
+## Déroulement d’une session
+
+1. Le client ouvre le WebSocket. Un client qui n’est pas connecté est refusé par un simple `401`, sans mise à niveau. Une personne qui a déjà le maximum de sessions ouvertes (2 par défaut) est refusée avec `429` `too_many_sessions`.
+2. Le client envoie `start`. La passerelle répond `ready`.
+3. Le client envoie des messages `audio` à mesure qu’il enregistre. La passerelle envoie des messages `partial` pour le segment ouvert, et un `final` quand un segment se ferme.
+4. Le client envoie `stop`, ou ferme le socket. La passerelle envoie les `final` qu’elle doit encore, puis `done`, puis ferme.
+
+Un client annule en fermant le socket. La passerelle ne garde ni audio ni texte : elle tient un seul segment ouvert en mémoire.
+
+## Trames
+
+Chaque trame est un message WebSocket binaire qui contient une table CBOR à clés entières. La clé `0` est le type du message. Une trame texte, une valeur qui n’est pas une table, une clé du mauvais type ou un type inconnu reçoit `error` `bad_message`. Une clé que les tableaux ne nomment pas est ignorée. La plus grande trame fait 65536 octets.
+
+### Messages du client
+
+<Params rows={[
+  { name: "start (0: 1)", type: "map", description: "Toujours en premier. Clés : `1` `codec` (`\"opus\"` ou `\"pcm16\"`), `2` `rate` (16000), `3` `channels` (1), `4` `language` (texte, facultatif), `5` `model` (texte, facultatif)." },
+  { name: "audio (0: 2)", type: "map", description: "Clés : `1` `seq`, un nombre qui doit croître à chaque message, et `2` les données : un tableau de paquets Opus (chaînes d’octets), ou une chaîne d’octets de PCM quand le codec est `pcm16`." },
+  { name: "stop (0: 3)", type: "map", description: "Pas d’autre clé. Le client n’a plus d’audio." },
+]}/>
+
+L’audio est en 16 kHz, mono. `pcm16` est du 16 bits signé, petit-boutiste (little-endian). Un paquet Opus dure en général 20 ms, et ne doit pas dépasser 4096 octets. `model` est l’identifiant d’un modèle de transcription de la [liste des modèles](/fr/docs/api/models) ; un identifiant inconnu, ou un modèle de texte, donne `bad_message`. Sans `model`, la session utilise le modèle de voix par défaut.
+
+### Messages de la passerelle
+
+<Params rows={[
+  { name: "ready (0: 16)", type: "map", description: "Clé `1` `max_secs` : combien de secondes d’audio la session accepte." },
+  { name: "partial (0: 17)", type: "map", description: "Clés `1` `segment` (compté depuis 0) et `2` `text` : le texte du segment ouvert jusqu’ici. Il peut changer. Un partiel vide n’est pas envoyé." },
+  { name: "final (0: 18)", type: "map", description: "Clés `1` `segment` et `2` `text` : le texte d’un segment fermé. Il ne change plus." },
+  { name: "done (0: 19)", type: "map", description: "Clés `1` `billed_secs` et `2` `billing_id` (texte, seulement quand l’appel est facturé). Le dernier message d’une session." },
+  { name: "error (0: 20)", type: "map", description: "Clé `1` `code` : l’un des codes ci-dessous." },
+]}/>
+
+### Exemple
+
+<Sample id="speech-start"/>
+
+<Sample id="speech-answer"/>
+
+## Segments
+
+La passerelle découpe l’audio en fenêtres de 20 ms. Une fenêtre silencieuse, sans segment ouvert, est écartée. Un segment se ferme après 600 ms de silence, ou à 15 secondes. Environ toutes les secondes de nouvel audio dans le segment ouvert, la passerelle envoie un `partial`. À la fermeture du segment, elle envoie le `final`.
+
+## Erreurs
+
+Un message `error` porte l’un de ces codes. Avant `ready`, la passerelle ferme le socket après l’erreur. Après, elle envoie les `final` qu’elle doit, puis `error`, puis `done`, puis ferme.
+
+<Statuses rows={[
+  { status: "error", code: "bad_message", when: "Une trame invalide, un modèle qui n’est pas un modèle de transcription, ou une mauvaise valeur." },
+  { status: "error", code: "bad_audio", when: "Un audio impossible à décoder." },
+  { status: "error", code: "out_of_credit", when: "Le solde est épuisé." },
+  { status: "error", code: "speech_unavailable", when: "Aucun modèle de transcription n’est disponible, ou le fournisseur a échoué. L’audio du segment qu’il n’a pas pu lire n’est pas facturé." },
+  { status: "error", code: "time_limit", when: "La session a atteint sa limite de durée." },
+  { status: 401, when: "À la mise à niveau : la requête n’est pas connectée. Il n’y a pas de mise à niveau." },
+  { status: 429, code: "too_many_sessions", when: "À la mise à niveau : la personne a trop de sessions ouvertes. C’est une réponse HTTP, pas un message." },
+]}/>
+
+## Limites
+
+<Limits rows={[
+  { name: "Durée de session", value: "120 secondes d’audio", over: "`error` `time_limit`" },
+  { name: "Silence", value: "30 secondes sans audio", over: "Les `final` dus, `done`, puis fermeture" },
+  { name: "Sessions ouvertes", value: "2 par personne", over: "`429` `too_many_sessions`" },
+  { name: "Durée d’un segment", value: "15 secondes", over: "Le segment se ferme et le suivant s’ouvre" },
+  { name: "Taille d’une trame", value: "65536 octets", over: "`error` `bad_message`" },
+]}/>
+
+## Facturation
+
+Une session est facturée à la seconde d’audio décodée par la passerelle, pas à l’horloge. Le solde est vérifié au `start` et avant chaque nouvelle minute. Les secondes facturées sont dans `done`. Voir la [page des tarifs](/fr/pricing).
