@@ -1,0 +1,64 @@
+export const meta = {
+  title: "Model Context Protocol (MCP)",
+  description: "Connectez vos serveurs MCP à Another, ou utilisez les modèles d’Another dans tout client MCP. Vos secrets restent scellés, chaque appel d’outil est visible.",
+  eyebrow: "Intégrations",
+  lead: "MCP permet à un agent d’appeler des outils sur vos serveurs. Another le prend en charge de deux façons : dans Another, et avec les modèles d’Another dans vos outils.",
+  cardTitle: "MCP",
+  cardBody: "Attachez vos serveurs MCP à Another, ou utilisez nos modèles dans tout client MCP.",
+};
+
+## A. MCP dans Another
+
+Le support de MCP se déploie pendant l’alpha. Certaines parties peuvent ne pas être encore dans votre application.
+
+Vous ajoutez vos propres serveurs MCP distants par leur URL. Ils utilisent le HTTP streamable. Un serveur peut n’exiger aucune connexion, un jeton bearer, une clé d’API ou OAuth. Vous attachez un serveur à une conversation, et l’agent appelle ses outils.
+
+- **Votre secret reste scellé.** L’agent ne le voit jamais. Another le prête pour chaque appel.
+- **Chaque appel d’outil est visible.** Il apparaît comme une étape dans la conversation.
+- **Une conversation simple reste simple.** Dans l’application de bureau, les groupes d’outils comme MCP ne se chargent qu’en cas de besoin.
+- **Les Kombis peuvent avoir leurs propres serveurs.** Les Kombis sont les agents cloud d’Another, et ils peuvent venir avec leurs propres serveurs MCP.
+
+### Le trajet d’un appel d’outil
+
+1. Vous ajoutez un serveur à Another.
+2. Vous l’attachez à une conversation.
+3. L’agent demande l’un de ses outils.
+4. Another ajoute votre secret pour cet unique appel.
+5. Le résultat apparaît comme une étape dans la conversation.
+
+## B. Utiliser les modèles d’Another avec vos outils MCP
+
+Tout client MCP qui accepte un modèle personnalisé peut utiliser ceux d’Another. Choisissez la surface que parle votre client :
+
+- Compatible OpenAI : `https://api.another.camer.digital/openai/v1`
+- Compatible Anthropic : `https://api.another.camer.digital/anthropic`
+
+Connectez-vous d’abord, comme décrit sur [la page de la passerelle](/fr/gateway). Utilisez le jeton comme clé d’API.
+
+[OpenCode](/fr/integrations/opencode) sert d’exemple complet. Ce `opencode.json` compact définit le modèle et un serveur MCP :
+
+```json
+{
+  "provider": {
+    "another": {
+      "npm": "@ai-sdk/openai",
+      "options": {
+        "baseURL": "https://api.another.camer.digital/openai/v1",
+        "apiKey": "{env:ANOTHER_TOKEN}"
+      },
+      "models": {
+        "deepseek-v4.1-flash": {}
+      }
+    }
+  },
+  "mcp": {
+    "docs": {
+      "type": "remote",
+      "url": "https://mcp.example.com/mcp",
+      "enabled": true
+    }
+  }
+}
+```
+
+Le jeton d’accès dure 15 minutes. Rafraîchissez-le et redémarrez votre client à son expiration.

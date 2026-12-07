@@ -1,14 +1,18 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
 import QueryProvider from '../query-provider';
+import {siteUrl} from '../site';
 import '../styles.css';
 
 const supportedLocales = ['en', 'fr'] as const;
 
 export const metadata: Metadata = {
-  title: 'Another — your next place to think',
-  description: 'Download Another for desktop and mobile.',
-  alternates: {languages: {en: '/en', fr: '/fr'}},
+  metadataBase: new URL(siteUrl),
+  title: {default: 'Another — a calm place to think, and an LLM gateway', template: '%s · Another'},
+  description: 'Another is a calm place to think, on every device, with an OpenAI- and Anthropic-compatible LLM gateway for your own tools.',
+  applicationName: 'Another',
+  openGraph: {siteName: 'Another', type: 'website'},
+  robots: {index: true, follow: true},
 };
 
 export function generateStaticParams() {

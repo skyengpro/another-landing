@@ -1,0 +1,69 @@
+import SignIn from "../shared/sign-in.en.mdx";
+
+export const meta = {
+  title: "Use OpenCode with Another",
+  description: "Run OpenCode, the open-source coding agent, on Another's models. Sign in, add one provider to opencode.json, pick a model, and connect MCP servers.",
+  eyebrow: "Integrations",
+  lead: "OpenCode is an open-source coding agent for your terminal. Point it at Another's gateway and it runs on our models.",
+  cardTitle: "OpenCode",
+  cardBody: "Run the open-source coding agent on Another's models, with MCP servers.",
+};
+
+[OpenCode](https://opencode.ai) talks to any OpenAI-compatible endpoint. Another's gateway is one. Setup takes three steps.
+
+## Step 1. Sign in
+
+<SignIn />
+
+## Step 2. Add the provider
+
+Add this provider to `opencode.json`. It lists every live model with its limits and cost.
+
+<OpenCodeConfig />
+
+Save the file in one of two places:
+
+- Your project root, as `opencode.json`. It applies to that project only.
+- `~/.config/opencode/opencode.json`. It applies everywhere.
+
+The file reads your token from the `ANOTHER_TOKEN` environment variable, so no secret sits in the file.
+
+## Step 3. Run OpenCode
+
+Start OpenCode in the same shell where you set `ANOTHER_TOKEN`:
+
+```sh
+opencode
+```
+
+Type `/models` and pick an Another model, such as `deepseek-v4.1-flash`.
+
+## Add MCP servers too
+
+OpenCode can call MCP tools. Add an `mcp` block to the same `opencode.json`. This one has a remote server and a local one:
+
+```json
+{
+  "mcp": {
+    "docs": {
+      "type": "remote",
+      "url": "https://mcp.example.com/mcp",
+      "enabled": true
+    },
+    "files": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."],
+      "enabled": true
+    }
+  }
+}
+```
+
+Read more in [MCP with Another](/en/integrations/mcp).
+
+## Limits and tips
+
+- The token lasts 15 minutes. Refresh it as shown in step 1, then restart OpenCode so it reads the new value.
+- The gateway allows 30 requests per minute per person on the OpenAI surface. Above that you get HTTP 429 with `Retry-After`.
+- For `deepseek-v4.1-flash`, reasoning effort can be `none`, `low`, `high` or `max`.
+- See [the gateway page](/en/gateway) for prices and billing.

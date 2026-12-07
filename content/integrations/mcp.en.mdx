@@ -1,0 +1,64 @@
+export const meta = {
+  title: "Model Context Protocol (MCP)",
+  description: "Connect your own MCP servers to Another, or use Another's models from any MCP client. Credentials stay sealed and every tool call shows as a step.",
+  eyebrow: "Integrations",
+  lead: "MCP lets an agent call tools on your servers. Another supports it in two ways: inside Another, and with Another's models in your own tools.",
+  cardTitle: "MCP",
+  cardBody: "Attach your own MCP servers to Another, or use our models from any MCP client.",
+};
+
+## A. MCP in Another
+
+MCP support is rolling out during the alpha. Some parts may not be in your app yet.
+
+You add your own remote MCP servers by URL. They use streamable HTTP. A server can need no sign-in, a bearer token, an API key, or OAuth. You attach a server to a chat, and the agent calls its tools.
+
+- **Your credential stays sealed.** The agent never sees it. Another leases it for each call.
+- **Every tool call is visible.** It shows as a step in the conversation.
+- **A plain chat stays plain.** On the desktop app, tool groups such as MCP load only when needed.
+- **Kombis can bring their own servers.** Kombis are Another's cloud agents, and they can come with their own MCP servers.
+
+### How a tool call flows
+
+1. You add a server to Another.
+2. You attach it to a chat.
+3. The agent asks for one of its tools.
+4. Another adds your credential for that one call.
+5. The result appears as a step in the conversation.
+
+## B. Use Another's models with your MCP tools
+
+Any MCP client that accepts a custom model can use Another's. Pick the surface your client speaks:
+
+- OpenAI-compatible: `https://api.another.camer.digital/openai/v1`
+- Anthropic-compatible: `https://api.another.camer.digital/anthropic`
+
+Sign in first, as described on [the gateway page](/en/gateway). Use the token as the API key.
+
+[OpenCode](/en/integrations/opencode) is the worked example. This compact `opencode.json` sets the model and one MCP server:
+
+```json
+{
+  "provider": {
+    "another": {
+      "npm": "@ai-sdk/openai",
+      "options": {
+        "baseURL": "https://api.another.camer.digital/openai/v1",
+        "apiKey": "{env:ANOTHER_TOKEN}"
+      },
+      "models": {
+        "deepseek-v4.1-flash": {}
+      }
+    }
+  },
+  "mcp": {
+    "docs": {
+      "type": "remote",
+      "url": "https://mcp.example.com/mcp",
+      "enabled": true
+    }
+  }
+}
+```
+
+The access token lasts 15 minutes. Refresh it and restart your client when it expires.
