@@ -25,32 +25,32 @@ export const modelNotes: Record<string, Record<Locale, Note>> = {
     fr: {summary: 'Un petit modèle vision-langage qui lit les images et la vidéo en plus du texte, et réfléchit avant de répondre.', bestFor: ['Questions sur des images', 'Captures d’écran et documents en image', 'Courtes vidéos']},
   },
   'whisper-large-v3-turbo': {
-    en: {summary: 'Speech to text with Whisper Large v3 Turbo: quick, multilingual transcription. Another’s dictation uses it by default.', bestFor: ['Dictation', 'Meeting notes', 'Many languages']},
-    fr: {summary: 'La parole en texte avec Whisper Large v3 Turbo : une transcription rapide et multilingue. La dictée d’Another l’utilise par défaut.', bestFor: ['Dictée', 'Notes de réunion', 'De nombreuses langues']},
+    en: {summary: 'Speech to text with Whisper Large v3 Turbo: quick, multilingual transcription.', bestFor: ['Dictation', 'Meeting notes', 'Many languages']},
+    fr: {summary: 'La parole en texte avec Whisper Large v3 Turbo : une transcription rapide et multilingue.', bestFor: ['Dictée', 'Notes de réunion', 'De nombreuses langues']},
   },
   'whisper-large-v3-turbo-local': {
-    en: {summary: 'The same Whisper Large v3 Turbo at half the price. It handles one request at a time, so a call can wait.', bestFor: ['Batch transcription', 'The lowest price per hour']},
-    fr: {summary: 'Le même Whisper Large v3 Turbo à moitié prix. Il traite une requête à la fois, donc un appel peut attendre.', bestFor: ['Transcription par lots', 'Le prix le plus bas à l’heure']},
+    en: {summary: 'The same Whisper Large v3 Turbo model at a lower price per hour.', bestFor: ['Transcription', 'The lowest price per hour']},
+    fr: {summary: 'Le même modèle Whisper Large v3 Turbo, à un prix plus bas à l’heure.', bestFor: ['Transcription', 'Le prix le plus bas à l’heure']},
   },
   'qwen3-asr-1.7b': {
     en: {summary: 'Qwen3 ASR 1.7B, a compact speech recognition model.', bestFor: ['Transcription', 'Dictation']},
     fr: {summary: 'Qwen3 ASR 1.7B, un modèle compact de reconnaissance vocale.', bestFor: ['Transcription', 'Dictée']},
   },
   'voxtral-mini-3b': {
-    en: {summary: 'Mistral’s Voxtral Mini 3B, a speech-to-text model.', bestFor: ['Transcription', 'Dictation']},
-    fr: {summary: 'Voxtral Mini 3B de Mistral, un modèle de parole en texte.', bestFor: ['Transcription', 'Dictée']},
+    en: {summary: 'Voxtral Mini 3B, a speech-to-text model.', bestFor: ['Transcription', 'Dictation']},
+    fr: {summary: 'Voxtral Mini 3B, un modèle de parole en texte.', bestFor: ['Transcription', 'Dictée']},
   },
   'kokoro-82m': {
     en: {summary: 'Kokoro 82M, a small text-to-speech model.', bestFor: ['Reading text aloud', 'Short voice replies']},
     fr: {summary: 'Kokoro 82M, un petit modèle de synthèse vocale.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales']},
   },
   'chatterbox-multilingual': {
-    en: {summary: 'Chatterbox Multilingual, Resemble AI’s multilingual text-to-speech model.', bestFor: ['Reading text aloud', 'Several languages']},
-    fr: {summary: 'Chatterbox Multilingual, le modèle de synthèse vocale multilingue de Resemble AI.', bestFor: ['Lire un texte à voix haute', 'Plusieurs langues']},
+    en: {summary: 'Chatterbox Multilingual, a multilingual text-to-speech model.', bestFor: ['Reading text aloud', 'Several languages']},
+    fr: {summary: 'Chatterbox Multilingual, un modèle de synthèse vocale multilingue.', bestFor: ['Lire un texte à voix haute', 'Plusieurs langues']},
   },
   'qwen3-tts': {
-    en: {summary: 'Qwen3 TTS, Qwen’s text-to-speech model.', bestFor: ['Reading text aloud', 'Short voice replies']},
-    fr: {summary: 'Qwen3 TTS, le modèle de synthèse vocale de Qwen.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales']},
+    en: {summary: 'Qwen3 TTS, a text-to-speech model.', bestFor: ['Reading text aloud', 'Short voice replies']},
+    fr: {summary: 'Qwen3 TTS, un modèle de synthèse vocale.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales']},
   },
 };
 

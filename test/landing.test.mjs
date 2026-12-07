@@ -422,9 +422,10 @@ test('every product and every solution has its own long page, in both languages,
   for (const part of ['productIds.map', 'solutionSlugs.map', 'resourceSlugs.map']) assert.ok(footer.includes(part), `footer: ${part}`);
 });
 
-test('a percentage or a size on the solutions pages comes with its benchmark, and no other percentage is claimed', async () => {
+test('the solutions pages quote no benchmark figure: no repository backs one', async () => {
   const solutions = await read('app/solutions.ts');
-  for (const part of ['10,064 bytes', '165,289 bytes', '94% less', 'assumption, not a measurement']) assert.ok(solutions.includes(part), part);
-  for (const part of ['10 064 octets', '165 289 octets', '94 % de moins', 'hypothèse, pas une mesure']) assert.ok(solutions.includes(part), part);
-  assert.deepEqual(solutions.match(/\d+ ?%/g), ['94%', '7%', '94 %', '7 %'], 'only the benchmark figures: 94% less, and 7% for compression');
+  // Owner, 2026-12-07: "Avoid inventions on the landing website". A figure comes back only with a source in a repository.
+  assert.deepEqual(solutions.match(/\d+ ?%/g), null, 'no percentage is claimed');
+  for (const part of ['10,064', '165,289', '10 064', '165 289', 'flushes at least every 50 ms']) assert.ok(!solutions.includes(part), part);
+  assert.ok(solutions.includes('We have no field figures'), 'the page says what it has not measured');
 });
