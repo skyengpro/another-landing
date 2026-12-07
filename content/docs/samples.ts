@@ -143,7 +143,7 @@ print(response.output_text)`},
       canonical_slug: 'deepseek-v4.1-flash',
       hugging_face_id: 'deepseek-ai/DeepSeek-V4.1-Flash',
       name: 'DeepSeek V4.1 Flash',
-      description: 'DeepSeek V4.1 Flash, a model with a 1M-token context, served by DeepInfra.',
+      description: 'DeepSeek V4.1 Flash, a model with a 1M-token context.',
       context_length: 1000000,
       architecture: {modality: 'text+file->text', input_modalities: ['text', 'file'], output_modalities: ['text'], tokenizer: 'DeepSeek', instruct_type: null},
       pricing: {prompt: '…', completion: '…', input_cache_read: '…'},
@@ -280,9 +280,9 @@ print(message.content[0].text)`},
   'error-edge': {label: 'JSON, 401 or 429', code: json({error: 'unauthorized'})},
   'error-effort': {label: 'JSON, 400', code: json({error: {message: 'The model `deepseek-v4.1-flash` does not take `reasoning.effort` = `medium`. It takes: none, low, high, max.', type: 'invalid_request_error', param: 'reasoning.effort', code: 'reasoning_effort_not_supported'}})},
   'error-stream-responses': {label: 'text/event-stream, the last event', code: sse([
-    ['response.failed', {type: 'response.failed', sequence_number: 6, response: {id: responseId, object: 'response', status: 'failed', error: {code: 'server_error', message: 'The provider failed the call.'}, output: ['…'], usage: null}}],
+    ['response.failed', {type: 'response.failed', sequence_number: 6, response: {id: responseId, object: 'response', status: 'failed', error: {code: 'server_error', message: 'The model failed the call.'}, output: ['…'], usage: null}}],
   ])},
-  'error-stream-messages': {label: 'text/event-stream, the last event', code: sse([['error', {type: 'error', error: {type: 'api_error', message: 'The provider failed the call.'}}]])},
+  'error-stream-messages': {label: 'text/event-stream, the last event', code: sse([['error', {type: 'error', error: {type: 'api_error', message: 'The model failed the call.'}}]])},
   'retry': {label: 'sh', code: `# Wait as long as Retry-After says, then try again (at most 5 times).
 for attempt in 1 2 3 4 5; do
   status=$(curl -s -o answer.json -D headers.txt -w '%{http_code}' ${openaiBase}/responses \\

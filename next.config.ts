@@ -7,6 +7,10 @@ const nextConfig: NextConfig = {
   pageExtensions: ['ts', 'tsx', 'mdx'],
   // The generated downloads client (`npm run generate`) imports its own files as `./runtime.js`, which is TypeScript source
   // (`runtime.ts`). TypeScript resolves that; webpack needs the alias.
+  // The providers page is gone: the old links go to the models page for good.
+  async redirects() {
+    return [{source: '/:locale(en|fr)/providers', destination: '/:locale/models', permanent: true}];
+  },
   webpack(config) {
     config.resolve.extensionAlias = {...config.resolve.extensionAlias, '.js': ['.ts', '.tsx', '.js']};
     return config;

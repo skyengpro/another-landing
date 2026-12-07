@@ -16,7 +16,7 @@ Another est responsable des données décrites sur cette page. [La raison social
 ## En bref
 
 - Le site ne dépose aucun cookie et n’a ni outil d’analyse, ni publicité, ni script tiers.
-- Vos requêtes et votre audio vont au fournisseur qui sert le modèle que vous avez choisi. La [page des fournisseurs](/fr/providers) dit qui sert chaque modèle.
+- Vos requêtes et votre audio vont au modèle que vous avez choisi, pour obtenir une réponse.
 - Nos journaux et nos relevés d’usage contiennent des compteurs, des identifiants et des coûts. Par défaut, ils ne contiennent ni requête ni réponse.
 - La fonction de réponses stockées de la passerelle garde vos requêtes et vos réponses 60 jours, sauf si vous la désactivez ou les supprimez.
 - La télémétrie facultative de l’appareil est désactivée tant que vous n’y consentez pas, et elle est anonyme.
@@ -54,18 +54,18 @@ Si une tentative de connexion est refusée à cause des limites contre les abus,
 
 | Donnée | Pourquoi | Conservée |
 |---|---|---|
-| Le contenu de votre requête : votre message, vos fichiers et vos outils, ou votre audio | Pour obtenir une réponse du modèle | Envoyé au fournisseur du modèle (section suivante). La passerelle ne garde du contenu texte que dans la fonction de réponses stockées ci-dessous |
+| Le contenu de votre requête : votre message, vos fichiers et vos outils, ou votre audio | Pour obtenir une réponse du modèle | Envoyé au modèle (section suivante). La passerelle ne garde du contenu texte que dans la fonction de réponses stockées ci-dessous |
 | Un relevé d’usage par appel : votre compte, le modèle, l’outil depuis lequel vous appelez, le nombre de jetons ou de secondes, et le coût | Pour vous facturer et régler votre solde | Les copies brutes expirent après 90 jours. [À confirmer : durée de conservation de l’usage facturé] |
 | Les réponses stockées : la réponse, votre entrée et les instructions envoyées, pour les requêtes où `store` n’est pas `false` | Pour qu’une requête ultérieure puisse reprendre une requête précédente | 60 jours. Vous pouvez en supprimer une avec `DELETE /openai/v1/responses/{id}` |
 | L’audio envoyé pour transcription, et le texte renvoyé | Pour vous donner la transcription | Non conservés. Les deux restent en mémoire le temps de l’appel et ne sont écrits ni sur disque ni dans un journal |
 | Le texte envoyé pour la synthèse vocale, et l’audio renvoyé | Pour vous donner la voix | Non conservés. Les deux restent en mémoire le temps de l’appel et ne sont écrits ni sur disque ni dans un journal |
 | Les débits qui ne sont pas encore passés | Pour vous facturer une seule fois et exactement | Jusqu’à 7 jours. Ils contiennent des identifiants de compte et des nombres de jetons, ni requête ni réponse |
 
-En dehors des réponses stockées, les journaux et les relevés d’usage de la passerelle ne contiennent ni requête ni réponse. Pour trouver la cause d’une erreur d’un fournisseur, un opérateur peut augmenter brièvement le niveau de journalisation, et le message d’erreur du fournisseur peut alors citer une partie d’une requête. Ce niveau est désactivé par défaut.
+En dehors des réponses stockées, les journaux et les relevés d’usage de la passerelle ne contiennent ni requête ni réponse. Pour trouver la cause d’une erreur d’un modèle, un opérateur peut augmenter brièvement le niveau de journalisation, et le message d’erreur peut alors citer une partie d’une requête. Ce niveau est désactivé par défaut.
 
 ## Qui reçoit le contenu des requêtes
 
-Pour répondre à une requête, la passerelle envoie son contenu au fournisseur qui sert le modèle que vous avez nommé. Pour du texte, ce sont votre message et vos fichiers. Pour la transcription, c’est votre audio. Certains modèles tournent sur le cloud GPU d’un partenaire, d’autres sur nos propres serveurs. La [page des fournisseurs](/fr/providers) liste chaque fournisseur et ce qu’il reçoit, et chaque [page de modèle](/fr/models) indique où le modèle tourne. Les conditions du fournisseur s’appliquent à ce qu’il fait du contenu.
+Pour répondre à une requête, la passerelle envoie son contenu au modèle que vous avez nommé. Pour du texte, ce sont votre message et vos fichiers. Pour la transcription, c’est votre audio. Chaque [page de modèle](/fr/models) décrit le modèle.
 
 ## Pourquoi nous les utilisons, et sur quelle base
 

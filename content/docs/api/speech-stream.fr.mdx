@@ -62,7 +62,7 @@ Un message `error` porte l’un de ces codes. Avant `ready`, la passerelle ferme
   { status: "error", code: "bad_message", when: "Une trame invalide, un modèle qui n’est pas un modèle de transcription, ou une mauvaise valeur." },
   { status: "error", code: "bad_audio", when: "Un audio impossible à décoder." },
   { status: "error", code: "out_of_credit", when: "Le solde est épuisé." },
-  { status: "error", code: "speech_unavailable", when: "Aucun modèle de transcription n’est disponible, ou le fournisseur a échoué. L’audio du segment qu’il n’a pas pu lire n’est pas facturé." },
+  { status: "error", code: "speech_unavailable", when: "Aucun modèle de transcription n’est disponible, ou le modèle a échoué. L’audio du segment qu’il n’a pas pu lire n’est pas facturé." },
   { status: "error", code: "time_limit", when: "La session a atteint sa limite de durée." },
   { status: 401, when: "À la mise à niveau : la requête n’est pas connectée. Il n’y a pas de mise à niveau." },
   { status: 429, code: "too_many_sessions", when: "À la mise à niveau : la personne a trop de sessions ouvertes. C’est une réponse HTTP, pas un message." },

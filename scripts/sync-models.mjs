@@ -72,7 +72,7 @@ function price(value) {
 function rebuild(raw) {
   if (!isObject(raw)) return null;
   const id = matching(raw.id, /^[a-z0-9][a-z0-9.\-]*$/, 100);
-  const name = text(raw.name, 200);
+  const name = text(raw.name, 200)?.replace(/\s*\((?:self-hosted|self hosted|hosted|local|on-prem|on-premises?)[^)]*\)\s*$/i, '');
   if (id === undefined || name === undefined) return null;
 
   const architecture = isObject(raw.architecture) ? raw.architecture : {};
@@ -97,7 +97,6 @@ function rebuild(raw) {
   return {
     architecture: {input_modalities, modality: modality(architecture.modality, input_modalities, output_modalities), output_modalities},
     context_length: count(raw.context_length) ?? 0,
-    description: text(raw.description, 1000) ?? '',
     hugging_face_id: matching(raw.hugging_face_id, /^[\w.-]+\/[\w.-]+$/, 200) ?? null,
     id,
     is_open_weight: raw.is_open_weight === true,

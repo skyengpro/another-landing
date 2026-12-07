@@ -40,7 +40,7 @@ Three more kinds of output come between the first events and the last:
 - **Tool calls.** A call to your function comes as one item of type `function_call`: `response.output_item.added`, one `response.function_call_arguments.delta` that holds all the arguments, `response.function_call_arguments.done`, then `response.output_item.done`. The gateway sends the arguments whole, not in pieces.
 - **Other endings.** A cut answer ends with `response.incomplete` instead of `response.completed`. `response.incomplete_details.reason` is `max_output_tokens` or `content_filter`. A failed answer ends with `response.failed`.
 
-Skip any event you do not know. A model can come from a provider that adds events of OpenAI's Responses reference, for example `response.reasoning_text.delta`.
+Skip any event you do not know. A model can add events of OpenAI's Responses reference, for example `response.reasoning_text.delta`.
 
 `usage.billing_id` is in the `response` of the last event, when the call was billed. The usage fields are in the [Responses reference](/en/docs/api/responses).
 
@@ -58,7 +58,7 @@ The Messages API streams in Anthropic's order:
   { event: "message_stop", when: "The last event." },
 ]}/>
 
-The counts come in `message_delta`, not in `message_start`, because most providers count at the end. See the [Messages reference](/en/docs/api/anthropic-messages) for an example stream.
+The counts come in `message_delta`, not in `message_start`, because most models count at the end. See the [Messages reference](/en/docs/api/anthropic-messages) for an example stream.
 
 ## Chat Completions chunks
 

@@ -1,8 +1,8 @@
 # How the content works
 
-The site has several pages: pricing, providers, downloads, the LLM gateway, the model list, the integration guides, the docs and the resources. Each page is in English and French. This page explains how the pages are built, where the text lives, how the model list gets its data, and how to change each part.
+The site has several pages: pricing, downloads, the LLM gateway, the model list, the integration guides, the docs and the resources. Each page is in English and French. This page explains how the pages are built, where the text lives, how the model list gets its data, and how to change each part.
 
-For the download links, see [downloads](downloads.md). For the pricing, providers, docs and resources sections, and where their text lives, see [sections](sections.md).
+For the download links, see [downloads](downloads.md). For the pricing, docs and resources sections, and where their text lives, see [sections](sections.md).
 
 ## The pages
 
@@ -14,7 +14,6 @@ For the download links, see [downloads](downloads.md). For the pricing, provider
 | `/en/solutions`, `/en/solutions/<slug>` | `app/[locale]/solutions/**` | "Built for your needs": an index and one long page per topic |
 | `/en/contact` | `app/[locale]/contact/page.tsx` | The contact form, which posts to `/api/contact` ([contact](contact.md)) |
 | `/en/pricing` | `app/[locale]/pricing/page.tsx` | The full price list, XAF first, and how billing works |
-| `/en/providers` | `app/[locale]/providers/page.tsx` | The upstream providers, what each serves and what happens to request data |
 | `/en/download` | `app/[locale]/download/page.tsx` | The desktop and mobile downloads |
 | `/en/gateway` | `app/[locale]/gateway/page.tsx` | The LLM gateway: the API surfaces, sign-in, limits and billing |
 | `/en/models` | `app/[locale]/models/page.tsx` | The price tables for all models |
@@ -59,15 +58,15 @@ The model pages, the model list and the price tables use four sources:
 | Speech prices | `audioPrices` in [app/models.ts](../app/models.ts) | The price per million seconds of audio. The gateway lists speech-to-text models at zero, so this table gives their real price |
 | Our notes | [app/model-notes.ts](../app/model-notes.ts) | Our own words for each model, in both languages |
 
-The site shows prices in XAF first, the franc of CEMAC, and the gateway's USD price smaller beside it (owner, 2026-12-07). XAF = USD x 655.957 (owner, 2026-12-03, the EUR peg), rounded half to even to **2 decimals**, for a price per million tokens and for a price per hour of audio. The rate and the rounding live in [app/xaf.ts](../app/xaf.ts) only. The unit is `XAF` in both languages; French writes `255,82`. The OpenCode config stays in USD, since its `cost` field is USD.
+The site shows prices in XAF only, the franc of CEMAC (owner, 2026-12-07). The gateway's list prices are converted at 655.957 XAF per unit (owner, 2026-12-03, the EUR peg), rounded half to even to **2 decimals**, for a price per million tokens and for a price per hour of audio. The rate and the rounding live in [app/xaf.ts](../app/xaf.ts) only. The unit is `XAF` in both languages; French writes `255,82`. The OpenCode config has no `cost` field.
 
 Each model has a kind, set in `normalise` in [app/models.ts](../app/models.ts):
 
 | Kind | Found by | Table | Price |
 |---|---|---|---|
-| `text` | the default | Language models | XAF per million tokens (USD beside it), from the live list |
-| `speech` | the modality starts with `audio` (audio in, text out) | Speech to text | XAF per hour (USD beside it), from `audioPrices` |
-| `voice` | `output_modalities` holds `audio` (text in, audio out) | Text to speech | XAF per 1M characters (USD beside it), from `voicePrices` |
+| `text` | the default | Language models | XAF per million tokens, from the live list |
+| `speech` | the modality starts with `audio` (audio in, text out) | Speech to text | XAF per hour, from `audioPrices` |
+| `voice` | `output_modalities` holds `audio` (text in, audio out) | Text to speech | XAF per 1M characters, from `voicePrices` |
 
 The order is text, speech to text, then voice; within a kind, cheapest first. The `voice` check comes first, because the modality `text->audio` also contains audio.
 
@@ -185,22 +184,22 @@ Follow "Add a page", with the guide under `content/integrations/`. Then add the 
 ### Add a model note
 
 1. Open [app/model-notes.ts](../app/model-notes.ts).
-2. Add an entry under the model's `id`, with `en` and `fr` notes. Each note has a `summary`, a `bestFor` list and a `provider` id (`deepinfra`, `another-llama` or `another-whisper`, from [app/providers.ts](../app/providers.ts)). The provider shows on the models table, the model page and the providers page. Never print an internal host name.
+2. Add an entry under the model's `id`, with `en` and `fr` notes. Each note has a `summary` and a `bestFor` list. Never say who serves or hosts the model.
 3. Keep each claim to what the gateway's list says, or to the model's public card.
 
-A model with no note still gets a page. It shows the gateway's own description.
+A model with no note still gets a page. It shows a short line built from its name and kind: the gateway's own description is never shown, because it may say who serves the model.
 
 ### Add a speech price
 
-For a speech-to-text model, add the model's `id` and its USD price per million seconds to `audioPrices` in [app/models.ts](../app/models.ts). Take the price from the gateway's price book. Use only the US dollar rows.
+For a speech-to-text model, add the model's `id` and its price per million seconds to `audioPrices` in [app/models.ts](../app/models.ts). Take the price from the gateway's price book, in the unit the list uses.
 
 ### Add a voice price
 
-For a text-to-speech model, add the model's `id` and its USD price per million characters to `voicePrices` in [app/models.ts](../app/models.ts). Take it from the `tts.characters` rows of the gateway's price book, USD only.
+For a text-to-speech model, add the model's `id` and its price per million characters to `voicePrices` in [app/models.ts](../app/models.ts). Take it from the `tts.characters` rows of the gateway's price book, in the unit the list uses.
 
 ### Refresh the snapshot
 
-Run this from the repository root, with Node 22 or newer:
+Run this from the repository root, with Node 26 or newer:
 
 ```sh
 npm run models:sync

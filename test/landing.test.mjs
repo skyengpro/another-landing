@@ -97,7 +97,7 @@ const {existsSync} = await import('node:fs');
 const mdxFiles = await walkFiles(new URL('../content/', import.meta.url), ['.mdx']);
 
 test('every page exists for both locales: gateway, models, a model, integrations, an integration', () => {
-  for (const route of ['pricing/page.tsx', 'providers/page.tsx', 'download/page.tsx', 'gateway/page.tsx', 'models/page.tsx', 'models/[model]/page.tsx', 'integrations/page.tsx', 'integrations/[slug]/page.tsx']) {
+  for (const route of ['pricing/page.tsx', 'download/page.tsx', 'gateway/page.tsx', 'models/page.tsx', 'models/[model]/page.tsx', 'integrations/page.tsx', 'integrations/[slug]/page.tsx']) {
     assert.ok(existsSync(new URL(`../app/[locale]/${route}`, import.meta.url)), route);
   }
   for (const name of ['gateway/gateway', 'integrations/opencode', 'integrations/mcp']) {
@@ -119,7 +119,7 @@ test('the web app button is in the header and is the primary button of the home 
 test('the sitemap and robots exist, and robots points at the sitemap', async () => {
   const sitemap = await read('app/sitemap.ts');
   const robots = await read('app/robots.ts');
-  for (const path of ["'/gateway'", "'/models'", "'/pricing'", "'/providers'", "'/download'", "'/integrations'", '/integrations/opencode', '/integrations/mcp']) assert.ok(sitemap.includes(path), path);
+  for (const path of ["'/gateway'", "'/models'", "'/pricing'", "'/download'", "'/integrations'", '/integrations/opencode', '/integrations/mcp']) assert.ok(sitemap.includes(path), path);
   assert.match(robots, /sitemap: `\$\{siteUrl\}\/sitemap\.xml`/);
 });
 
@@ -182,44 +182,33 @@ test('XAF figures equal USD x 655.957, half to even, for every model of the snap
   assert.doesNotMatch(models, /655/, 'only app/xaf.ts holds the rate');
 });
 
-test('XAF is shown before USD wherever a price appears', async () => {
-  for (const file of ['app/components/model-table.tsx', 'app/[locale]/pricing/page.tsx']) {
+// Owner, 2026-12-07: "Remove the USD from the website". Prices are XAF only; no page file renders a second currency.
+test('prices are XAF only: no page file renders a USD figure, and the OpenCode config has no cost', async () => {
+  for (const file of ['app/components/model-table.tsx', 'app/[locale]/pricing/page.tsx', 'app/[locale]/models/[model]/page.tsx', 'app/[locale]/page.tsx']) {
     const source = await read(file);
-    assert.ok(source.indexOf('price.xaf') < source.indexOf('price.usd'), `${file}: XAF before USD`);
-    assert.match(source, /className="mono usd"|className="alt mono"/, `${file}: the USD figure is the small one`);
+    assert.doesNotMatch(source, /price\.usd|usdLabel|usdFigure|className="mono usd"|className="alt mono"/, `${file} renders a USD figure`);
   }
   const model = await read('app/[locale]/models/[model]/page.tsx');
-  assert.ok(model.indexOf('fig.price.xaf') < model.indexOf('fig.price.usd'));
   assert.match(model, /priceCurrency: 'XAF'/);
   const pricing = await read('app/[locale]/pricing/page.tsx');
   assert.match(pricing, /priceCurrency: 'XAF'/);
   assert.doesNotMatch(pricing, /priceCurrency: 'USD'/);
-  const home = await read('app/[locale]/page.tsx');
-  assert.match(home, /XAF/);
-  assert.doesNotMatch(home, /<span className="d">\$<\/span>/, 'no dollar sign before a big figure');
-  assert.doesNotMatch(await read('app/components/model-table.tsx'), /<span className="d">\$/);
-  // OpenCode's `cost` is USD, and says so.
-  assert.match(await read('app/components/code.tsx'), /`cost` field is in USD/);
+  assert.match(await read('app/[locale]/page.tsx'), /XAF/);
+  const code = await read('app/components/code.tsx');
+  assert.doesNotMatch(code, /cost:|cost_|Decimal/, 'the OpenCode config has no cost field');
 });
 
-test('every model names its provider, and the vague partner wording is gone', async () => {
+// Owner, 2026-12-07: "I said never to mention the upstreams (DeepInfra, our own hosted servers,...)". A model note says what the
+// model is good for, never who serves it; there is no provider field and no providers page.
+test('a model note names no provider, and the providers page and its data are gone', async () => {
   const notes = await read('app/model-notes.ts');
-  assert.doesNotMatch(notes, /hosting/);
+  assert.doesNotMatch(notes, /provider|hosting|hosted|own server/i);
   const snapshot = JSON.parse(await read('content/models.snapshot.json'));
-  const expected = {
-    'deepseek-v4.1-flash': 'deepinfra', 'qwen3-235b-a22b-instruct-2507': 'deepinfra', 'whisper-large-v3-turbo': 'deepinfra', 'qwen3-asr-1.7b': 'deepinfra', 'voxtral-mini-3b': 'deepinfra',
-    'kokoro-82m': 'deepinfra', 'chatterbox-multilingual': 'deepinfra', 'qwen3-tts': 'deepinfra',
-    'qwen3-4b-thinking': 'another-llama', 'qwen3-vl-2b-thinking': 'another-llama', 'whisper-large-v3-turbo-local': 'another-whisper',
-  };
-  for (const model of snapshot.data) {
-    const block = notes.slice(notes.indexOf(`'${model.id}': {`));
-    const entry = block.slice(0, block.indexOf('\n  },'));
-    assert.equal(entry.match(/provider: '([a-z-]+)'/g)?.length, 2, `${model.id} names its provider in both languages`);
-    assert.ok(entry.includes(`provider: '${expected[model.id]}'`), `${model.id} is served by ${expected[model.id]}`);
-  }
-  const providers = await read('app/providers.ts');
-  assert.match(providers, /name: 'DeepInfra'/);
-  assert.match(providers, /Verified|verified/i);
+  for (const model of snapshot.data) assert.ok(notes.includes(`'${model.id}'`), `${model.id} has a note`);
+  assert.ok(!existsSync(new URL('../app/providers.ts', import.meta.url)), 'app/providers.ts is deleted');
+  assert.ok(!existsSync(new URL('../app/[locale]/providers/', import.meta.url)), 'the providers page is deleted');
+  const config = await read('next.config.ts');
+  assert.match(config, /source: '\/:locale\(en\|fr\)\/providers', destination: '\/:locale\/models', permanent: true/);
 });
 
 test('the download links live on /download, and no link points at an anchor of the home', async () => {
@@ -237,11 +226,11 @@ test('the header and the footer link every section, from the shared list of sect
   for (const path of ["'/gateway'", "'/integrations'", "'/models'"]) assert.ok(header.includes(path), `${path} stays lit in the header`);
   const footer = await read('app/components/site-footer.tsx');
   assert.match(footer, /resourceSlugs/);
-  for (const path of ['/pricing', '/providers', '/docs', '/download', '/models', '/integrations', '/products', '/solutions']) assert.ok(footer.includes(path), path);
+  for (const path of ['/pricing', '/docs', '/download', '/models', '/integrations', '/products', '/solutions']) assert.ok(footer.includes(path), path);
   const sitemap = await read('app/sitemap.ts');
   assert.match(sitemap, /docSlugs\.map/);
   assert.match(sitemap, /resourceSlugs\.map/);
-  for (const path of ["'/pricing'", "'/providers'", "'/download'", "'/docs'", "'/resources'"]) assert.ok(sitemap.includes(path), path);
+  for (const path of ["'/pricing'", "'/download'", "'/docs'", "'/resources'"]) assert.ok(sitemap.includes(path), path);
 });
 
 test('the site has no raster image and no picture of the product', async () => {
@@ -309,7 +298,7 @@ test('the model sync script writes a fixed path, only from an https origin, unde
   assert.doesNotMatch(script, /\bdata\s*[,}]\s*,?\s*null,\s*2/, 'the raw data array is never written');
   assert.match(script, /data: models/, 'only the rebuilt entries are written');
   const snapshot = JSON.parse(await read('content/models.snapshot.json'));
-  const allowed = ['architecture', 'context_length', 'description', 'hugging_face_id', 'id', 'is_open_weight', 'name', 'pricing', 'reasoning', 'supported_parameters', 'top_provider'];
+  const allowed = ['architecture', 'context_length', 'hugging_face_id', 'id', 'is_open_weight', 'name', 'pricing', 'reasoning', 'supported_parameters', 'top_provider'];
   for (const model of snapshot.data) assert.deepEqual(Object.keys(model).sort(), allowed, `${model.id} holds only allowlisted fields`);
 });
 
@@ -355,7 +344,7 @@ test('no inline style outside the social image, and one h1 per page file', async
     assert.doesNotMatch(await readFile(file, 'utf8'), /\sstyle=\{?["{]/, file.pathname);
   }
   const pages = ['app/[locale]/page.tsx', 'app/[locale]/models/[model]/page.tsx', 'app/[locale]/not-found.tsx'];
-  for (const page of ['pricing', 'providers', 'download']) assert.match(await read(`app/[locale]/${page}/page.tsx`), /<PageIntro/, page);
+  for (const page of ['pricing', 'download']) assert.match(await read(`app/[locale]/${page}/page.tsx`), /<PageIntro/, page);
   for (const page of pages) assert.equal((await read(page)).match(/<h1[ >]/g)?.length, 1, page);
   assert.match(await read('app/components/ui.tsx'), /<h1>\{title\}<\/h1>/);
 });

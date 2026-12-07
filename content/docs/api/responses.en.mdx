@@ -9,7 +9,7 @@ export const meta = {
 
 ## Request
 
-The gateway reads only a few fields itself. It checks `model`, `reasoning.effort`, `stream`, `store`, `previous_response_id` and `background`, and it passes every other field of OpenAI's Responses API to the model's provider unchanged. A field that provider does not accept is refused by the provider. The `supported_parameters` of the [model list](/en/docs/api/models) names what each model takes.
+The gateway reads only a few fields itself. It checks `model`, `reasoning.effort`, `stream`, `store`, `previous_response_id` and `background`, and it passes every other field of OpenAI's Responses API to the model unchanged. A field that provider does not accept is refused by the provider. The `supported_parameters` of the [model list](/en/docs/api/models) names what each model takes.
 
 ### Headers
 
@@ -17,28 +17,28 @@ The gateway reads only a few fields itself. It checks `model`, `reasoning.effort
   { name: "Authorization", type: "string", required: true, description: "`Bearer <access token>`. See [authentication](/en/docs/authentication)." },
   { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
   { name: "Accept", type: "string", required: false, description: "Leave it out. `application/cbor-seq` asks for the compact stream, which is not documented yet. Any other value gives JSON, or server-sent events when `stream` is true." },
-  { name: "OpenAI-Beta", type: "string", required: false, description: "Passed to the model provider. It is the only request header the gateway passes on." },
+  { name: "OpenAI-Beta", type: "string", required: false, description: "Passed to the model. It is the only request header the gateway passes on." },
 ]}/>
 
 ### Body
 
 <Params rows={[
   { name: "model", type: "string", required: true, description: "A model id from the [model list](/en/docs/api/models), such as `deepseek-v4.1-flash`. A speech model is refused with `endpoint_not_supported_for_model`." },
-  { name: "input", type: "string | array", required: true, description: "The prompt: a string, or a list of input items (below). The model provider refuses a call with no input." },
+  { name: "input", type: "string | array", required: true, description: "The prompt: a string, or a list of input items (below). The model refuses a call with no input." },
   { name: "instructions", type: "string", required: false, default: "none", description: "A system message put before the input. With `previous_response_id`, it is not carried over from the earlier response: send it again." },
   { name: "stream", type: "boolean", required: false, default: "false", description: "`true` sends server-sent events. See [streaming](/en/docs/streaming)." },
   { name: "reasoning", type: "object", required: false, description: "How much the model thinks. See the table below." },
   { name: "max_output_tokens", type: "integer", required: false, default: "the model's limit", description: "The most tokens the answer may use, thinking included. The model's own limit is `top_provider.max_completion_tokens` in the model list. An answer cut by it has `status: incomplete`." },
-  { name: "temperature", type: "number", required: false, description: "Passed to the model provider." },
-  { name: "top_p", type: "number", required: false, description: "Passed to the model provider." },
+  { name: "temperature", type: "number", required: false, description: "Passed to the model." },
+  { name: "top_p", type: "number", required: false, description: "Passed to the model." },
   { name: "tools", type: "array", required: false, description: "Functions the model may call: `{type: \"function\", name, description, parameters, strict}`. `parameters` is a JSON Schema. Only function tools are confirmed." },
   { name: "tool_choice", type: "string | object", required: false, default: "auto", description: "`auto`, `required`, `none`, or `{type: \"function\", name}` to force one function." },
   { name: "parallel_tool_calls", type: "boolean", required: false, default: "true", description: "Whether the model may call several functions in one turn." },
-  { name: "text", type: "object", required: false, description: "The output format, for example `{format: {type: \"json_schema\", name, schema}}`. Passed to the provider." },
+  { name: "text", type: "object", required: false, description: "The output format, for example `{format: {type: \"json_schema\", name, schema}}`. Passed to the model." },
   { name: "previous_response_id", type: "string", required: false, description: "The `id` of an earlier response of your account, to continue its conversation without sending it again. An id that does not exist, has expired or belongs to someone else is `404` `response_not_found`. Reasoning items of earlier turns are not replayed." },
   { name: "store", type: "boolean", required: false, default: "true", description: "Keep the response so that you can read it again and continue from it. `false` keeps nothing, and a later `previous_response_id` cannot name it. Stored responses are kept for a limited time, currently 60 days." },
   { name: "background", type: "boolean", required: false, default: "false", description: "`true` answers at once with `status: queued` and runs the call on the gateway. Read the result with `GET /responses/{response_id}`. It needs `store` to stay true." },
-  { name: "prompt_cache_key", type: "string", required: false, description: "A key that groups calls with the same prefix, so they reach the same provider and reuse its cache." },
+  { name: "prompt_cache_key", type: "string", required: false, description: "A key that groups calls with the same prefix, so they reach the same place and reuse the cache." },
 ]}/>
 
 ### The `reasoning` object
@@ -117,9 +117,9 @@ A call without `stream` answers `200` with a response object. The fields:
   { name: "input_tokens", type: "integer", description: "Tokens of the input, cached ones included." },
   { name: "output_tokens", type: "integer", description: "Tokens of the output, thinking included." },
   { name: "total_tokens", type: "integer", description: "The sum of the two." },
-  { name: "input_tokens_details.cached_tokens", type: "integer", description: "Input tokens read from the provider's cache. They cost less." },
+  { name: "input_tokens_details.cached_tokens", type: "integer", description: "Input tokens read from the cache. They cost less." },
   { name: "input_tokens_details.cache_write_tokens", type: "integer", description: "Input tokens written to the cache. Only present when above zero." },
-  { name: "output_tokens_details.reasoning_tokens", type: "integer", description: "Thinking tokens. Only present when the provider says." },
+  { name: "output_tokens_details.reasoning_tokens", type: "integer", description: "Thinking tokens. Only present when the model says." },
   { name: "billing_id", type: "string", description: "The id the call is billed under. Only present on a call that was billed, and left out otherwise, never `null`." },
 ]}/>
 
@@ -154,13 +154,13 @@ With `stream: true`, the gateway answers with server-sent events. The events in 
   { status: 429, when: "More than 30 requests a minute (the body is `{\"error\": \"unauthorized\"}`; read `Retry-After`)." },
   { status: 429, code: "too_many_in_flight", when: "Too many calls running at once." },
   { status: 429, code: "background_capacity", when: "The gateway runs as many background responses as it takes. Retry shortly." },
-  { status: 502, code: "provider_unavailable", when: "The model provider could not be reached." },
+  { status: 502, code: "provider_unavailable", when: "The model could not be reached." },
   { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
   { status: 503, code: "response_store_unavailable", when: "Stored responses could not be read. Retry shortly." },
-  { status: 504, code: "provider_timeout", when: "The model provider did not answer in time." },
+  { status: 504, code: "provider_timeout", when: "The model did not answer in time." },
 ]}/>
 
-A refusal of the model provider keeps its status and message. See the [errors page](/en/docs/errors) for the error object and what to retry.
+A refusal of the model keeps its status and message. See the [errors page](/en/docs/errors) for the error object and what to retry.
 
 ## Limits
 
@@ -169,9 +169,9 @@ A refusal of the model provider keeps its status and message. See the [errors pa
   { name: "Calls in flight", value: "4 per person", over: "`429` `too_many_in_flight`" },
   { name: "Request body", value: "32 MiB", over: "`413`" },
   { name: "File or picture", value: "10 MiB each", over: "`400` `input_file_too_large`" },
-  { name: "Context window", value: "`context_length` of the model", over: "The provider refuses the call, or the answer is cut." },
+  { name: "Context window", value: "`context_length` of the model", over: "The model refuses the call, or the answer is cut." },
   { name: "Output", value: "`max_completion_tokens` of the model", over: "`status: incomplete`" },
-  { name: "Silence from the provider", value: "Several minutes", over: "`504` `provider_timeout`" },
+  { name: "Silence from the model", value: "Several minutes", over: "`504` `provider_timeout`" },
 ]}/>
 
 ## Other routes of this API

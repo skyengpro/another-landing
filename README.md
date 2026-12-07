@@ -17,7 +17,7 @@ What is coming next: [ROADMAP.md](ROADMAP.md).
 
 ## Install
 
-Use Node 22 or newer, then run:
+Use Node 26 or newer, then run:
 
 ```sh
 npm ci

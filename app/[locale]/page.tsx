@@ -11,8 +11,8 @@ import {productIds, products} from '../products';
 import {isLocale, pageMetadata, siteUrl, webAppUrl} from '../site';
 
 const copy = {
-  en: {tag: 'A quieter place for big thoughts', title: 'Make room for what matters.', body: 'Another is four products that work together: the Another app, the LLM Gateway, Kombi cloud agents and on-prem model hosting.', productsLabel: 'Products', productsTitle: 'Four products, one platform', productsBody: 'Use them together or one at a time. Each one shows its real state: alpha, in development or planned.', productsList: 'The four products', solutions: 'Built for your needs', get: 'Choose your download', note: 'Desktop links follow the latest verified release. Mobile downloads are coming soon.', platforms: 'Windows · macOS · Linux', specs: {models: 'Models', modelsBody: 'models in the gateway’s live list.', input: 'Lowest input', inputBody: (unit: string, name: string, usd: string) => `XAF per ${unit} input tokens, ${name}. ${usd} USD.`, context: 'Longest context', contextBody: (name: string) => `${name}, in a single request.`, apis: 'Compatible with', apisUnit: 'APIs', apisBody: 'OpenAI and Anthropic request formats.', tokens: 'tok'}},
-  fr: {tag: 'Un espace calme pour les grandes idées', title: 'Faites de la place pour l’essentiel.', body: 'Another, ce sont quatre produits qui fonctionnent ensemble : l’app Another, la passerelle LLM, les agents cloud Kombi et l’hébergement de modèles sur site.', productsLabel: 'Produits', productsTitle: 'Quatre produits, une plateforme', productsBody: 'Utilisez-les ensemble ou un par un. Chacun indique son état réel : alpha, en développement ou prévu.', productsList: 'Les quatre produits', solutions: 'Pensé pour vos besoins', get: 'Choisissez votre téléchargement', note: 'Les liens pour ordinateur suivent la dernière version vérifiée. Les téléchargements mobiles arrivent bientôt.', platforms: 'Windows · macOS · Linux', specs: {models: 'Modèles', modelsBody: 'modèles dans la liste en direct de la passerelle.', input: 'Entrée la moins chère', inputBody: (unit: string, name: string, usd: string) => `XAF par ${unit} de tokens d’entrée, ${name}. ${usd} USD.`, context: 'Plus long contexte', contextBody: (name: string) => `${name}, en une seule requête.`, apis: 'Compatible avec', apisUnit: 'API', apisBody: 'Les formats de requête OpenAI et Anthropic.', tokens: 'tok'}},
+  en: {tag: 'A quieter place for big thoughts', title: 'Make room for what matters.', body: 'Another is four products that work together: the Another app, the LLM Gateway, Kombi cloud agents and on-prem model hosting.', productsLabel: 'Products', productsTitle: 'Four products, one platform', productsBody: 'Use them together or one at a time. Each one shows its real state: alpha, in development or planned.', productsList: 'The four products', solutions: 'Built for your needs', get: 'Choose your download', note: 'Desktop links follow the latest verified release. Mobile downloads are coming soon.', platforms: 'Windows · macOS · Linux', specs: {models: 'Models', modelsBody: 'models in the gateway’s live list.', input: 'Lowest input', inputBody: (unit: string, name: string) => `XAF per ${unit} input tokens, ${name}.`, context: 'Longest context', contextBody: (name: string) => `${name}, in a single request.`, apis: 'Compatible with', apisUnit: 'APIs', apisBody: 'OpenAI and Anthropic request formats.', tokens: 'tok'}},
+  fr: {tag: 'Un espace calme pour les grandes idées', title: 'Faites de la place pour l’essentiel.', body: 'Another, ce sont quatre produits qui fonctionnent ensemble : l’app Another, la passerelle LLM, les agents cloud Kombi et l’hébergement de modèles sur site.', productsLabel: 'Produits', productsTitle: 'Quatre produits, une plateforme', productsBody: 'Utilisez-les ensemble ou un par un. Chacun indique son état réel : alpha, en développement ou prévu.', productsList: 'Les quatre produits', solutions: 'Pensé pour vos besoins', get: 'Choisissez votre téléchargement', note: 'Les liens pour ordinateur suivent la dernière version vérifiée. Les téléchargements mobiles arrivent bientôt.', platforms: 'Windows · macOS · Linux', specs: {models: 'Modèles', modelsBody: 'modèles dans la liste en direct de la passerelle.', input: 'Entrée la moins chère', inputBody: (unit: string, name: string) => `XAF par ${unit} de tokens d’entrée, ${name}.`, context: 'Plus long contexte', contextBody: (name: string) => `${name}, en une seule requête.`, apis: 'Compatible avec', apisUnit: 'API', apisBody: 'Les formats de requête OpenAI et Anthropic.', tokens: 'tok'}},
 } as const;
 
 // One short block per section of the site, each linking to its own page.
@@ -23,7 +23,7 @@ const blocks = {
     items: (count: number, price?: string) => [
       ['gateway', 'The LLM Gateway', 'One base URL, two API styles, and a device-grant sign-in. No API key to leak.'],
       ['models', 'Models', `${count} models${price ? `, from ${price} per million output tokens` : ''}.`],
-      ['pricing', 'Pricing', 'Every price in XAF, with USD for reference, and how billing works.'],
+      ['pricing', 'Pricing', 'Every price in XAF, and how billing works.'],
       ['docs', 'Docs', 'Quickstart, sign-in, errors, limits and the endpoint reference.'],
       ['integrations', 'Integrations', 'OpenCode, MCP, and any OpenAI or Anthropic SDK.'],
       ['download', 'Download', 'Windows, macOS, Linux, Android and iPhone.'],
@@ -35,7 +35,7 @@ const blocks = {
     items: (count: number, price?: string) => [
       ['gateway', 'La passerelle LLM', 'Une seule URL de base, deux styles d’API et une connexion par flux d’appareil. Aucune clé d’API à laisser fuiter.'],
       ['models', 'Modèles', `${count} modèles${price ? `, à partir de ${price} le million de tokens de sortie` : ''}.`],
-      ['pricing', 'Tarifs', 'Tous les prix en XAF, avec l’USD à titre indicatif, et le fonctionnement de la facturation.'],
+      ['pricing', 'Tarifs', 'Tous les prix en XAF, et le fonctionnement de la facturation.'],
       ['docs', 'Docs', 'Démarrage rapide, connexion, erreurs, limites et référence des points d’accès.'],
       ['integrations', 'Intégrations', 'OpenCode, MCP, et tout SDK OpenAI ou Anthropic.'],
       ['download', 'Télécharger', 'Windows, macOS, Linux, Android et iPhone.'],
@@ -73,7 +73,7 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
       </div>
       <div className="g specrow">
         <div className="spec"><span className="mono muted">A · {sp.models}</span><div className="fig num">{models.length}</div><p>{sp.modelsBody}</p></div>
-        {lowestInput?.pricing && <div className="spec"><span className="mono muted">B · {sp.input}</span><div className="fig num">{perMillionPrice(locale, lowestInput.pricing.input).xaf}<sup>XAF</sup></div><p>{sp.inputBody('1M', lowestInput.name, perMillionPrice(locale, lowestInput.pricing.input).usd)}</p></div>}
+        {lowestInput?.pricing && <div className="spec"><span className="mono muted">B · {sp.input}</span><div className="fig num">{perMillionPrice(locale, lowestInput.pricing.input)}<sup>XAF</sup></div><p>{sp.inputBody('1M', lowestInput.name)}</p></div>}
         {longest && <div className="spec"><span className="mono muted">C · {sp.context}</span><div className="fig num">{tokens(locale, longest.contextLength)}<sup>{sp.tokens}</sup></div><p>{sp.contextBody(longest.name)}</p></div>}
         <div className="spec"><span className="mono muted">D · {sp.apis}</span><div className="fig num">2<sup>{sp.apisUnit}</sup></div><p>{sp.apisBody}</p></div>
       </div>

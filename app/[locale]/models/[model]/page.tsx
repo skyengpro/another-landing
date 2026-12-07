@@ -5,9 +5,8 @@ import {CodeBlock, responsesCurl, speechCurl, transcriptionCurl} from '../../../
 import Shell from '../../../components/shell';
 import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, secondaryButton} from '../../../components/ui';
 import {ui} from '../../../i18n';
-import {modelNotes} from '../../../model-notes';
-import {getModel, getModels, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, tokens, usdLabel, workedExample, xafLabel, type Model, type Price} from '../../../models';
-import {providerName} from '../../../providers';
+import {modelNotes, summaryOf} from '../../../model-notes';
+import {getModel, getModels, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, tokens, workedExample, xafLabel, type Model} from '../../../models';
 import {toXaf} from '../../../xaf';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../../site';
 
@@ -24,7 +23,7 @@ export async function generateStaticParams() {
 }
 
 function summary(model: Model, locale: Locale): string {
-  return modelNotes[model.id]?.[locale].summary ?? model.description;
+  return modelNotes[model.id]?.[locale].summary ?? summaryOf(model, locale);
 }
 
 export async function generateMetadata({params}: {params: Promise<{locale: string; model: string}>}): Promise<Metadata> {
@@ -33,9 +32,9 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
   const model = await getModel(id);
   if (!model) return {};
   const t = copy[locale];
-  const description = model.kind === 'voice' ? t.descVoice(model.name, model.charactersPerMillion ? `${xafLabel(locale, model.charactersPerMillion)} ${t.perMillionChars} (${usdLabel(locale, model.charactersPerMillion)})` : '-') : model.kind === 'speech'
-    ? t.descSpeech(model.name, model.audioPerMillionSeconds ? `${xafLabel(locale, perHourUsd(model.audioPerMillionSeconds))} ${t.perHour} (${usdLabel(locale, perHourUsd(model.audioPerMillionSeconds))})` : '-')
-    : t.desc(model.name, model.pricing ? `${xafLabel(locale, perMillionUsd(model.pricing.output))} ${t.outputWord} ${t.perMillion} (${usdLabel(locale, perMillionUsd(model.pricing.output))})` : '-', tokens(locale, model.contextLength));
+  const description = model.kind === 'voice' ? t.descVoice(model.name, model.charactersPerMillion ? `${xafLabel(locale, model.charactersPerMillion)} ${t.perMillionChars}` : '-') : model.kind === 'speech'
+    ? t.descSpeech(model.name, model.audioPerMillionSeconds ? `${xafLabel(locale, perHourUsd(model.audioPerMillionSeconds))} ${t.perHour}` : '-')
+    : t.desc(model.name, model.pricing ? `${xafLabel(locale, perMillionUsd(model.pricing.output))} ${t.outputWord} ${t.perMillion}` : '-', tokens(locale, model.contextLength));
   return pageMetadata(locale, `/models/${model.id}`, `${model.name} — ${t.titleSuffix}`, description);
 }
 
@@ -43,7 +42,7 @@ function Fact({term, children}: {term: string; children: React.ReactNode}) {
   return <><dt className="mono">{term}</dt><dd>{children}</dd></>;
 }
 
-type Fig = {label: string; text?: string; price?: Price; unit: string};
+type Fig = {label: string; text?: string; price?: string; unit: string};
 
 export default async function Page({params}: {params: Promise<{locale: string; model: string}>}) {
   const {locale, model: id} = await params;
@@ -54,7 +53,6 @@ export default async function Page({params}: {params: Promise<{locale: string; m
   const t = copy[locale];
   const m = ui[locale].model;
   const note = modelNotes[model.id]?.[locale];
-  const provider = note?.provider;
   const speech = model.kind === 'speech';
   const voice = model.kind === 'voice';
   const kindLabel = voice ? t.voice : speech ? t.speech : t.text;
@@ -85,9 +83,8 @@ export default async function Page({params}: {params: Promise<{locale: string; m
       </div>
       <div className="figs" data-count={figs.length} role="list">{figs.map(fig => <div key={fig.label} role="listitem" className={figs.length === 1 ? 'only' : undefined}>
         <span className="mono muted">{fig.label}</span>
-        {fig.price ? <div className="fig num">{fig.price.xaf}</div> : <div className={`fig num${fig.text === ui[locale].table.noPrice ? ' txt' : ''}`}>{fig.text}</div>}
+        {fig.price ? <div className="fig num">{fig.price}</div> : <div className={`fig num${fig.text === ui[locale].table.noPrice ? ' txt' : ''}`}>{fig.text}</div>}
         <span className="mono unit">{fig.unit}</span>
-        {fig.price && <span className="mono usd">{fig.price.usd} USD</span>}
       </div>)}</div>
       <p className="mt-note">{ui[locale].updated}</p>
       <div className="g ds-cols">
@@ -102,7 +99,6 @@ export default async function Page({params}: {params: Promise<{locale: string; m
             {!speech && !voice && <Fact term={m.reasoning}>{model.reasoning ? (model.reasoning.mandatory ? m.reasoningAlways : `${m.reasoningOptional}: ${model.reasoning.efforts.join(', ')}`) : m.reasoningNone}</Fact>}
             {model.parameters.length > 0 && <Fact term={m.parameters}>{model.parameters.join(', ')}</Fact>}
             <Fact term={m.license}>{model.openWeight ? m.openWeight : m.closedWeight}{model.huggingFaceId && <> · <a href={`https://huggingface.co/${model.huggingFaceId}`} rel="noopener">{t.hf}</a></>}</Fact>
-            {provider && <Fact term={m.provider}>{providerName(provider, locale)} · <Link href={`/${locale}/providers`}>{m.providerLink}</Link></Fact>}
           </dl>
         </div>
         <div className="ds-call">
@@ -111,7 +107,7 @@ export default async function Page({params}: {params: Promise<{locale: string; m
           <CodeBlock code={voice ? speechCurl(model.id) : speech ? transcriptionCurl(model.id) : responsesCurl(model.id)} label={voice ? 'curl · POST /audio/speech' : speech ? 'curl · POST /audio/transcriptions' : 'curl · POST /responses'} locale={locale}/>
           {model.reasoning && model.reasoning.efforts.length > 0 && <p className="eff">{t.effort(model.reasoning.efforts.join(', '))} <code className="mono nocase">{`"reasoning": {"effort": "${model.reasoning.defaultEffort ?? model.reasoning.efforts[0]}"}`}</code> {t.effortTail}</p>}
         </div>
-        {example && <div className="calc"><span className="mono muted">{m.example}</span><span className="what num">{m.exampleBody}</span><b className="num">{xafLabel(locale, example)}<small className="mono usd">{usdLabel(locale, example)}</small></b></div>}
+        {example && <div className="calc"><span className="mono muted">{m.example}</span><span className="what num">{m.exampleBody}</span><b className="num">{xafLabel(locale, example)}</b></div>}
       </div>
     </article></div>
     {note && <section className="sec" aria-labelledby="best-for"><h2 id="best-for" className="h2">{m.bestFor}</h2><ul className="bar-list">{note.bestFor.map(item => <li key={item}>{item}</li>)}</ul></section>}

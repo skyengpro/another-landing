@@ -22,7 +22,7 @@ export const meta = {
   { name: "model", type: "string", required: true, description: "Un modèle de synthèse vocale de la [liste des modèles](/fr/docs/api/models), comme `kokoro-82m`. Un modèle de texte ou de transcription est refusé avec `endpoint_not_supported_for_model`." },
   { name: "input", type: "string", required: true, description: "Le texte à dire, jusqu’à 4096 caractères. Un texte plus long est refusé avec `input_too_long`. Découpez-le et envoyez plusieurs appels." },
   { name: "voice", type: "string", required: false, default: "celle du modèle", description: "Un nom de voix : lettres, chiffres, `_`, `.` et `-`, jusqu’à 64 caractères. Omettez-le pour utiliser la voix par défaut du modèle. Un modèle qui liste ses voix n’accepte que celles-là." },
-  { name: "response_format", type: "string", required: false, default: "mp3", description: "`mp3`, `opus`, `aac`, `flac`, `wav` ou `pcm`. La passerelle demande ce format au fournisseur et ne le convertit pas. Un format que le fournisseur ne sait pas faire est refusé avec le 400 du fournisseur." },
+  { name: "response_format", type: "string", required: false, default: "mp3", description: "`mp3`, `opus`, `aac`, `flac`, `wav` ou `pcm`. La passerelle demande ce format au modèle et ne le convertit pas. Un format que le modèle ne sait pas faire est refusé avec le 400 du modèle." },
   { name: "speed", type: "number", required: false, description: "De 0,25 à 4. Une valeur hors de cet intervalle est refusée avec `invalid_parameter`." },
 ]}/>
 
@@ -38,7 +38,7 @@ Le même appel, avec un corps JSON :
 
 ## Réponse
 
-Le corps est l’audio, pas du JSON. Enregistrez-le dans un fichier, ou jouez-le au fil de l’eau : la passerelle transmet l’audio à mesure que le fournisseur le produit, donc la lecture peut commencer avant la fin du texte.
+Le corps est l’audio, pas du JSON. Enregistrez-le dans un fichier, ou jouez-le au fil de l’eau : la passerelle transmet l’audio à mesure que le modèle le produit, donc la lecture peut commencer avant la fin du texte.
 
 | `response_format` | `content-type` |
 |---|---|
@@ -53,7 +53,7 @@ L’en-tête `x-billing-id` porte l’identifiant sous lequel l’appel est fact
 
 <Sample id="speech-headers"/>
 
-La passerelle attend le premier morceau d’audio avant de répondre. Si le fournisseur n’envoie rien, ou envoie autre chose que de l’audio, la réponse est `502` `provider_unavailable`. Après le premier morceau, le statut est déjà `200`. Si le fournisseur s’interrompt ensuite, ou si l’appel atteint une limite ci-dessous, la connexion est coupée au lieu de se terminer normalement. Considérez une connexion coupée comme un appel échoué, et ne jouez jamais un audio tronqué comme s’il était complet.
+La passerelle attend le premier morceau d’audio avant de répondre. Si le modèle n’envoie rien, ou envoie autre chose que de l’audio, la réponse est `502` `provider_unavailable`. Après le premier morceau, le statut est déjà `200`. Si le modèle s’interrompt ensuite, ou si l’appel atteint une limite ci-dessous, la connexion est coupée au lieu de se terminer normalement. Considérez une connexion coupée comme un appel échoué, et ne jouez jamais un audio tronqué comme s’il était complet.
 
 ## Erreurs
 
@@ -72,16 +72,16 @@ La passerelle attend le premier morceau d’audio avant de répondre. Si le four
   { status: 404, code: "model_not_found", when: "Ce modèle n’existe pas." },
   { status: 413, code: "request_too_large", when: "Le corps dépasse de loin ce que 4096 caractères peuvent demander." },
   { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
-  { status: 502, code: "provider_unavailable", when: "Le fournisseur est injoignable, ou n’a envoyé aucun audio." },
+  { status: 502, code: "provider_unavailable", when: "Le modèle est injoignable, ou n’a envoyé aucun audio." },
   { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
-  { status: 504, code: "provider_timeout", when: "Le fournisseur n’a pas répondu à temps." },
+  { status: 504, code: "provider_timeout", when: "Le modèle n’a pas répondu à temps." },
 ]}/>
 
 L’objet d’erreur est celui d’OpenAI, comme sur les autres routes :
 
 <Sample id="speech-error"/>
 
-Un refus du fournisseur garde son statut et son message. Un appel refusé par la passerelle, ou par le fournisseur, n’est pas facturé. Voir la [page des erreurs](/fr/docs/errors).
+Un refus du modèle garde son statut et son message. Un appel refusé par la passerelle, ou par le modèle, n’est pas facturé. Voir la [page des erreurs](/fr/docs/errors).
 
 ## Limites
 
@@ -94,4 +94,4 @@ Un refus du fournisseur garde son statut et son message. Un appel refusé par la
 
 ## Facturation et confidentialité
 
-Un appel est facturé au caractère de `input`, compté une fois en caractères Unicode : `é` en vaut un, tout comme un emoji. Le prix par million de caractères est sur la [page des tarifs](/fr/pricing). Un appel est facturé quand son audio a été envoyé jusqu’au bout, ou quand vous partez plus tôt, puisque le fournisseur a fait le travail. Un appel refusé, ou interrompu, n’est pas facturé. La passerelle ne garde ni le texte ni l’audio : les deux restent en mémoire le temps de l’appel.
+Un appel est facturé au caractère de `input`, compté une fois en caractères Unicode : `é` en vaut un, tout comme un emoji. Le prix par million de caractères est sur la [page des tarifs](/fr/pricing). Un appel est facturé quand son audio a été envoyé jusqu’au bout, ou quand vous partez plus tôt, puisque le modèle a fait le travail. Un appel refusé, ou interrompu, n’est pas facturé. La passerelle ne garde ni le texte ni l’audio : les deux restent en mémoire le temps de l’appel.

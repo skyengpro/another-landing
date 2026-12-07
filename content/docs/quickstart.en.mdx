@@ -58,7 +58,7 @@ Every refusal has an HTTP status. Read the status first, then `error.code` in th
 - `401`: the token is missing, wrong or older than 5 minutes. [Refresh it](/en/docs/authentication) and try again once.
 - `402`: your balance is spent. Add credit in the app.
 - `429`: you sent more than 30 requests in a minute. Wait for the number of seconds in the `Retry-After` header.
-- `502`, `503`, `504`: the model provider or the gateway had a problem. Retry after a short wait.
+- `502`, `503`, `504`: the model or the gateway had a problem. Retry after a short wait.
 
 The [errors page](/en/docs/errors) lists every code, and the [rate limits page](/en/docs/rate-limits) shows a retry loop.
 

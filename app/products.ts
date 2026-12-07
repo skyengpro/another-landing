@@ -101,7 +101,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
       sections: [
         {label: 'What it is', title: 'A Kombi is a cloud agent', note: 'People see “Kombi”. The product pages and the documentation say “cloud agents”.', items: [
           {title: 'It runs in the cloud', body: 'A Kombi runs on Another’s servers, so your phone or laptop does not do the heavy work.'},
-          {title: 'It uses the gateway', body: 'Its model calls go through the Another LLM Gateway and are charged to your Another balance. No provider key sits in the agent.'},
+          {title: 'It uses the gateway', body: 'Its model calls go through the Another LLM Gateway and are charged to your Another balance. No model key sits in the agent.'},
           {title: 'The name', body: 'Kombi is a friendly word for a buddy. The app shows “Kombi”, never “agent”, to ordinary users.'},
         ]},
         {label: 'Who it is for', title: 'People who want work done without their device', note: 'We describe the design here. Not all of it is built.', items: [
@@ -135,40 +135,34 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
       path: '/products/on-prem-models',
       status: 'alpha',
       name: 'On-prem model hosting',
-      tag: 'Your hardware or ours',
-      card: 'Models hosted on a client’s hardware or on ours, and served through the same gateway.',
-      lead: 'Host models on your own hardware or on ours, and reach them through the Another LLM Gateway. We already serve some models from our own servers. Hosting on a client’s hardware is planned.',
-      description: 'Host AI models on your own hardware or on Another’s, and serve them through the Another LLM Gateway. Our own servers run today; client hardware is planned.',
+      tag: 'Your hardware, one gateway',
+      card: 'Models run on a client’s own hardware and served through the same gateway.',
+      lead: 'Run models on your own hardware, and reach them through the Another LLM Gateway. Hosting on a client’s hardware is planned.',
+      description: 'Run AI models on your own hardware and serve them through the Another LLM Gateway. Client hardware is planned.',
       sections: [
-        {label: 'What it is', title: 'Models on hardware you choose, behind one address', note: 'Your tools keep one address, whatever hardware serves the model.', items: [
-          {title: 'Open-weight models on your own servers', body: 'You run the model server. The gateway sends requests to it, like it does to a partner cloud.'},
-          {title: 'Served through the gateway', body: 'Your tools call the Another LLM Gateway. It sends each request to the server that hosts the model.'},
+        {label: 'What it is', title: 'Models on hardware you choose, behind one address', note: 'Your tools keep one address, whatever hardware runs the model.', items: [
+          {title: 'Open-weight models on your own servers', body: 'You run the model server. The gateway sends requests to it.'},
+          {title: 'Served through the gateway', body: 'Your tools call the Another LLM Gateway. It sends each request to the server that holds the model.'},
         ]},
         {label: 'Who it is for', title: 'Teams that want to choose where a model runs', note: 'Reasons differ by team.', items: [
-          {title: 'A team with its own GPUs', body: 'You already have the hardware. The gateway gives you sign-in, limits and billing in front of it.'},
-          {title: 'A team that wants Another to host', body: 'We run the model on our own servers and serve it through the gateway, as we do for some models today.'},
+          {title: 'A team with its own hardware', body: 'You already have the machines. The gateway gives you sign-in, limits and billing in front of them.'},
         ]},
-        {label: 'How it works', title: 'A provider is an address and an API', note: 'The gateway is configured, not rebuilt, for each hosting choice.', items: [
-          {title: 'Servers that speak a known API', body: 'The gateway reaches a model server over the OpenAI Responses or Chat Completions API, the Anthropic Messages API, or a whisper.cpp server.'},
-          {title: 'Same rules for every model', body: 'A hosted model uses the same sign-in, rate limits and billing as every other model in the gateway.'},
+        {label: 'How it works', title: 'A server is an address and an API', note: 'The gateway is configured, not rebuilt, for each choice of hardware.', items: [
+          {title: 'Servers that speak a known API', body: 'The gateway reaches a model server over the OpenAI Responses or Chat Completions API, or the Anthropic Messages API.'},
+          {title: 'Same rules for every model', body: 'A model on your hardware uses the same sign-in, rate limits and billing as every other model in the gateway.'},
           {title: 'Your tools do not change', body: 'Your tools keep calling the same base URL. Only the model id changes.'},
         ]},
-        {label: 'Status', title: 'Our servers today, yours next', note: 'The models page shows which models run on which hardware.', items: [
-          {title: 'On Another’s hardware', body: 'Some models already run on our own llama.cpp and whisper.cpp servers, such as qwen3-4b-thinking, qwen3-vl-2b-thinking and whisper-large-v3-turbo-local.', status: 'alpha'},
-          {title: 'On your hardware', body: 'We plan to host models on a client’s own machines, behind the same gateway. Tell us what you need.', status: 'planned'},
-        ]},
-        {label: 'Limits', title: 'What to expect from our own servers', note: 'These are the limits we know today.', items: [
-          {title: 'One request at a time per model', body: 'Our llama.cpp server handles one request at a time for each model. A model that is asleep is slow to answer.'},
-          {title: 'Some servers are not always up', body: 'Our own speech-to-text server is not always running. The same model family on a partner cloud always is.'},
+        {label: 'Status', title: 'Planned', note: 'Tell us what you need.', items: [
+          {title: 'On your hardware', body: 'We plan to run models on a client’s own machines, behind the same gateway. Tell us what you need.', status: 'planned'},
         ]},
       ],
       reading: [
-        {title: 'Which models run on our servers', body: 'The models page shows where each model runs.', href: '/models'},
-        {title: 'The LLM Gateway', body: 'The product that serves hosted models.', href: '/gateway'},
-        {title: 'Adapting to your needs', body: 'How we work with a client on hosting and tools.', href: '/solutions/adapting-to-your-needs'},
+        {title: 'Models and prices', body: 'The models the gateway serves.', href: '/models'},
+        {title: 'The LLM Gateway', body: 'The product that serves the models.', href: '/gateway'},
+        {title: 'Adapting to your needs', body: 'How we work with a client on tools and set-up.', href: '/solutions/adapting-to-your-needs'},
         {title: 'Responses API reference', body: 'How to call any model in the gateway.', href: '/docs/api/responses'},
       ],
-      more: {label: 'Models on our servers', href: '/models'},
+      more: {label: 'Models and prices', href: '/models'},
     },
   },
   fr: {
@@ -236,7 +230,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
       sections: [
         {label: 'Ce que c’est', title: 'Un Kombi est un agent cloud', note: 'Les personnes voient « Kombi ». Les pages produit et la documentation disent « agents cloud ».', items: [
           {title: 'Il tourne dans le cloud', body: 'Un Kombi tourne sur les serveurs d’Another : votre téléphone ou votre ordinateur ne fait pas le gros du travail.'},
-          {title: 'Il passe par la passerelle', body: 'Ses appels de modèle passent par la passerelle LLM d’Another et sont débités de votre solde Another. Aucune clé de fournisseur n’est dans l’agent.'},
+          {title: 'Il passe par la passerelle', body: 'Ses appels de modèle passent par la passerelle LLM d’Another et sont débités de votre solde Another. Aucune clé de modèle n’est dans l’agent.'},
           {title: 'Le nom', body: 'Kombi est un mot familier pour un copain. L’app affiche « Kombi », jamais « agent », aux utilisateurs ordinaires.'},
         ]},
         {label: 'Pour qui', title: 'Qui veut du travail fait sans son appareil', note: 'Nous décrivons ici le design. Tout n’est pas construit.', items: [
@@ -270,40 +264,34 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
       path: '/products/on-prem-models',
       status: 'alpha',
       name: 'Hébergement de modèles sur site',
-      tag: 'Votre matériel ou le nôtre',
-      card: 'Des modèles hébergés sur le matériel d’un client ou sur le nôtre, et servis par la même passerelle.',
-      lead: 'Hébergez des modèles sur votre matériel ou sur le nôtre, et atteignez-les par la passerelle LLM d’Another. Nous servons déjà certains modèles depuis nos propres serveurs. L’hébergement sur le matériel d’un client est prévu.',
-      description: 'Hébergez des modèles d’IA sur votre matériel ou sur celui d’Another, et servez-les par la passerelle LLM d’Another. Nos serveurs tournent déjà ; le matériel client est prévu.',
+      tag: 'Votre matériel, une passerelle',
+      card: 'Des modèles qui tournent sur le matériel d’un client, servis par la même passerelle.',
+      lead: 'Faites tourner des modèles sur votre matériel, et atteignez-les par la passerelle LLM d’Another. L’hébergement sur le matériel d’un client est prévu.',
+      description: 'Faites tourner des modèles d’IA sur votre matériel et servez-les par la passerelle LLM d’Another. Le matériel client est prévu.',
       sections: [
-        {label: 'Ce que c’est', title: 'Des modèles sur le matériel de votre choix, derrière une seule adresse', note: 'Vos outils gardent une seule adresse, quel que soit le matériel qui sert le modèle.', items: [
-          {title: 'Des modèles à poids ouverts sur vos serveurs', body: 'Vous faites tourner le serveur de modèle. La passerelle lui envoie les requêtes, comme à un cloud partenaire.'},
-          {title: 'Servis par la passerelle', body: 'Vos outils appellent la passerelle LLM d’Another. Elle envoie chaque requête au serveur qui héberge le modèle.'},
+        {label: 'Ce que c’est', title: 'Des modèles sur le matériel de votre choix, derrière une seule adresse', note: 'Vos outils gardent une seule adresse, quel que soit le matériel qui fait tourner le modèle.', items: [
+          {title: 'Des modèles à poids ouverts sur vos serveurs', body: 'Vous faites tourner le serveur de modèle. La passerelle lui envoie les requêtes.'},
+          {title: 'Servis par la passerelle', body: 'Vos outils appellent la passerelle LLM d’Another. Elle envoie chaque requête au serveur qui détient le modèle.'},
         ]},
         {label: 'Pour qui', title: 'Les équipes qui veulent choisir où tourne un modèle', note: 'Les raisons varient selon l’équipe.', items: [
-          {title: 'Une équipe qui a ses propres GPU', body: 'Vous avez déjà le matériel. La passerelle ajoute devant lui la connexion, les limites et la facturation.'},
-          {title: 'Une équipe qui veut qu’Another héberge', body: 'Nous faisons tourner le modèle sur nos propres serveurs et le servons par la passerelle, comme pour certains modèles aujourd’hui.'},
+          {title: 'Une équipe qui a son propre matériel', body: 'Vous avez déjà les machines. La passerelle ajoute devant elles la connexion, les limites et la facturation.'},
         ]},
-        {label: 'Comment ça marche', title: 'Un fournisseur est une adresse et une API', note: 'On configure la passerelle pour chaque choix d’hébergement ; on ne la reconstruit pas.', items: [
-          {title: 'Des serveurs qui parlent une API connue', body: 'La passerelle joint un serveur de modèle par l’API Responses ou Chat Completions d’OpenAI, par l’API Messages d’Anthropic, ou par un serveur whisper.cpp.'},
-          {title: 'Les mêmes règles pour chaque modèle', body: 'Un modèle hébergé suit la même connexion, les mêmes limites de débit et la même facturation que tout autre modèle de la passerelle.'},
+        {label: 'Comment ça marche', title: 'Un serveur est une adresse et une API', note: 'On configure la passerelle pour chaque choix de matériel ; on ne la reconstruit pas.', items: [
+          {title: 'Des serveurs qui parlent une API connue', body: 'La passerelle joint un serveur de modèle par l’API Responses ou Chat Completions d’OpenAI, ou par l’API Messages d’Anthropic.'},
+          {title: 'Les mêmes règles pour chaque modèle', body: 'Un modèle sur votre matériel suit la même connexion, les mêmes limites de débit et la même facturation que tout autre modèle de la passerelle.'},
           {title: 'Vos outils ne changent pas', body: 'Vos outils appellent toujours la même URL de base. Seul l’identifiant du modèle change.'},
         ]},
-        {label: 'État', title: 'Nos serveurs aujourd’hui, les vôtres ensuite', note: 'La page des modèles indique quel modèle tourne sur quel matériel.', items: [
-          {title: 'Sur le matériel d’Another', body: 'Certains modèles tournent déjà sur nos propres serveurs llama.cpp et whisper.cpp, comme qwen3-4b-thinking, qwen3-vl-2b-thinking et whisper-large-v3-turbo-local.', status: 'alpha'},
-          {title: 'Sur votre matériel', body: 'Nous prévoyons d’héberger des modèles sur les machines d’un client, derrière la même passerelle. Dites-nous ce qu’il vous faut.', status: 'planned'},
-        ]},
-        {label: 'Limites', title: 'Ce qu’il faut attendre de nos propres serveurs', note: 'Voici les limites que nous connaissons aujourd’hui.', items: [
-          {title: 'Une requête à la fois par modèle', body: 'Notre serveur llama.cpp traite une requête à la fois pour chaque modèle. Un modèle en veille est lent à répondre.'},
-          {title: 'Certains serveurs ne sont pas toujours allumés', body: 'Notre propre serveur de parole en texte ne tourne pas toujours. Le même modèle chez un cloud partenaire, si.'},
+        {label: 'État', title: 'Prévu', note: 'Dites-nous ce qu’il vous faut.', items: [
+          {title: 'Sur votre matériel', body: 'Nous prévoyons de faire tourner des modèles sur les machines d’un client, derrière la même passerelle. Dites-nous ce qu’il vous faut.', status: 'planned'},
         ]},
       ],
       reading: [
-        {title: 'Quels modèles tournent sur nos serveurs', body: 'La page des modèles indique où tourne chaque modèle.', href: '/models'},
-        {title: 'La passerelle LLM', body: 'Le produit qui sert les modèles hébergés.', href: '/gateway'},
-        {title: 'S’adapter à vos besoins', body: 'Comment nous travaillons avec un client sur l’hébergement et les outils.', href: '/solutions/adapting-to-your-needs'},
+        {title: 'Modèles et prix', body: 'Les modèles que sert la passerelle.', href: '/models'},
+        {title: 'La passerelle LLM', body: 'Le produit qui sert les modèles.', href: '/gateway'},
+        {title: 'S’adapter à vos besoins', body: 'Comment nous travaillons avec un client sur les outils et la mise en place.', href: '/solutions/adapting-to-your-needs'},
         {title: 'Référence de l’API Responses', body: 'Comment appeler n’importe quel modèle de la passerelle.', href: '/docs/api/responses'},
       ],
-      more: {label: 'Modèles sur nos serveurs', href: '/models'},
+      more: {label: 'Modèles et prix', href: '/models'},
     },
   },
 };

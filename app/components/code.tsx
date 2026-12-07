@@ -1,4 +1,3 @@
-import Decimal from 'decimal.js';
 import type {Model} from '../models';
 import {ui} from '../i18n';
 import {openaiBase, type Locale} from '../site';
@@ -13,12 +12,11 @@ export function CodeBlock({code, label, locale}: {code: string; label?: string; 
   </figure>;
 }
 
-/** OpenCode's provider block for the gateway, with every language model the gateway lists now, and its limits. */
+/** OpenCode's provider block for the gateway, with every language model the gateway lists now, and its limits. It has no `cost` field: the site shows prices in XAF only. */
 export function openCodeConfig(models: Model[]): string {
   const entries = Object.fromEntries(models.filter(m => m.kind === 'text').map(m => [m.id, {
     name: m.name,
     ...(m.contextLength && m.maxOutputTokens ? {limit: {context: m.contextLength, output: m.maxOutputTokens}} : {}),
-    ...(m.pricing ? {cost: {input: per(m.pricing.input), output: per(m.pricing.output), cache_read: per(m.pricing.cachedInput)}} : {}),
   }]));
   const first = models.find(m => m.kind === 'text')?.id ?? 'deepseek-v4.1-flash';
   return JSON.stringify({
@@ -27,9 +25,6 @@ export function openCodeConfig(models: Model[]): string {
     model: `another/${first}`,
   }, null, 2);
 }
-
-// OpenCode's `cost` field is in USD, so this block stays in USD although the site shows XAF first. Do not convert it.
-const per = (perToken: string) => new Decimal(perToken).times(1_000_000).toSignificantDigits(4).toNumber();
 
 export function responsesCurl(model: string): string {
   return `curl ${openaiBase}/responses \\
