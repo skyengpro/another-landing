@@ -1,0 +1,49 @@
+export const meta = {
+  title: "Security",
+  description: "How people and tools sign in to Another, how long access lasts, what the gateway does when something fails, and how to report a vulnerability.",
+  eyebrow: "Resources",
+  lead: "How access to Another works, what happens when a check fails, and how to tell us about a vulnerability.",
+  cardTitle: "Security",
+  cardBody: "How sign-in and tokens work, how failures are handled, and how to report a vulnerability.",
+};
+
+## How you sign in
+
+- **You sign in with your email.** Another sends you a six-digit code by email. Each email also carries a single-use sign-in link. There is no password to steal or reuse. Sending is rate-limited, wrong tries are capped, and Another gives the same answer whether or not an address has an account.
+- **A tool signs in as you.** A command-line tool, an editor or a script uses the OAuth device authorization grant: it shows you a code, you approve it in a browser, and the tool receives a token that belongs to you. The [gateway page](/en/gateway) shows the steps.
+- **There are no API keys.** A long-lived key that sits in a file or a chat message is the easiest secret to leak, so Another does not issue one.
+
+## How long access lasts
+
+An access token is short-lived: five minutes at the time of writing. A tool gets a new one with a refresh token, and the refresh token changes each time it is used. A token names the service it is for, and the gateway accepts tokens issued by Another's own sign-in service only.
+
+Short tokens limit the damage of a leaked token. They also set a limit on how fast access can be withdrawn: when an account is blocked, a token it already holds works until it expires, which is at most those five minutes.
+
+## Encryption in transit
+
+The site, the web app, the sign-in service and the API are served over HTTPS. The site itself refuses to use an address that is not HTTPS for any of them.
+
+## What happens when something fails
+
+The gateway fails closed. A refusal costs you a retry. A wrong pass could cost money or data, so a check that cannot finish is a refusal, never a pass.
+
+| What goes wrong | What you get |
+|---|---|
+| The token cannot be verified | The call is refused. There is no anonymous caller |
+| The sign-in service's keys cannot be reached | A 503, not a free pass |
+| Your balance cannot be read | A 503, never a free call |
+| Your balance is empty | A 402 |
+| The model provider does not answer | A 502 or a 504 |
+
+## What we keep out of logs
+
+Logs and traces record a short, reviewed list of fields: identifiers, counts, statuses and amounts. They do not record tokens, sign-in codes, email addresses, phone numbers or payment details. In the backend services, a test plants such values and fails if one reaches a log line. The [privacy policy](/en/resources/privacy) says what is kept and for how long.
+
+## Report a vulnerability
+
+Report it privately. Do not open a public issue, pull request or discussion: a public report gives everyone the details before there is a fix.
+
+- **For this website:** use GitHub's private vulnerability reporting. Open the <ReportLink/> and choose **Report a vulnerability**.
+- **For the apps, the sign-in service and the gateway:** [A dedicated security contact is to be confirmed.] Until it is, report through the website's channel above and say which service is affected.
+
+Say what is affected, what an attacker can do and what they need first, and how to reproduce it. Test against your own copy, not against a deployment you do not own, and do not read or change other people's data.

@@ -1,0 +1,49 @@
+export const meta = {
+  title: "Sécurité",
+  description: "Comment personnes et outils se connectent à Another, la durée d’un accès, ce que fait la passerelle en cas d’échec, et comment signaler une vulnérabilité.",
+  eyebrow: "Ressources",
+  lead: "Comment fonctionne l’accès à Another, ce qui se passe quand une vérification échoue, et comment nous signaler une vulnérabilité.",
+  cardTitle: "Sécurité",
+  cardBody: "Comment fonctionnent la connexion et les jetons, comment les échecs sont traités, et comment signaler une vulnérabilité.",
+};
+
+## Comment vous vous connectez
+
+- **Vous vous connectez avec votre e-mail.** Another vous envoie par e-mail un code à six chiffres. Chaque e-mail contient aussi un lien de connexion à usage unique. Il n’y a pas de mot de passe à voler ou à réutiliser. L’envoi est limité en fréquence, les essais erronés sont plafonnés, et Another répond de la même façon qu’une adresse ait ou non un compte.
+- **Un outil se connecte en votre nom.** Un outil en ligne de commande, un éditeur ou un script utilise l’autorisation d’appareil d’OAuth (« device authorization grant ») : il vous affiche un code, vous l’approuvez dans un navigateur, et l’outil reçoit un jeton qui vous appartient. La [page de la passerelle](/fr/gateway) montre les étapes.
+- **Il n’y a pas de clés d’API.** Une clé de longue durée, laissée dans un fichier ou un message, est le secret le plus facile à divulguer : Another n’en délivre donc pas.
+
+## Combien de temps dure un accès
+
+Un jeton d’accès est de courte durée : cinq minutes au moment de la rédaction. Un outil en obtient un nouveau avec un jeton de rafraîchissement, et ce dernier change à chaque utilisation. Un jeton nomme le service auquel il est destiné, et la passerelle accepte uniquement les jetons émis par le service de connexion d’Another.
+
+Des jetons courts limitent les dégâts d’un jeton divulgué. Ils fixent aussi une limite à la vitesse à laquelle un accès peut être retiré : quand un compte est bloqué, un jeton qu’il détient déjà fonctionne jusqu’à son expiration, soit au plus ces cinq minutes.
+
+## Chiffrement en transit
+
+Le site, l’app web, le service de connexion et l’API sont servis en HTTPS. Le site lui-même refuse d’utiliser pour eux une adresse qui n’est pas en HTTPS.
+
+## Ce qui se passe en cas d’échec
+
+La passerelle échoue en mode fermé. Un refus vous coûte un nouvel essai. Un passage à tort pourrait coûter de l’argent ou des données : une vérification qui ne peut pas aboutir est donc un refus, jamais un passage.
+
+| Ce qui échoue | Ce que vous obtenez |
+|---|---|
+| Le jeton ne peut pas être vérifié | L’appel est refusé. Il n’existe pas d’appelant anonyme |
+| Les clés du service de connexion sont injoignables | Une erreur 503, pas un passage gratuit |
+| Votre solde ne peut pas être lu | Une erreur 503, jamais un appel gratuit |
+| Votre solde est vide | Une erreur 402 |
+| Le fournisseur du modèle ne répond pas | Une erreur 502 ou 504 |
+
+## Ce que nous gardons hors des journaux
+
+Les journaux et les traces enregistrent une courte liste de champs relue : identifiants, compteurs, statuts et montants. Ils n’enregistrent pas les jetons, les codes de connexion, les adresses e-mail, les numéros de téléphone ni les données de paiement. Dans les services du backend, un test place de telles valeurs et échoue si l’une d’elles atteint une ligne de journal. La [politique de confidentialité](/fr/resources/privacy) dit ce qui est conservé et combien de temps.
+
+## Signaler une vulnérabilité
+
+Signalez-la en privé. N’ouvrez pas de ticket, de pull request ni de discussion publics : un signalement public donne à tout le monde les détails avant qu’un correctif existe.
+
+- **Pour ce site web :** utilisez le signalement privé de vulnérabilité de GitHub. Ouvrez l’<ReportLink/> et choisissez **Report a vulnerability**.
+- **Pour les apps, le service de connexion et la passerelle :** [un contact de sécurité dédié reste à confirmer.] D’ici là, signalez par le canal du site ci-dessus en indiquant le service concerné.
+
+Indiquez ce qui est touché, ce qu’un attaquant peut faire et ce dont il a besoin au départ, et comment reproduire le problème. Testez sur votre propre copie, pas sur un déploiement qui n’est pas le vôtre, et ne lisez ni ne modifiez les données d’autres personnes.

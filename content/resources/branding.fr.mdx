@@ -1,0 +1,64 @@
+export const meta = {
+  title: "Identité visuelle",
+  description: "Le logo d’Another, sa zone de protection et sa taille minimale, les rôles de couleur et leurs valeurs, la typographie, le bouton et la façon d’écrire le nom.",
+  eyebrow: "Ressources",
+  lead: "L’aspect du logo, des couleurs, de la typographie et des boutons d’Another, et la façon de parler du produit. Chaque exemple de cette page est construit avec les styles du site : il est identique à ce que vous voyez ailleurs sur le site.",
+  cardTitle: "Identité visuelle",
+  cardBody: "Le logo, les couleurs, la typographie, le bouton et la façon d’écrire le nom.",
+};
+
+## Le logo
+
+Le logo se compose d’une marque et d’un nom. La marque est un carré presque noir aux angles arrondis, avec deux barres : une longue barre claire au-dessus d’une barre cyan plus courte. Le nom, « Another », est composé en Inter Tight Bold. La marque peut s’utiliser seule. Les fichiers des deux sont sur la [page des fichiers](/fr/resources/assets).
+
+<LogoShowcase/>
+
+## Zone de protection et taille minimale
+
+Laissez autour du logo une marge égale à x, où x vaut la moitié de la hauteur de la marque. Rien d’autre n’entre dans cette marge : ni texte, ni bord de page, ni autre logo.
+
+<ClearSpace/>
+
+N’affichez pas la marque en dessous de 16 px, ni la marque avec son nom en dessous de 72 px de large. En dessous, les deux barres se confondent.
+
+## À faire, à éviter
+
+<DoDont/>
+
+## Couleur
+
+Le site nomme ses couleurs par rôle, pas par teinte. Chaque rôle a une valeur claire et une valeur sombre, et le site suit le réglage du système du visiteur. Un rôle sans valeur sombre garde sa valeur claire. Utilisez le rôle plutôt que la valeur hexadécimale chaque fois que vous le pouvez : le rôle change avec le thème.
+
+Les valeurs ci-dessous sont lues dans la feuille de style du site (`app/styles.css`) à la construction de cette page.
+
+<ColourRoles/>
+
+Le design est un texte aligné à gauche sur une grille visible, avec un seul bloc vert plein, des filets de 1 px, des angles droits, sans ombre ni dégradé. Le cyan marque la cellule d’un bouton au survol et la sélection de texte.
+
+## Typographie
+
+Deux familles, toutes deux sous licence SIL Open Font License 1.1 et toutes deux servies par ce site.
+
+- **Inter Tight** (variable, graisses de 100 à 900) pour tout ce qui se lit. Graisse 400 pour le texte courant, 500 pour les titres et les grands chiffres, 600 pour les boutons et le texte en gras, 700 pour le nom « Another » à côté de la marque. Les titres sont serrés : l’espacement des lettres est d’environ moins 4 % aux grandes tailles.
+- **IBM Plex Mono** (graisses 400 et 500) pour les étiquettes, le code et les chiffres d’une fiche technique. Les étiquettes sont en petites capitales : 12 sur 16, avec 6 % d’espacement des lettres.
+
+<TypeSpecimen/>
+
+L’échelle est : titre d’affichage 152 sur 144, titre de deuxième niveau 72 sur 72, titre de troisième niveau 40 sur 40, chapeau 20 sur 28, texte 16 sur 24, petit texte 14 sur 20, étiquette 12 sur 16 et chiffres 48 sur 48. Les tailles diminuent à 1200 px, puis à 720 px.
+
+## Le bouton
+
+Un bouton est une rangée de cellules : le libellé, un filet de 1 px et une cellule flèche. La cellule flèche est un carré de 48 px, ou de 40 px pour la petite taille utilisée dans l’en-tête. Il existe deux variantes : principale, un bloc vert plein, et secondaire, un cadre de 1 px de la couleur de l’encre. La cellule flèche peut contenir une flèche, une flèche de téléchargement ou un numéro d’index. Les angles sont droits et il n’y a pas d’ombre.
+
+<div id="button-anatomy"/>
+
+<ButtonAnatomy/>
+
+Un bouton a ces états : par défaut, survol, pressé, focus clavier (un contour de 2 px décalé de 2 px), désactivé et chargement. Un bouton n’affiche jamais de raccourci clavier.
+
+## Nom et ton
+
+- Écrivez le nom du produit **Another**, avec un A majuscule et aucune autre majuscule. Pas « ANOTHER », pas « another ».
+- Dans un texte qu’une personne lit dans une application, un agent dans le cloud s’appelle un **Kombi**. Dans le code, les API, les services et la documentation, on dit **agent cloud** (« cloud agent » en anglais).
+- Désignez le produit par ce qu’il est : « l’app web Another », « l’app de bureau Another », « la passerelle LLM d’Another ».
+- Écrivez simplement. Des phrases courtes, la voix active, la réponse d’abord. Les prix sont en dollars américains.
