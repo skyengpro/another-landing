@@ -4,7 +4,8 @@ import type {Locale} from './site';
 export const ui = {
   en: {
     home: 'Another home',
-    nav: {gateway: 'LLM Gateway', models: 'Models', pricing: 'Pricing', docs: 'Docs', integrations: 'Integrations', download: 'Download', providers: 'Providers', resources: 'Resources'},
+    nav: {products: 'Products', solutions: 'Solutions', gateway: 'LLM Gateway', models: 'Models', pricing: 'Pricing', docs: 'Docs', integrations: 'Integrations', download: 'Download', providers: 'Providers', resources: 'Resources'},
+    docs: {quickstart: 'Quickstart', authentication: 'Authentication', responses: 'Responses API', streaming: 'Streaming'},
     resources: {branding: 'Branding', assets: 'Assets', privacy: 'Privacy', security: 'Security'},
     openApp: 'Open the web app',
     menu: 'Menu',
@@ -55,7 +56,8 @@ export const ui = {
   },
   fr: {
     home: 'Accueil Another',
-    nav: {gateway: 'Passerelle LLM', models: 'Modèles', pricing: 'Tarifs', docs: 'Docs', integrations: 'Intégrations', download: 'Télécharger', providers: 'Fournisseurs', resources: 'Ressources'},
+    nav: {products: 'Produits', solutions: 'Solutions', gateway: 'Passerelle LLM', models: 'Modèles', pricing: 'Tarifs', docs: 'Docs', integrations: 'Intégrations', download: 'Télécharger', providers: 'Fournisseurs', resources: 'Ressources'},
+    docs: {quickstart: 'Démarrage rapide', authentication: 'Authentification', responses: 'API Responses', streaming: 'Flux'},
     resources: {branding: 'Identité', assets: 'Ressources visuelles', privacy: 'Confidentialité', security: 'Sécurité'},
     openApp: 'Ouvrir l’app web',
     menu: 'Menu',

@@ -31,7 +31,7 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
   const models = await getModels();
   const PriceList = () => <div className="wide"><ModelTable locale={locale} models={models}/></div>;
   return <Shell locale={locale} path="/gateway">
-    <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.gateway, path: '/gateway'}]}/>
+    <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.products, path: '/products'}, {name: ui[locale].nav.gateway, path: '/gateway'}]}/>
     <PageIntro eyebrow={meta.eyebrow} title={meta.title} lead={meta.lead}>
       <OpenAppButton locale={locale}/>
       <ButtonLink {...secondaryButton} href={`/${locale}/models`}>{words[locale].models}</ButtonLink>

@@ -9,6 +9,9 @@ For the download links, see [downloads](downloads.md). For the pricing, provider
 | Address | Page file | What it shows |
 |---|---|---|
 | `/en`, `/fr` | [app/[locale]/page.tsx](../app/%5Blocale%5D/page.tsx) | The home page: the hero and one short block per section, each linking out |
+| `/en/products` | `app/[locale]/products/page.tsx` | The four products as cards, each with its state |
+| `/en/products/<slug>` | `app/[locale]/products/[slug]/page.tsx` | One long page for the Another app, Kombi (cloud agents) and on-prem model hosting. The gateway keeps `/en/gateway` |
+| `/en/solutions`, `/en/solutions/<slug>` | `app/[locale]/solutions/**` | "Built for your needs": an index and one long page per topic |
 | `/en/pricing` | `app/[locale]/pricing/page.tsx` | The full price list, XAF first, and how billing works |
 | `/en/providers` | `app/[locale]/providers/page.tsx` | The upstream providers, what each serves and what happens to request data |
 | `/en/download` | `app/[locale]/download/page.tsx` | The desktop and mobile downloads |
@@ -23,6 +26,12 @@ For the download links, see [downloads](downloads.md). For the pricing, provider
 Every address exists in `/fr` too. [app/sections.ts](../app/sections.ts) lists the docs and resources slugs for the header, footer and sitemap.
 
 Any other locale is a 404. The root path `/` redirects to `/en` or `/fr` ([proxy.ts](../proxy.ts)).
+
+### Product and solution pages
+
+Their words are in two files, in both languages: [app/products.ts](../app/products.ts) for the products and [app/solutions.ts](../app/solutions.ts) for the topics. A page file holds layout only. Each page is a list of sections, each a list of rows, then a block of further-reading cards.
+
+Every row can carry a state: Live, Alpha, In development or Planned ("Prévu" in French). The label is always text, never only a colour. A planned row names no date. A figure appears only when a measurement backs it, with the conditions beside it. The slugs are `productSlugs` and `solutionSlugs`. Add a page to its list, to the sitemap and to the footer in one change.
 
 ## The MDX content
 

@@ -450,9 +450,10 @@ a.dl-card { color: var(--ink); }
 @media (hover:hover) { .foot .btn-primary:hover .btn-label { background: #2a4c2c; } .foot .btn-primary:hover .btn-cell { background: var(--cyan); } }
 .foot .base { grid-column: 1 / -1; border-top: 1px solid var(--night-rule); padding-top: 16px; display: flex; justify-content: space-between; color: var(--night-muted); gap: 16px; flex-wrap: wrap; }
 .wordmark { grid-column: 1 / -1; font-size: calc((100vw - 2 * var(--m)) / 3.72); line-height: .78; font-weight: 500; letter-spacing: -.03em; margin: 0 0 0 -.025em; color: var(--night-ink); overflow: hidden; white-space: nowrap; user-select: none; }
-@media (min-width:720px) { .foot .wrap { padding-top: 64px; padding-bottom: 32px; } .foot .f1 { grid-column: 1 / span 5; } .foot .fc.a { grid-column: 7 / span 2; } .foot .fc.b { grid-column: 9 / span 2; } .foot .fc.c { grid-column: 11 / span 2; } }
+.foot .fc { grid-column: span 2; }
+@media (min-width:720px) { .foot .wrap { padding-top: 64px; padding-bottom: 32px; } .foot .f1 { grid-column: 1 / span 4; } .foot .fc.a { grid-column: 5 / span 2; } .foot .fc.b { grid-column: 7 / span 2; } .foot .fc.c { grid-column: 9 / span 2; } .foot .fc.d { grid-column: 11 / span 2; } }
 @media (min-width:1500px) { .wordmark { font-size: 376px; } }
-@media (max-width:719px) { .foot .fc.a { grid-column: 1 / span 2; } .foot .fc.b { grid-column: 3 / span 2; } .foot .fc.c { grid-column: 1 / span 2; } }
+@media (max-width:719px) { .foot .fc.a { grid-column: 1 / span 2; } .foot .fc.b { grid-column: 3 / span 2; } .foot .fc.c { grid-column: 1 / span 2; } .foot .fc.d { grid-column: 3 / span 2; } }
 
 /* 404 */
 .nf { padding: 64px 0 0; }
@@ -477,6 +478,23 @@ a.dl-card { color: var(--ink); }
 /* a long label (French) may wrap on a 320px screen instead of widening the page */
 @media (max-width:379px) { .acts .btn { max-width: 100%; height: auto; min-height: var(--h); } .acts .btn-label { white-space: normal; min-width: 0; line-height: 20px; padding-top: 6px; padding-bottom: 6px; } }
 
+/* product, solutions and docs pages: status tags and the rows of a section */
+.status { display: inline-block; padding: 2px 6px; border: 1px solid var(--ink); color: var(--ink); white-space: nowrap; }
+.status.planned { border-style: dashed; color: var(--muted); border-color: var(--muted); }
+.status.development { background: var(--panel); }
+.status.alpha, .status.live { background: var(--ink); color: var(--page); }
+.rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ink); }
+.row { row-gap: 8px; padding: 24px 0; border-bottom: 1px solid var(--hair); align-items: start; }
+.row .st { grid-column: 1 / -1; min-height: 20px; }
+.row h3 { grid-column: 1 / -1; margin: 0; font-size: 24px; line-height: 28px; font-weight: 600; letter-spacing: -.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.row p { grid-column: 1 / -1; margin: 0; font-size: 16px; line-height: 24px; color: var(--muted); overflow-wrap: anywhere; }
+@media (min-width:900px) { .row { row-gap: 0; } .row .st { grid-column: 1 / span 2; } .row h3 { grid-column: 3 / span 4; } .row p { grid-column: 7 / span 6; } }
+.card .status { align-self: flex-start; margin-top: 4px; }
+.card .tagline { margin-top: 8px; }
+.cta-block { padding: 48px 0 8px; }
+.cta-block p { margin: 0 0 24px; max-width: 560px; color: var(--muted); }
+.plist { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.plist a { text-decoration: underline; text-underline-offset: 4px; }
 /* the home's six blocks: two rows of three, a hairline between the rows */
 @media (min-width:900px) { .cards.six .card:nth-child(n+4) { border-top: 1px solid var(--hair); } .cards.six .card { min-height: 280px; } }
 

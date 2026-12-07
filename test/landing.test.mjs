@@ -231,10 +231,13 @@ test('the download links live on /download, and no link points at an anchor of t
 
 test('the header and the footer link every section, from the shared list of sections', async () => {
   const header = await read('app/components/site-header.tsx');
-  for (const href of ["'/gateway'", "'/models'", "'/pricing'", "'/docs'", "'/integrations'", "'/download'"]) assert.ok(header.includes(`href: ${href}`), href);
+  // The owner's order of 2026-12-07: the header leads with Products, then what still fits at 1100px. The gateway, the models and the
+  // integrations are in the footer, and the header keeps them lit through `owns`.
+  for (const href of ["'/products'", "'/solutions'", "'/docs'", "'/pricing'", "'/download'"]) assert.ok(header.includes(`href: ${href}`), href);
+  for (const path of ["'/gateway'", "'/integrations'", "'/models'"]) assert.ok(header.includes(path), `${path} stays lit in the header`);
   const footer = await read('app/components/site-footer.tsx');
   assert.match(footer, /resourceSlugs/);
-  for (const path of ['/pricing', '/providers', '/docs', '/download']) assert.ok(footer.includes(path), path);
+  for (const path of ['/pricing', '/providers', '/docs', '/download', '/models', '/integrations', '/products', '/solutions']) assert.ok(footer.includes(path), path);
   const sitemap = await read('app/sitemap.ts');
   assert.match(sitemap, /docSlugs\.map/);
   assert.match(sitemap, /resourceSlugs\.map/);
@@ -363,4 +366,55 @@ test('the lowest price of a column is marked, and the worked example is computed
   assert.match(page, /workedExample\(model\.pricing\)/);
   assert.doesNotMatch(page, /0\.507/);
   assert.match(await read('app/components/model-table.tsx'), /val-wrap\$\{min \? ' min' : ''\}/);
+});
+
+// ---- Products, solutions and docs ---------------------------------------------------------------------------------------
+
+test('the products, solutions and docs pages exist and are in the sitemap', async () => {
+  for (const route of ['products/page.tsx', 'products/[slug]/page.tsx', 'solutions/page.tsx', 'docs/page.tsx']) assert.ok(existsSync(new URL(`../app/[locale]/${route}`, import.meta.url)), route);
+  const sitemap = await read('app/sitemap.ts');
+  for (const path of ["'/products'", "'/solutions'", "'/docs'", '/products/${slug}', "'/gateway'"]) assert.ok(sitemap.includes(path), path);
+});
+
+test('the header leads with Products, Docs, Pricing and Download, and the gateway keeps its address', async () => {
+  const header = await read('app/components/site-header.tsx');
+  const order = ["'/products'", "'/solutions'", "'/docs'", "'/pricing'", "'/download'"].map(path => header.indexOf(`href: ${path}`));
+  assert.ok(order.every(index => index > 0) && order.every((index, i) => i === 0 || index > order[i - 1]), 'Products, Solutions, Docs, Pricing, Download in that order');
+  const products = await read('app/products.ts');
+  assert.match(products, /path: '\/gateway'/);
+});
+
+test('every planned item is shown with a label in both languages, and the planned items name no date', async () => {
+  const products = await read('app/products.ts');
+  assert.match(products, /planned: 'Planned'/);
+  assert.match(products, /planned: 'Prévu'/);
+  assert.match(await read('app/components/rows.tsx'), /statusLabels\[locale\]\[status\]/);
+  for (const match of products.matchAll(/\{title: '[^']*', body: '([^']*)', status: 'planned'\}/g)) assert.doesNotMatch(match[1], /\b20\d\d\b|\b(Q[1-4]|January|February|March|April|May|June|July|August|September|October|November|December|janvier|février|mars|avril|juin|juillet|août|septembre|octobre|novembre|décembre)\b/, match[1]);
+});
+
+test('the product, solution and docs pages hold no raster image and no inline style, and use only the shared parts', async () => {
+  for (const file of ['app/products.ts', 'app/solutions.ts', 'app/components/rows.tsx', 'app/components/topic.tsx', 'app/components/product-cards.tsx', 'app/[locale]/products/page.tsx', 'app/[locale]/products/[slug]/page.tsx', 'app/[locale]/solutions/page.tsx', 'app/[locale]/solutions/[slug]/page.tsx']) {
+    const source = await read(file);
+    assert.doesNotMatch(source, /\.(png|jpe?g|gif|webp|avif)\b|<img\b|next\/image/i, file);
+    assert.doesNotMatch(source, /\sstyle=/, file);
+  }
+});
+
+test('every product and every solution has its own long page, in both languages, with sections and further reading', async () => {
+  const products = await read('app/products.ts');
+  const solutions = await read('app/solutions.ts');
+  assert.match(products, /productSlugs = \['another-app', 'cloud-agents', 'on-prem-models'\]/);
+  assert.match(solutions, /solutionSlugs = \['networking-and-bandwidth', 'http3-and-quic', 'ai-security', 'adapting-to-your-needs'\]/);
+  for (const source of [products, solutions]) assert.ok((source.match(/reading: \[/g) ?? []).length >= 6, 'each page lists its further reading');
+  const sitemap = await read('app/sitemap.ts');
+  for (const part of ['solutionSlugs.map', 'docSlugs.map', 'productSlugs.map']) assert.ok(sitemap.includes(part), part);
+  const footer = await read('app/components/site-footer.tsx');
+  for (const part of ['productIds.map', 'solutionSlugs.map', 'resourceSlugs.map']) assert.ok(footer.includes(part), `footer: ${part}`);
+});
+
+test('a percentage or a size on the solutions pages comes with its benchmark, and no other percentage is claimed', async () => {
+  const solutions = await read('app/solutions.ts');
+  for (const part of ['10,064 bytes', '165,289 bytes', '94% less', 'assumption, not a measurement']) assert.ok(solutions.includes(part), part);
+  for (const part of ['10 064 octets', '165 289 octets', '94 % de moins', 'hypothèse, pas une mesure']) assert.ok(solutions.includes(part), part);
+  assert.deepEqual(solutions.match(/\d+ ?%/g), ['94%', '7%', '94 %', '7 %'], 'only the benchmark figures: 94% less, and 7% for compression');
 });
