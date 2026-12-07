@@ -1,5 +1,4 @@
 import type {Metadata} from 'next';
-import Decimal from 'decimal.js';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {CodeBlock, responsesCurl, transcriptionCurl} from '../../../components/code';
@@ -7,7 +6,9 @@ import Shell from '../../../components/shell';
 import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, secondaryButton} from '../../../components/ui';
 import {ui} from '../../../i18n';
 import {modelNotes} from '../../../model-notes';
-import {getModel, getModels, perHour, perHourFigure, perMillion, perMillionFigure, tokens, usd, workedExample, type Model} from '../../../models';
+import {getModel, getModels, perHourPrice, perHourUsd, perMillionPrice, perMillionUsd, tokens, usdLabel, workedExample, xafLabel, type Model, type Price} from '../../../models';
+import {providerName} from '../../../providers';
+import {toXaf} from '../../../xaf';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../../site';
 
 export const revalidate = 3600;
@@ -33,8 +34,8 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
   if (!model) return {};
   const t = copy[locale];
   const description = model.kind === 'voice' ? t.descVoice(model.name) : model.kind === 'speech'
-    ? t.descSpeech(model.name, model.audioPerMillionSeconds ? `${perHour(locale, model.audioPerMillionSeconds)} ${t.perHour}` : '-')
-    : t.desc(model.name, model.pricing ? `${perMillion(locale, model.pricing.output)} ${t.outputWord} ${t.perMillion}` : '-', tokens(locale, model.contextLength));
+    ? t.descSpeech(model.name, model.audioPerMillionSeconds ? `${xafLabel(locale, perHourUsd(model.audioPerMillionSeconds))} ${t.perHour} (${usdLabel(locale, perHourUsd(model.audioPerMillionSeconds))})` : '-')
+    : t.desc(model.name, model.pricing ? `${xafLabel(locale, perMillionUsd(model.pricing.output))} ${t.outputWord} ${t.perMillion} (${usdLabel(locale, perMillionUsd(model.pricing.output))})` : '-', tokens(locale, model.contextLength));
   return pageMetadata(locale, `/models/${model.id}`, `${model.name} — ${t.titleSuffix}`, description);
 }
 
@@ -42,7 +43,7 @@ function Fact({term, children}: {term: string; children: React.ReactNode}) {
   return <><dt className="mono">{term}</dt><dd>{children}</dd></>;
 }
 
-type Fig = {label: string; text?: string; figure?: string; unit: string};
+type Fig = {label: string; text?: string; price?: Price; unit: string};
 
 export default async function Page({params}: {params: Promise<{locale: string; model: string}>}) {
   const {locale, model: id} = await params;
@@ -53,23 +54,23 @@ export default async function Page({params}: {params: Promise<{locale: string; m
   const t = copy[locale];
   const m = ui[locale].model;
   const note = modelNotes[model.id]?.[locale];
-  const hosting = note?.hosting;
+  const provider = note?.provider;
   const speech = model.kind === 'speech';
   const voice = model.kind === 'voice';
   const kindLabel = voice ? t.voice : speech ? t.speech : t.text;
   const related = models.filter(other => other.id !== model.id && other.kind === model.kind).slice(0, 4);
   const example = !speech && !voice && model.pricing ? workedExample(model.pricing) : null;
-  const million = (perToken: string) => new Decimal(perToken).times(1_000_000).toSignificantDigits(6).toString();
+  const xaf = (usd: {toString(): string}) => toXaf(usd.toString()).toFixed(2);
   const offers: {unitText: string; price: string}[] = voice ? [] : speech
-    ? model.audioPerMillionSeconds ? [{unitText: t.unitAudio, price: new Decimal(model.audioPerMillionSeconds).times(3600).dividedBy(1_000_000).toSignificantDigits(6).toString()}] : []
-    : model.pricing ? [{unitText: t.unitIn, price: million(model.pricing.input)}, {unitText: t.unitCached, price: million(model.pricing.cachedInput)}, {unitText: t.unitOut, price: million(model.pricing.output)}] : [];
+    ? model.audioPerMillionSeconds ? [{unitText: t.unitAudio, price: xaf(perHourUsd(model.audioPerMillionSeconds))}] : []
+    : model.pricing ? [{unitText: t.unitIn, price: xaf(perMillionUsd(model.pricing.input))}, {unitText: t.unitCached, price: xaf(perMillionUsd(model.pricing.cachedInput))}, {unitText: t.unitOut, price: xaf(perMillionUsd(model.pricing.output))}] : [];
   const figs: Fig[] = voice ? [{label: ui[locale].table.price, text: ui[locale].table.noPrice, unit: kindLabel}]
-    : speech ? [model.audioPerMillionSeconds ? {label: ui[locale].table.audio, figure: perHourFigure(locale, model.audioPerMillionSeconds), unit: `USD ${t.perHour}`} : {label: ui[locale].table.audio, text: ui[locale].table.noPrice, unit: kindLabel}]
+    : speech ? [model.audioPerMillionSeconds ? {label: ui[locale].table.audio, price: perHourPrice(locale, model.audioPerMillionSeconds), unit: `XAF ${t.perHour}`} : {label: ui[locale].table.audio, text: ui[locale].table.noPrice, unit: kindLabel}]
     : model.pricing ? [
       {label: ui[locale].table.context, text: tokens(locale, model.contextLength), unit: ui[locale].table.tokensUnit},
-      {label: ui[locale].table.input, figure: perMillionFigure(locale, model.pricing.input), unit: `USD ${t.perMillion}`},
-      {label: ui[locale].table.cached, figure: perMillionFigure(locale, model.pricing.cachedInput), unit: `USD ${t.perMillion}`},
-      {label: ui[locale].table.output, figure: perMillionFigure(locale, model.pricing.output), unit: `USD ${t.perMillion}`},
+      {label: ui[locale].table.input, price: perMillionPrice(locale, model.pricing.input), unit: `XAF ${t.perMillion}`},
+      {label: ui[locale].table.cached, price: perMillionPrice(locale, model.pricing.cachedInput), unit: `XAF ${t.perMillion}`},
+      {label: ui[locale].table.output, price: perMillionPrice(locale, model.pricing.output), unit: `XAF ${t.perMillion}`},
     ] : [{label: ui[locale].table.context, text: tokens(locale, model.contextLength), unit: ui[locale].table.tokensUnit}, {label: ui[locale].table.price, text: ui[locale].table.noPrice, unit: kindLabel}];
   return <Shell locale={locale} path={`/models/${model.id}`}>
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.models, path: '/models'}, {name: model.name, path: `/models/${model.id}`}]}/>
@@ -82,8 +83,9 @@ export default async function Page({params}: {params: Promise<{locale: string; m
       </div>
       <div className="figs" data-count={figs.length} role="list">{figs.map(fig => <div key={fig.label} role="listitem" className={figs.length === 1 ? 'only' : undefined}>
         <span className="mono muted">{fig.label}</span>
-        {fig.figure ? <div className="fig num"><span className="d">$</span>{fig.figure}</div> : <div className={`fig num${fig.text === ui[locale].table.noPrice ? ' txt' : ''}`}>{fig.text}</div>}
+        {fig.price ? <div className="fig num">{fig.price.xaf}</div> : <div className={`fig num${fig.text === ui[locale].table.noPrice ? ' txt' : ''}`}>{fig.text}</div>}
         <span className="mono unit">{fig.unit}</span>
+        {fig.price && <span className="mono usd">{fig.price.usd} USD</span>}
       </div>)}</div>
       {!voice && <p className="mt-note">{ui[locale].updated}</p>}
       <div className="g ds-cols">
@@ -98,7 +100,7 @@ export default async function Page({params}: {params: Promise<{locale: string; m
             {!speech && !voice && <Fact term={m.reasoning}>{model.reasoning ? (model.reasoning.mandatory ? m.reasoningAlways : `${m.reasoningOptional}: ${model.reasoning.efforts.join(', ')}`) : m.reasoningNone}</Fact>}
             {model.parameters.length > 0 && <Fact term={m.parameters}>{model.parameters.join(', ')}</Fact>}
             <Fact term={m.license}>{model.openWeight ? m.openWeight : m.closedWeight}{model.huggingFaceId && <> · <a href={`https://huggingface.co/${model.huggingFaceId}`} rel="noopener">{t.hf}</a></>}</Fact>
-            {hosting && <Fact term={m.hosting}>{hosting === 'partner' ? m.partner : m.another}</Fact>}
+            {provider && <Fact term={m.provider}>{providerName(provider, locale)} · <Link href={`/${locale}/providers`}>{m.providerLink}</Link></Fact>}
           </dl>
         </div>
         <div className="ds-call">
@@ -107,12 +109,12 @@ export default async function Page({params}: {params: Promise<{locale: string; m
           {!voice && <CodeBlock code={speech ? transcriptionCurl(model.id) : responsesCurl(model.id)} label={speech ? 'curl · POST /audio/transcriptions' : 'curl · POST /responses'} locale={locale}/>}
           {model.reasoning && model.reasoning.efforts.length > 0 && <p className="eff">{t.effort(model.reasoning.efforts.join(', '))} <code className="mono nocase">{`"reasoning": {"effort": "${model.reasoning.defaultEffort ?? model.reasoning.efforts[0]}"}`}</code> {t.effortTail}</p>}
         </div>
-        {example && <div className="calc"><span className="mono muted">{m.example}</span><span className="what num">{m.exampleBody}</span><b className="num">{usd(locale, example)}</b></div>}
+        {example && <div className="calc"><span className="mono muted">{m.example}</span><span className="what num">{m.exampleBody}</span><b className="num">{xafLabel(locale, example)}<small className="mono usd">{usdLabel(locale, example)}</small></b></div>}
       </div>
     </article></div>
     {note && <section className="sec" aria-labelledby="best-for"><h2 id="best-for" className="h2">{m.bestFor}</h2><ul className="bar-list">{note.bestFor.map(item => <li key={item}>{item}</li>)}</ul></section>}
     {related.length > 0 && <section className="sec" aria-labelledby="related"><h2 id="related" className="h2">{m.related}</h2><ul className="chips">{related.map(other => <li key={other.id}><Link href={`/${locale}/models/${other.id}`}>{other.name}</Link></li>)}</ul></section>}
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'Product', name: model.name, description: summary(model, locale), sku: model.id, category: kindLabel, brand: {'@type': 'Brand', name: 'Another'}, url: `${siteUrl}/${locale}/models/${model.id}`,
-      ...(offers.length > 0 && {offers: offers.map(offer => ({'@type': 'Offer', priceCurrency: 'USD', price: offer.price, url: `${siteUrl}/${locale}/models/${model.id}`, priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'USD', price: offer.price, unitText: offer.unitText}}))})}}/>
+      ...(offers.length > 0 && {offers: offers.map(offer => ({'@type': 'Offer', priceCurrency: 'XAF', price: offer.price, url: `${siteUrl}/${locale}/models/${model.id}`, priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'XAF', price: offer.price, unitText: offer.unitText}}))})}}/>
   </Shell>;
 }
