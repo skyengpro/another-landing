@@ -30,10 +30,10 @@ Another is responsible for the data described on this page. [The legal name, reg
 | Nothing stored in your browser: no cookie, no local storage | Not applicable | Not applicable |
 | Your browser's language, read once to send the home address to English or French | To show the right language | Not kept |
 | A request to the website's own `/api/releases` address, which asks our downloads service for the newest installers | To show working download links | Not kept by the page |
-| What you type in the contact form: name, email, company (optional), topic and message | To read your message and reply | In our operator logs, for the log retention below. [To be confirmed: the retention of the log store] |
+| What you type in the contact form: name, email, company (optional), topic and message | To read your message and reply | In our operator logs, in a stream of its own, for 90 days |
 | [Ordinary server request logs of the website, such as address, time and page: to be confirmed] | To run and protect the site | [To be confirmed] |
 
-The contact form sends your message to our server, which writes it as one line in our operator logs and sends no email. We do this so that a person on our team is alerted and can reply. The form keeps no copy in your browser and adds no cookie. It does not log your network address: it uses the address only to limit how often one network can send, in memory, for ten minutes. A hidden field and a minimum fill time catch scripts. The message is not shared with a third party. To have it deleted before the retention ends, write to the privacy contact below.
+The contact form sends your message to our server, which writes it as one line in our operator logs and sends you no email. Our monitoring then emails an alert with your message to our team, so that a person can read it and reply. The form keeps no copy in your browser and adds no cookie. It does not log your network address: it uses the address only to limit how often one network can send, in memory, for ten minutes. A hidden field and a minimum fill time catch scripts. The message is not shared with a third party. It is deleted after 90 days. The alert email stays in our team's mailbox until we delete it. To have your message deleted sooner, write to the privacy contact below.
 
 The site's fonts are served from the site itself, so your browser asks no font host for anything. The site's build and server switch the framework's own telemetry off. The model list on the website is read by our server from the gateway, with no credential and no information about you.
 
@@ -88,7 +88,7 @@ Our servers are in Germany at the time of writing. Traffic to the site, the apps
 | Stored gateway responses | 60 days |
 | Raw telemetry and usage copies | 90 days |
 | Audio, transcripts and text sent for speech | Not kept |
-| Contact form messages | [To be confirmed: the retention of the log store] |
+| Contact form messages | 90 days |
 | Sign-in codes | A short time |
 | Account, credits and billing records | [To be confirmed] |
 | Logs of the website | [To be confirmed] |
