@@ -1,4 +1,5 @@
 import type {Metadata} from 'next';
+import Decimal from 'decimal.js';
 import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {CodeBlock, responsesCurl, transcriptionCurl} from '../../../components/code';
@@ -54,9 +55,10 @@ export default async function Page({params}: {params: Promise<{locale: string; m
   const speech = model.kind === 'speech';
   const related = models.filter(other => other.id !== model.id && other.kind === model.kind).slice(0, 4);
   const price = (label: string, perToken: string) => <div className="rounded-2xl bg-[#e6ecdf] p-4 dark:bg-[#202b20]"><dt className={`text-[.78rem] font-bold ${muted}`}>{label}</dt><dd className={`m-0 mt-1 text-[1.5rem] font-extrabold tracking-[-.04em] ${ink}`}>{perMillion(locale, perToken)}</dd></div>;
-  const offers = speech
-    ? model.audioPerMillionSeconds ? [{unit: t.unitAudio, price: new (require('decimal.js'))(model.audioPerMillionSeconds).times(3600).dividedBy(1_000_000).toSignificantDigits(4).toString()}] : []
-    : model.pricing ? [{unit: 'input', unitText: t.unitIn, price: model.pricing.input}, {unit: 'cached', unitText: t.unitCached, price: model.pricing.cachedInput}, {unit: 'output', unitText: t.unitOut, price: model.pricing.output}] : [];
+  const million = (perToken: string) => new Decimal(perToken).times(1_000_000).toSignificantDigits(6).toString();
+  const offers: {unitText: string; price: string}[] = speech
+    ? model.audioPerMillionSeconds ? [{unitText: t.unitAudio, price: new Decimal(model.audioPerMillionSeconds).times(3600).dividedBy(1_000_000).toSignificantDigits(6).toString()}] : []
+    : model.pricing ? [{unitText: t.unitIn, price: million(model.pricing.input)}, {unitText: t.unitCached, price: million(model.pricing.cachedInput)}, {unitText: t.unitOut, price: million(model.pricing.output)}] : [];
   return <Shell locale={locale} path={`/models/${model.id}`}>
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.models, path: '/models'}, {name: model.name, path: `/models/${model.id}`}]}/>
     <PageIntro eyebrow={speech ? t.speech : t.text} title={model.name} lead={summary(model, locale)}>
@@ -92,6 +94,6 @@ export default async function Page({params}: {params: Promise<{locale: string; m
       {related.length > 0 && <section aria-labelledby="related"><h2 id="related" className={`mb-4 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{m.related}</h2><ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">{related.map(other => <li key={other.id}><Link className={`${card} inline-block px-4 py-2.5 font-bold no-underline hover:underline ${ink}`} href={`/${locale}/models/${other.id}`}>{other.name}</Link></li>)}</ul></section>}
     </div>
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'Product', name: model.name, description: summary(model, locale), sku: model.id, category: speech ? t.speech : t.text, brand: {'@type': 'Brand', name: 'Another'}, url: `${siteUrl}/${locale}/models/${model.id}`,
-      offers: offers.map(offer => ({'@type': 'Offer', priceCurrency: 'USD', price: offer.price, url: `${siteUrl}/${locale}/models/${model.id}`, priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'USD', price: speech ? offer.price : new Decimal(offer.price).times(1_000_000).toSignificantDigits(6).toString(), unitText: offer.unitText}}))}}/>
+      offers: offers.map(offer => ({'@type': 'Offer', priceCurrency: 'USD', price: offer.price, url: `${siteUrl}/${locale}/models/${model.id}`, priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'USD', price: offer.price, unitText: offer.unitText}}))}}/>
   </Shell>;
 }

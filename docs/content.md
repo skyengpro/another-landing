@@ -11,9 +11,9 @@ For the download links, see [downloads](downloads.md).
 | `/en`, `/fr` | [app/[locale]/page.tsx](../app/%5Blocale%5D/page.tsx) | The home page: the hero, the "For builders" section and the downloads |
 | `/en/gateway`, `/fr/gateway` | `app/[locale]/gateway/page.tsx` | The LLM gateway: the API surfaces, sign-in, limits and billing |
 | `/en/models`, `/fr/models` | `app/[locale]/models/page.tsx` | The price tables for all models |
-| `/en/models/<id>`, `/fr/models/<id>` | `app/[locale]/models/[id]/page.tsx` | One page per model |
+| `/en/models/<id>`, `/fr/models/<id>` | `app/[locale]/models/[model]/page.tsx` | One page per model |
 | `/en/integrations`, `/fr/integrations` | `app/[locale]/integrations/page.tsx` | The list of integrations |
-| `/en/integrations/opencode`, `/en/integrations/mcp` | `app/[locale]/integrations/<name>/page.tsx` | One guide per integration |
+| `/en/integrations/opencode`, `/en/integrations/mcp` | `app/[locale]/integrations/[slug]/page.tsx` | One guide per integration |
 
 Any other locale is a 404. The root path `/` redirects to `/en` or `/fr` ([proxy.ts](../proxy.ts)).
 
@@ -49,7 +49,7 @@ The site asks the gateway for the list with no credential. It keeps the answer f
 ```mermaid
 sequenceDiagram
   participant V as "Visitor"
-  participant P as "Model page<br/>app/[locale]/models/[id]/page.tsx"
+  participant P as "Model page<br/>app/[locale]/models/[model]/page.tsx"
   participant M as "getModels<br/>app/models.ts"
   participant G as "Gateway<br/>GET /openai/v1/models"
   participant S as "Snapshot<br/>content/models.snapshot.json"
@@ -92,7 +92,7 @@ The state diagram follows one model page. The files behind each step:
 |---|---|
 | Gateway list read, checked, sorted and cached for an hour | [app/models.ts](../app/models.ts) |
 | Fallback to the committed list | [content/models.snapshot.json](../content/models.snapshot.json), read by [app/models.ts](../app/models.ts) |
-| Model page rendered and cached | `app/[locale]/models/[id]/page.tsx` |
+| Model page rendered and cached | `app/[locale]/models/[model]/page.tsx` |
 | Snapshot refreshed by hand | [scripts/sync-models.mjs](../scripts/sync-models.mjs) |
 
 A model the gateway adds appears on the site after the next render. No deploy is needed. A speech model with no entry in `audioPrices` shows no price. The site shows no price rather than a wrong one.

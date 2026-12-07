@@ -1,7 +1,7 @@
 # Architecture of the landing page
 
 The architecture of the landing page, in the [arc42](https://arc42.org/) template. Each
-section is one file. Last checked against the code on 2026-12-03.
+section is one file. Last checked against the code on 2026-12-07.
 
 | Section | File |
 |---|---|
