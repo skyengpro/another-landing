@@ -14,7 +14,7 @@ export default function SiteFooter({locale}: {locale: Locale}) {
     {cls: 'a', title: t.nav.products, links: [{href: l('/products'), label: t.nav.products}, ...productIds.map(id => ({href: l(products[locale][id].path), label: products[locale][id].name})), {href: webAppUrl, label: t.openApp, external: true}, {href: l('/download'), label: t.nav.download}, {href: l('/pricing'), label: t.nav.pricing}, {href: l('/providers'), label: t.nav.providers}]},
     {cls: 'b', title: t.nav.solutions, links: [{href: l('/solutions'), label: t.nav.solutions}, ...solutionSlugs.map(slug => ({href: l(`/solutions/${slug}`), label: solutions[locale][slug].short}))]},
     {cls: 'c', title: t.footerBuild, links: [{href: l('/docs'), label: t.nav.docs}, {href: l('/docs/quickstart'), label: t.docs.quickstart}, {href: l('/docs/authentication'), label: t.docs.authentication}, {href: l('/docs/api/responses'), label: t.docs.responses}, {href: l('/docs/streaming'), label: t.docs.streaming}, {href: l('/models'), label: t.nav.models}, {href: l('/integrations'), label: t.nav.integrations}]},
-    {cls: 'd', title: t.footerResources, links: resourceSlugs.map(slug => ({href: l(`/resources/${slug}`), label: t.resources[slug]}))},
+    {cls: 'd', title: t.footerResources, links: [...resourceSlugs.map(slug => ({href: l(`/resources/${slug}`), label: t.resources[slug]})), {href: l('/contact'), label: t.nav.contact}]},
   ];
   return <footer className="foot"><div className="wrap"><div className="g">
     <div className="f1"><Link className="brand" href={l('')}><Mark/>Another</Link><p>{t.footerTag}</p><OpenAppButton locale={locale}/></div>

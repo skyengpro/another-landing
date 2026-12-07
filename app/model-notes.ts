@@ -41,15 +41,15 @@ export const modelNotes: Record<string, Record<Locale, Note>> = {
     fr: {summary: 'Voxtral Mini 3B de Mistral, un modèle de parole en texte.', bestFor: ['Transcription', 'Dictée'], provider: 'deepinfra'},
   },
   'kokoro-82m': {
-    en: {summary: 'Kokoro 82M, a small text-to-speech model. The gateway lists it; its voice API is not open yet.', bestFor: ['Reading text aloud', 'Short voice replies'], provider: 'deepinfra'},
-    fr: {summary: 'Kokoro 82M, un petit modèle de synthèse vocale. La passerelle le liste ; son API de voix n’est pas encore ouverte.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales'], provider: 'deepinfra'},
+    en: {summary: 'Kokoro 82M, a small text-to-speech model.', bestFor: ['Reading text aloud', 'Short voice replies'], provider: 'deepinfra'},
+    fr: {summary: 'Kokoro 82M, un petit modèle de synthèse vocale.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales'], provider: 'deepinfra'},
   },
   'chatterbox-multilingual': {
-    en: {summary: 'Chatterbox Multilingual, Resemble AI’s multilingual text-to-speech model. The gateway lists it; its voice API is not open yet.', bestFor: ['Reading text aloud', 'Several languages'], provider: 'deepinfra'},
-    fr: {summary: 'Chatterbox Multilingual, le modèle de synthèse vocale multilingue de Resemble AI. La passerelle le liste ; son API de voix n’est pas encore ouverte.', bestFor: ['Lire un texte à voix haute', 'Plusieurs langues'], provider: 'deepinfra'},
+    en: {summary: 'Chatterbox Multilingual, Resemble AI’s multilingual text-to-speech model.', bestFor: ['Reading text aloud', 'Several languages'], provider: 'deepinfra'},
+    fr: {summary: 'Chatterbox Multilingual, le modèle de synthèse vocale multilingue de Resemble AI.', bestFor: ['Lire un texte à voix haute', 'Plusieurs langues'], provider: 'deepinfra'},
   },
   'qwen3-tts': {
-    en: {summary: 'Qwen3 TTS, Qwen’s text-to-speech model. The gateway lists it; its voice API is not open yet.', bestFor: ['Reading text aloud', 'Short voice replies'], provider: 'deepinfra'},
-    fr: {summary: 'Qwen3 TTS, le modèle de synthèse vocale de Qwen. La passerelle le liste ; son API de voix n’est pas encore ouverte.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales'], provider: 'deepinfra'},
+    en: {summary: 'Qwen3 TTS, Qwen’s text-to-speech model.', bestFor: ['Reading text aloud', 'Short voice replies'], provider: 'deepinfra'},
+    fr: {summary: 'Qwen3 TTS, le modèle de synthèse vocale de Qwen.', bestFor: ['Lire un texte à voix haute', 'Courtes réponses vocales'], provider: 'deepinfra'},
   },
 };

@@ -50,7 +50,7 @@ The call takes no query and no body. It answers `200` with every model of the ga
 <Params rows={[
   { name: "modality", type: "string", description: "A short form, such as `text+file->text`." },
   { name: "input_modalities", type: "string[]", description: "What the model reads: `text`, `image`, `file`, or `audio`." },
-  { name: "output_modalities", type: "string[]", description: "What the model writes: `text`, or for a speech model something else." },
+  { name: "output_modalities", type: "string[]", description: "What the model writes: `text`, or `audio` for a text-to-speech model." },
   { name: "tokenizer", type: "string", description: "The name of the tokenizer family, or `Other`." },
   { name: "instruct_type", type: "string | null", description: "The prompt format family, when the model has one." },
 ]}/>

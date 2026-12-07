@@ -669,3 +669,19 @@ a.dl-card { color: var(--ink); }
   .dtoc { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
 }
 /* ---- end docs ---- */
+
+/* contact form: roles only, no new colours */
+.form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px var(--gut); max-width: 780px; padding-bottom: 48px; }
+.form .field { display: flex; flex-direction: column; gap: 8px; }
+.form .field.wide, .form .acts, .form > .hint { grid-column: 1 / -1; }
+.form label { font-size: 14px; font-weight: 600; }
+.form input, .form select, .form textarea { font: inherit; color: var(--ink); background: var(--page); border: 1px solid var(--ink); padding: 11px 12px; min-height: 48px; width: 100%; box-sizing: border-box; }
+.form textarea { resize: vertical; min-height: 176px; }
+.form input:focus-visible, .form select:focus-visible, .form textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.form .hint { margin: 0; font-size: 14px; color: var(--muted); }
+.form .hint a, .form-done a { text-decoration: underline; text-underline-offset: 3px; }
+.form .hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.form-error, .form-done { max-width: 780px; margin-bottom: 24px; padding: 16px 20px; border: 1px solid var(--ink); border-left-width: 6px; background: var(--panel); }
+.form-error h2, .form-done h2 { margin: 0 0 8px; font-size: 18px; line-height: 24px; }
+.form-error p, .form-done p { margin: 0 0 8px; }
+@media (max-width:719px) { .form { grid-template-columns: minmax(0,1fr); } }

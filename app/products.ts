@@ -87,7 +87,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
       status: 'alpha',
       name: 'LLM Gateway',
       tag: 'Compatible with the standards',
-      card: 'One endpoint for chat, reasoning, vision and speech models. It speaks the OpenAI and Anthropic APIs and works with MCP clients.',
+      card: 'One endpoint for chat, reasoning, vision, speech-to-text and text-to-speech models. It speaks the OpenAI and Anthropic APIs and works with MCP clients.',
       lead: '', description: '', sections: [], reading: [],
     },
     'cloud-agents': {

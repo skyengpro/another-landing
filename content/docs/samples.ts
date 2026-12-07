@@ -179,6 +179,17 @@ print(response.output_text)`},
   })},
   'transcribe-error': {label: 'JSON, 413', code: json({error: {message: 'The audio is longer than the 120 seconds this gateway accepts in one request.', type: 'invalid_request_error', param: 'file', code: 'audio_too_long'}})},
 
+  // ---- POST /audio/speech --------------------------------------------------------------------------------------------------------
+  'speech-curl': {label: 'curl', code: `curl -s ${openaiBase}/audio/speech \\
+  ${auth} \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "kokoro-82m", "input": "Hello from Another.", "response_format": "mp3"}' \\
+  --output hello.mp3`},
+  'speech-body': {label: 'JSON, request body', code: json({model: 'kokoro-82m', input: 'Hello from Another.', response_format: 'mp3', speed: 1})},
+  'speech-headers': {label: 'Headers of the answer, 200', code: `content-type: audio/mpeg
+x-billing-id: ${billing}`},
+  'speech-error': {label: 'JSON, 400', code: json({error: {message: 'The input is longer than the 4096 characters this gateway accepts in one request.', type: 'invalid_request_error', param: 'input', code: 'input_too_long'}})},
+
   // ---- POST /chat/completions (deprecated) -------------------------------------------------------------------------------------------
   'chat-headers': {label: 'Headers of every answer', code: `Deprecation: @1796342400
 Link: </openai/v1/responses>; rel="successor-version"`},

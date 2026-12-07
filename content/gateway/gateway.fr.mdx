@@ -44,7 +44,7 @@ Another est notre propre harnais. Il est actuellement en alpha. Les applications
 
 <PriceList />
 
-`deepseek-v4.1-flash` offre un contexte de 1 M de jetons et une réflexion optionnelle. `qwen3-235b-a22b-instruct-2507` offre un contexte de 262k et pas de réflexion. `qwen3-vl-2b-thinking` accepte les images et la vidéo. Les modèles vocaux sont `whisper-large-v3-turbo`, `whisper-large-v3-turbo-local`, `qwen3-asr-1.7b` et `voxtral-mini-3b`. Les modèles de synthèse vocale `kokoro-82m`, `chatterbox-multilingual` et `qwen3-tts` sont aussi listés, sans prix ni point d’accès pour l’instant.
+`deepseek-v4.1-flash` offre un contexte de 1 M de jetons et une réflexion optionnelle. `qwen3-235b-a22b-instruct-2507` offre un contexte de 262k et pas de réflexion. `qwen3-vl-2b-thinking` accepte les images et la vidéo. Les modèles vocaux sont `whisper-large-v3-turbo`, `whisper-large-v3-turbo-local`, `qwen3-asr-1.7b` et `voxtral-mini-3b`. Les modèles de synthèse vocale `kokoro-82m`, `chatterbox-multilingual` et `qwen3-tts` transforment du texte en audio avec `POST /openai/v1/audio/speech`, facturés au caractère du texte d’entrée.
 
 <a id="sign-in" />
 
@@ -129,6 +129,18 @@ curl -s https://api.another.camer.digital/openai/v1/audio/transcriptions \
   -F file=@speech.wav
 ```
 
+### Synthèse vocale
+
+Envoyez du JSON et recevez de l’audio. `input` peut compter jusqu’à 4 096 caractères. Voir la [référence de l’API vocale](/fr/docs/api/audio-speech).
+
+```sh
+curl -s https://api.another.camer.digital/openai/v1/audio/speech \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "kokoro-82m", "input": "Bonjour depuis Another."}' \
+  --output bonjour.mp3
+```
+
 <a id="limits" />
 
 ## Limites
@@ -148,7 +160,8 @@ Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les p
 - **Jetons d’entrée en cache** : les jetons de prompt déjà vus récemment. Ils coûtent moins cher.
 - **Écritures en cache** : facturées à 1,25 fois le prix d’entrée.
 - **Jetons de sortie** : la réponse. Les jetons de réflexion comptent comme sortie.
-- **Voix** : facturée à la seconde d’audio, arrondie au supérieur.
+- **Reconnaissance vocale** : facturée à la seconde d’audio, arrondie au supérieur.
+- **Synthèse vocale** : facturée au caractère du texte d’entrée.
 
 ## Pour aller plus loin
 

@@ -1,0 +1,97 @@
+export const meta = {
+  title: "Synthèse vocale",
+  description: "POST /audio/speech : envoyer du texte et recevoir l’audio parlé. Champs de la requête, formats audio, erreurs, limites et facturation au caractère.",
+  eyebrow: "POST /audio/speech",
+  lead: "Transforme du texte en parole. Vous envoyez du JSON, et la réponse est l’audio lui-même. Il suit l’API vocale d’OpenAI, avec moins d’options.",
+};
+
+<Endpoint method="POST" path="/audio/speech" base="openai" auth="required" request="application/json" response="octets audio (audio/mpeg par défaut)"/>
+
+## Requête
+
+### En-têtes
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <jeton d’accès>`. Voir l’[authentification](/fr/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+]}/>
+
+### Corps
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "Un modèle de synthèse vocale de la [liste des modèles](/fr/docs/api/models), comme `kokoro-82m`. Un modèle de texte ou de transcription est refusé avec `endpoint_not_supported_for_model`." },
+  { name: "input", type: "string", required: true, description: "Le texte à dire, jusqu’à 4096 caractères. Un texte plus long est refusé avec `input_too_long`. Découpez-le et envoyez plusieurs appels." },
+  { name: "voice", type: "string", required: false, default: "celle du modèle", description: "Un nom de voix : lettres, chiffres, `_`, `.` et `-`, jusqu’à 64 caractères. Omettez-le pour utiliser la voix par défaut du modèle. Un modèle qui liste ses voix n’accepte que celles-là." },
+  { name: "response_format", type: "string", required: false, default: "mp3", description: "`mp3`, `opus`, `aac`, `flac`, `wav` ou `pcm`. La passerelle demande ce format au fournisseur et ne le convertit pas. Un format que le fournisseur ne sait pas faire est refusé avec le 400 du fournisseur." },
+  { name: "speed", type: "number", required: false, description: "De 0,25 à 4. Une valeur hors de cet intervalle est refusée avec `invalid_parameter`." },
+]}/>
+
+Tout autre champ est refusé avec `400` `unsupported_parameter`. Cela inclut `instructions` et `stream_format` d’OpenAI : la passerelle ne les ignore pas, car cela répondrait à une autre question.
+
+### Exemple
+
+<Sample id="speech-curl"/>
+
+Le même appel, avec un corps JSON :
+
+<Sample id="speech-body"/>
+
+## Réponse
+
+Le corps est l’audio, pas du JSON. Enregistrez-le dans un fichier, ou jouez-le au fil de l’eau : la passerelle transmet l’audio à mesure que le fournisseur le produit, donc la lecture peut commencer avant la fin du texte.
+
+| `response_format` | `content-type` |
+|---|---|
+| `mp3` | `audio/mpeg` |
+| `opus` | `audio/opus` |
+| `aac` | `audio/aac` |
+| `flac` | `audio/flac` |
+| `wav` | `audio/wav` |
+| `pcm` | `audio/pcm` |
+
+L’en-tête `x-billing-id` porte l’identifiant sous lequel l’appel est facturé. Il est absent quand l’appel n’est pas facturé.
+
+<Sample id="speech-headers"/>
+
+La passerelle attend le premier morceau d’audio avant de répondre. Si le fournisseur n’envoie rien, ou envoie autre chose que de l’audio, la réponse est `502` `provider_unavailable`. Après le premier morceau, le statut est déjà `200`. Si le fournisseur s’interrompt ensuite, ou si l’appel atteint une limite ci-dessous, la connexion est coupée au lieu de se terminer normalement. Considérez une connexion coupée comme un appel échoué, et ne jouez jamais un audio tronqué comme s’il était complet.
+
+## Erreurs
+
+<Statuses rows={[
+  { status: 400, code: "invalid_json", when: "Le corps n’est pas du JSON valide." },
+  { status: 400, code: "missing_field", when: "`model` ou `input` manque." },
+  { status: 400, code: "empty_input", when: "`input` est vide." },
+  { status: 400, code: "invalid_parameter", when: "Un champ a le mauvais type, ou `speed` est hors de l’intervalle." },
+  { status: 400, code: "unsupported_parameter", when: "Un champ autre que les cinq ci-dessus." },
+  { status: 400, code: "unsupported_response_format", when: "`response_format` n’est pas l’un des six formats." },
+  { status: 400, code: "invalid_voice", when: "`voice` n’est pas un nom valide, ou n’est pas une voix du modèle." },
+  { status: 400, code: "input_too_long", when: "`input` compte plus de 4096 caractères." },
+  { status: 400, code: "endpoint_not_supported_for_model", when: "Le modèle n’est pas un modèle de synthèse vocale." },
+  { status: 401, when: "Pas de jeton, ou un jeton expiré ou faux. Le corps est `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "Le solde est épuisé." },
+  { status: 404, code: "model_not_found", when: "Ce modèle n’existe pas." },
+  { status: 413, code: "request_too_large", when: "Le corps dépasse de loin ce que 4096 caractères peuvent demander." },
+  { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
+  { status: 502, code: "provider_unavailable", when: "Le fournisseur est injoignable, ou n’a envoyé aucun audio." },
+  { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
+  { status: 504, code: "provider_timeout", when: "Le fournisseur n’a pas répondu à temps." },
+]}/>
+
+L’objet d’erreur est celui d’OpenAI, comme sur les autres routes :
+
+<Sample id="speech-error"/>
+
+Un refus du fournisseur garde son statut et son message. Un appel refusé par la passerelle, ou par le fournisseur, n’est pas facturé. Voir la [page des erreurs](/fr/docs/errors).
+
+## Limites
+
+<Limits rows={[
+  { name: "Longueur du texte", value: "4096 caractères", over: "`400` `input_too_long`" },
+  { name: "Taille de l’audio", value: "32 Mio", over: "la connexion est coupée" },
+  { name: "Durée de l’appel", value: "120 secondes", over: "la connexion est coupée" },
+  { name: "Requêtes", value: "30 par minute et par personne", over: "`429`, `Retry-After`" },
+]}/>
+
+## Facturation et confidentialité
+
+Un appel est facturé au caractère de `input`, compté une fois en caractères Unicode : `é` en vaut un, tout comme un emoji. Le prix par million de caractères est sur la [page des tarifs](/fr/pricing). Un appel est facturé quand son audio a été envoyé jusqu’au bout, ou quand vous partez plus tôt, puisque le fournisseur a fait le travail. Un appel refusé, ou interrompu, n’est pas facturé. La passerelle ne garde ni le texte ni l’audio : les deux restent en mémoire le temps de l’appel.

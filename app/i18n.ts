@@ -4,7 +4,8 @@ import type {Locale} from './site';
 export const ui = {
   en: {
     home: 'Another home',
-    nav: {products: 'Products', solutions: 'Solutions', gateway: 'LLM Gateway', models: 'Models', pricing: 'Pricing', docs: 'Docs', integrations: 'Integrations', download: 'Download', providers: 'Providers', resources: 'Resources'},
+    nav: {products: 'Products', solutions: 'Solutions', gateway: 'LLM Gateway', models: 'Models', pricing: 'Pricing', docs: 'Docs', integrations: 'Integrations', download: 'Download', providers: 'Providers', resources: 'Resources', contact: 'Contact'},
+    contactUs: 'Contact us',
     docs: {quickstart: 'Quickstart', authentication: 'Authentication', responses: 'Responses API', streaming: 'Streaming'},
     resources: {branding: 'Branding', assets: 'Assets', privacy: 'Privacy', security: 'Security'},
     openApp: 'Open the web app',
@@ -18,7 +19,7 @@ export const ui = {
     footerBuild: 'Build',
     footerResources: 'Resources',
     breadcrumb: 'Breadcrumb',
-    table: {model: 'Model', context: 'Context', input: 'Input', cached: 'Cached input', output: 'Output', audio: 'Audio', perMillion: 'per 1M tokens', perHour: 'per hour', provider: 'Provider', cacheWrite: 'Cache write', textModels: 'Language models', speechModels: 'Speech to text', voiceModels: 'Text to speech', noPrice: 'Not priced yet', price: 'Price', view: 'Details', lowest: 'Lowest price in column', lowestHint: 'lowest price in its column', tokensUnit: 'tokens', perMillionShort: '/ 1M', perHourShort: '/ hour'},
+    table: {model: 'Model', context: 'Context', input: 'Input', cached: 'Cached input', output: 'Output', audio: 'Audio', perMillion: 'per 1M tokens', perHour: 'per hour', provider: 'Provider', cacheWrite: 'Cache write', textModels: 'Language models', speechModels: 'Speech to text', voiceModels: 'Text to speech', noPrice: 'Not priced yet', price: 'Price', view: 'Details', lowest: 'Lowest price in column', lowestHint: 'lowest price in its column', tokensUnit: 'tokens', perMillionShort: '/ 1M', perHourShort: '/ hour', perMillionChars: 'per 1M characters', perMillionCharsShort: '/ 1M chars'},
     model: {
       back: 'All models',
       id: 'Model id',
@@ -40,7 +41,7 @@ export const ui = {
       tryIt: 'Call it',
       tryItBody: 'Sign in with the device grant, then send a request. Prices are per million tokens, in XAF with USD beside them, and usage is charged to your Another account.',
       speechBody: 'Send a WAV file of up to 120 seconds to the transcription endpoint. Audio is billed by the second, rounded up.',
-      voiceBody: 'The gateway lists this voice, but its endpoint is not open yet, so there is no request to copy. The API for voices is coming, and this page will show it here.',
+      voiceBody: 'Send the text to the speech endpoint and get audio back. Text is billed by the character, per million characters, up to 4,096 characters a call.',
       outputs: 'Outputs',
       useInApp: 'Use it in Another',
       related: 'Other models',
@@ -56,7 +57,8 @@ export const ui = {
   },
   fr: {
     home: 'Accueil Another',
-    nav: {products: 'Produits', solutions: 'Solutions', gateway: 'Passerelle LLM', models: 'Modèles', pricing: 'Tarifs', docs: 'Docs', integrations: 'Intégrations', download: 'Télécharger', providers: 'Fournisseurs', resources: 'Ressources'},
+    nav: {products: 'Produits', solutions: 'Solutions', gateway: 'Passerelle LLM', models: 'Modèles', pricing: 'Tarifs', docs: 'Docs', integrations: 'Intégrations', download: 'Télécharger', providers: 'Fournisseurs', resources: 'Ressources', contact: 'Contact'},
+    contactUs: 'Nous contacter',
     docs: {quickstart: 'Démarrage rapide', authentication: 'Authentification', responses: 'API Responses', streaming: 'Flux'},
     resources: {branding: 'Identité', assets: 'Ressources visuelles', privacy: 'Confidentialité', security: 'Sécurité'},
     openApp: 'Ouvrir l’app web',
@@ -70,7 +72,7 @@ export const ui = {
     footerBuild: 'Développer',
     footerResources: 'Ressources',
     breadcrumb: 'Fil d’Ariane',
-    table: {model: 'Modèle', context: 'Contexte', input: 'Entrée', cached: 'Entrée en cache', output: 'Sortie', audio: 'Audio', perMillion: 'par million de tokens', perHour: 'par heure', provider: 'Fournisseur', cacheWrite: 'Écriture en cache', textModels: 'Modèles de langage', speechModels: 'Parole en texte', voiceModels: 'Synthèse vocale',  noPrice: 'Pas encore de prix', price: 'Prix', view: 'Détails', lowest: 'Prix le plus bas de la colonne', lowestHint: 'prix le plus bas de sa colonne', tokensUnit: 'tokens', perMillionShort: '/ 1 M', perHourShort: '/ heure'},
+    table: {model: 'Modèle', context: 'Contexte', input: 'Entrée', cached: 'Entrée en cache', output: 'Sortie', audio: 'Audio', perMillion: 'par million de tokens', perHour: 'par heure', provider: 'Fournisseur', cacheWrite: 'Écriture en cache', textModels: 'Modèles de langage', speechModels: 'Parole en texte', voiceModels: 'Synthèse vocale',  noPrice: 'Pas encore de prix', price: 'Prix', view: 'Détails', lowest: 'Prix le plus bas de la colonne', lowestHint: 'prix le plus bas de sa colonne', tokensUnit: 'tokens', perMillionShort: '/ 1 M', perHourShort: '/ heure', perMillionChars: 'par million de caractères', perMillionCharsShort: '/ M car.'},
     model: {
       back: 'Tous les modèles',
       id: 'Identifiant',
@@ -92,7 +94,7 @@ export const ui = {
       tryIt: 'L’appeler',
       tryItBody: 'Connectez-vous avec le flux d’appareil, puis envoyez une requête. Les prix sont par million de tokens, en XAF avec l’USD à côté, et l’usage est débité de votre compte Another.',
       speechBody: 'Envoyez un fichier WAV de 120 secondes au plus au point de transcription. L’audio est facturé à la seconde, arrondie au-dessus.',
-      voiceBody: 'La passerelle liste cette voix, mais son point d’accès n’est pas encore ouvert : il n’y a donc pas de requête à copier. L’API des voix arrive, et cette page l’affichera ici.',
+      voiceBody: 'Envoyez le texte au point d’accès de synthèse vocale et recevez de l’audio. Le texte est facturé au caractère, par million de caractères, dans la limite de 4 096 caractères par appel.',
       outputs: 'Sorties',
       useInApp: 'L’utiliser dans Another',
       related: 'Autres modèles',

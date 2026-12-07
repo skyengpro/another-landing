@@ -3,7 +3,7 @@ import {notFound} from 'next/navigation';
 import {StatusTag} from '../../../components/rows';
 import {TopicBody} from '../../../components/topic';
 import Shell from '../../../components/shell';
-import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../../components/ui';
+import {Breadcrumbs, ButtonLink, ContactButton, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../../components/ui';
 import {ui} from '../../../i18n';
 import {productSlugs, products, productsPage, type ProductSlug} from '../../../products';
 import {isLocale, locales, pageMetadata, siteUrl, webAppUrl} from '../../../site';
@@ -33,6 +33,7 @@ export default async function Page({params}: {params: Promise<{locale: string; s
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.products, path: '/products'}, {name: product.name, path: product.path}]}/>
     <PageIntro eyebrow={<>{product.tag} · <StatusTag locale={locale} status={product.status}/></>} title={product.name} lead={product.lead}>
       <OpenAppButton locale={locale}/>
+      <ContactButton locale={locale} secondary/>
       {product.more && <ButtonLink {...secondaryButton} href={`/${locale}${product.more.href}`}>{product.more.label}</ButtonLink>}
       <ButtonLink {...secondaryButton} href={`/${locale}/products`}>{t.openProduct}</ButtonLink>
     </PageIntro>

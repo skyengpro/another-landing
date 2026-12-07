@@ -38,6 +38,14 @@ export function responsesCurl(model: string): string {
   -d '{"model": "${model}", "input": "Say hello in one short sentence."}'`;
 }
 
+export function speechCurl(model: string): string {
+  return `curl ${openaiBase}/audio/speech \\
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \\
+  -H "Content-Type: application/json" \\
+  -d '{"model": "${model}", "input": "Hello from Another.", "response_format": "mp3"}' \\
+  --output hello.mp3`;
+}
+
 export function transcriptionCurl(model: string): string {
   return `curl ${openaiBase}/audio/transcriptions \\
   -H "Authorization: Bearer $ANOTHER_TOKEN" \\

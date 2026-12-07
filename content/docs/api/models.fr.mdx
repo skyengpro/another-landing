@@ -50,7 +50,7 @@ L’appel ne prend ni paramètre ni corps. Il répond `200` avec tous les modèl
 <Params rows={[
   { name: "modality", type: "string", description: "Une forme courte, comme `text+file->text`." },
   { name: "input_modalities", type: "string[]", description: "Ce que le modèle lit : `text`, `image`, `file` ou `audio`." },
-  { name: "output_modalities", type: "string[]", description: "Ce que le modèle écrit : `text`, ou autre chose pour un modèle de voix." },
+  { name: "output_modalities", type: "string[]", description: "Ce que le modèle écrit : `text`, ou `audio` pour un modèle de synthèse vocale." },
   { name: "tokenizer", type: "string", description: "Le nom de la famille de tokenizer, ou `Other`." },
   { name: "instruct_type", type: "string | null", description: "La famille de format de prompt, quand le modèle en a une." },
 ]}/>

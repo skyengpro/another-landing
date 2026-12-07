@@ -3,7 +3,7 @@ import {notFound} from 'next/navigation';
 import {StatusTag} from '../../../components/rows';
 import Shell from '../../../components/shell';
 import {TopicBody} from '../../../components/topic';
-import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../../components/ui';
+import {Breadcrumbs, ButtonLink, ContactButton, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../../components/ui';
 import {ui} from '../../../i18n';
 import {solutionSlugs, solutions, solutionsPage, type SolutionSlug} from '../../../solutions';
 import {isLocale, locales, pageMetadata, siteUrl} from '../../../site';
@@ -29,6 +29,7 @@ export default async function Page({params}: {params: Promise<{locale: string; s
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.solutions, path: '/solutions'}, {name: topic.short, path}]}/>
     <PageIntro eyebrow={<>{solutionsPage[locale].eyebrow} · <StatusTag locale={locale} status={topic.status}/></>} title={topic.title} lead={topic.lead}>
       <OpenAppButton locale={locale}/>
+      <ContactButton locale={locale} secondary/>
       <ButtonLink {...secondaryButton} href={`/${locale}/solutions`}>{solutionsPage[locale].title}</ButtonLink>
     </PageIntro>
     <TopicBody locale={locale} id={slug} sections={topic.sections} reading={topic.reading}/>

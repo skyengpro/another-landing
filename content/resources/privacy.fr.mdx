@@ -30,7 +30,10 @@ Another est responsable des données décrites sur cette page. [La raison social
 | Rien n’est stocké dans votre navigateur : ni cookie, ni stockage local | Sans objet | Sans objet |
 | La langue de votre navigateur, lue une fois pour envoyer l’adresse d’accueil vers l’anglais ou le français | Pour afficher la bonne langue | Non conservée |
 | Une requête vers l’adresse `/api/releases` du site, qui interroge notre service de téléchargements pour obtenir les derniers installateurs | Pour afficher des liens de téléchargement qui fonctionnent | Non conservée par la page |
+| Ce que vous saisissez dans le formulaire de contact : nom, e-mail, entreprise (facultative), sujet et message | Pour lire votre message et vous répondre | Dans nos journaux d’exploitation, pour la durée de conservation des journaux ci-dessous. [À confirmer : la durée de conservation du stock de journaux] |
 | [Les journaux de requêtes ordinaires du serveur du site, comme l’adresse, l’heure et la page : à confirmer] | Pour exploiter et protéger le site | [À confirmer] |
+
+Le formulaire de contact envoie votre message à notre serveur, qui l’écrit sur une ligne dans nos journaux d’exploitation et n’envoie aucun e-mail. Nous le faisons pour qu’une personne de l’équipe soit alertée et puisse répondre. Le formulaire ne garde aucune copie dans votre navigateur et ne dépose aucun cookie. Il n’inscrit pas votre adresse réseau dans le journal : il s’en sert seulement pour limiter la fréquence des envois d’un même réseau, en mémoire, pendant dix minutes. Un champ caché et un temps minimum de saisie arrêtent les scripts. Le message n’est partagé avec aucun tiers. Pour le faire supprimer avant la fin de la conservation, écrivez au contact de confidentialité ci-dessous.
 
 Les polices du site sont servies par le site lui-même : votre navigateur ne demande rien à un hébergeur de polices. La construction et le serveur du site désactivent la télémétrie propre au framework. La liste des modèles du site est lue par notre serveur auprès de la passerelle, sans identifiant et sans information sur vous.
 
@@ -55,6 +58,7 @@ Si une tentative de connexion est refusée à cause des limites contre les abus,
 | Un relevé d’usage par appel : votre compte, le modèle, l’outil depuis lequel vous appelez, le nombre de jetons ou de secondes, et le coût | Pour vous facturer et régler votre solde | Les copies brutes expirent après 90 jours. [À confirmer : durée de conservation de l’usage facturé] |
 | Les réponses stockées : la réponse, votre entrée et les instructions envoyées, pour les requêtes où `store` n’est pas `false` | Pour qu’une requête ultérieure puisse reprendre une requête précédente | 60 jours. Vous pouvez en supprimer une avec `DELETE /openai/v1/responses/{id}` |
 | L’audio envoyé pour transcription, et le texte renvoyé | Pour vous donner la transcription | Non conservés. Les deux restent en mémoire le temps de l’appel et ne sont écrits ni sur disque ni dans un journal |
+| Le texte envoyé pour la synthèse vocale, et l’audio renvoyé | Pour vous donner la voix | Non conservés. Les deux restent en mémoire le temps de l’appel et ne sont écrits ni sur disque ni dans un journal |
 | Les débits qui ne sont pas encore passés | Pour vous facturer une seule fois et exactement | Jusqu’à 7 jours. Ils contiennent des identifiants de compte et des nombres de jetons, ni requête ni réponse |
 
 En dehors des réponses stockées, les journaux et les relevés d’usage de la passerelle ne contiennent ni requête ni réponse. Pour trouver la cause d’une erreur d’un fournisseur, un opérateur peut augmenter brièvement le niveau de journalisation, et le message d’erreur du fournisseur peut alors citer une partie d’une requête. Ce niveau est désactivé par défaut.
@@ -83,7 +87,8 @@ Nos serveurs sont en Allemagne au moment de la rédaction. Le trafic vers le sit
 | Conversations dans les apps | Jusqu’à ce que vous les supprimiez |
 | Réponses stockées de la passerelle | 60 jours |
 | Copies brutes de télémétrie et d’usage | 90 jours |
-| Audio et transcriptions | Non conservés |
+| Audio, transcriptions et texte envoyé pour la voix | Non conservés |
+| Messages du formulaire de contact | [À confirmer : la durée de conservation du stock de journaux] |
 | Codes de connexion | Peu de temps |
 | Compte, crédits et relevés de facturation | [À confirmer] |
 | Journaux du site | [À confirmer] |
