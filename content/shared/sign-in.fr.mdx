@@ -1,0 +1,23 @@
+Another n’a pas de clés d’API. Un outil se connecte en votre nom avec le flux d’autorisation d’appareil OAuth, puis envoie le jeton d’accès obtenu comme jeton bearer. Il vous faut `curl` et `jq`.
+
+```sh
+# 1. Demandez un code de connexion, ouvrez le lien affiché et approuvez.
+DEVICE="$(curl -s -d client_id=another-tools -d scope=offline_access \
+  https://idp.another.camer.digital/device_authorization)"
+echo "$DEVICE" | jq -r .verification_uri_complete
+
+# 2. Une fois approuvé, récupérez le jeton. Il ne reste que dans ce shell.
+TOKENS="$(curl -s -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+  -d client_id=another-tools -d device_code="$(echo "$DEVICE" | jq -r .device_code)" \
+  https://idp.another.camer.digital/token)"
+export ANOTHER_TOKEN="$(echo "$TOKENS" | jq -r .access_token)"
+```
+
+Le jeton d’accès dure 15 minutes. Obtenez-en un nouveau avec le jeton de rafraîchissement, sans vous reconnecter :
+
+```sh
+TOKENS="$(curl -s -d grant_type=refresh_token -d client_id=another-tools \
+  -d refresh_token="$(echo "$TOKENS" | jq -r .refresh_token)" \
+  https://idp.another.camer.digital/token)"
+export ANOTHER_TOKEN="$(echo "$TOKENS" | jq -r .access_token)"
+```

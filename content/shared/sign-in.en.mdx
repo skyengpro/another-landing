@@ -1,0 +1,23 @@
+Another has no API keys. A tool signs in as you, with the OAuth device grant, and sends the access token it gets as a bearer token. You need `curl` and `jq`.
+
+```sh
+# 1. Ask for a sign-in code, then open the link it prints and approve.
+DEVICE="$(curl -s -d client_id=another-tools -d scope=offline_access \
+  https://idp.another.camer.digital/device_authorization)"
+echo "$DEVICE" | jq -r .verification_uri_complete
+
+# 2. Once you have approved, fetch the token. It stays in this shell only.
+TOKENS="$(curl -s -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
+  -d client_id=another-tools -d device_code="$(echo "$DEVICE" | jq -r .device_code)" \
+  https://idp.another.camer.digital/token)"
+export ANOTHER_TOKEN="$(echo "$TOKENS" | jq -r .access_token)"
+```
+
+The access token lasts 15 minutes. Get a new one with the refresh token, without signing in again:
+
+```sh
+TOKENS="$(curl -s -d grant_type=refresh_token -d client_id=another-tools \
+  -d refresh_token="$(echo "$TOKENS" | jq -r .refresh_token)" \
+  https://idp.another.camer.digital/token)"
+export ANOTHER_TOKEN="$(echo "$TOKENS" | jq -r .access_token)"
+```

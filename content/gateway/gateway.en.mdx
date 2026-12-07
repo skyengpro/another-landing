@@ -1,0 +1,135 @@
+import SignIn from "../shared/sign-in.en.mdx";
+
+export const meta = {
+  title: "LLM Gateway",
+  description: "Call DeepSeek, Qwen and speech models through one gateway. OpenAI and Anthropic compatible, sign in with OAuth, pay per use from your Another balance.",
+  eyebrow: "Developers",
+  lead: "One gateway for every model in Another. Use the OpenAI or Anthropic SDK you already know, with your own sign-in and pay-per-use billing.",
+};
+
+## What it is
+
+The LLM Gateway is a single endpoint for chat, reasoning, vision and speech models. It speaks two dialects, so most tools work after you change one URL.
+
+| Surface | Base URL | Main routes |
+| --- | --- | --- |
+| OpenAI | `https://api.another.camer.digital/openai/v1` | `POST /responses`, `GET /models`, `POST /audio/transcriptions` |
+| Anthropic | `https://api.another.camer.digital/anthropic/v1` | `POST /messages`, `GET /models` |
+
+`GET /models` is public. It needs no credential. `POST /chat/completions` still answers, but it is deprecated and its answers carry a `Deprecation` header. Use Responses instead.
+
+## The gateway behind Another
+
+Another is our own harness. It is currently in alpha. The desktop, mobile and web apps, and our cloud agents, call models only through this gateway. When you use [the web app](https://app.another.camer.digital), you use the same models and the same prices as on this page.
+
+<a id="models" />
+
+## Models and prices
+
+<PriceList />
+
+`deepseek-v4.1-flash` has a 1M-token context and optional thinking. `qwen3-235b-a22b-instruct-2507` has a 262k context and no thinking. `qwen3-vl-2b-thinking` accepts images and video. The speech models are `whisper-large-v3-turbo`, `whisper-large-v3-turbo-local`, `qwen3-asr-1.7b` and `voxtral-mini-3b`.
+
+<a id="sign-in" />
+
+## Sign in
+
+<SignIn />
+
+<a id="make-a-call" />
+
+## Make a call
+
+### Responses with curl
+
+```sh
+curl -s https://api.another.camer.digital/openai/v1/responses \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "input": "Say hello in one sentence."
+  }'
+```
+
+To control thinking, add `"reasoning": {"effort": "low"}` to the request.
+
+### OpenAI Python SDK
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.another.camer.digital/openai/v1",
+    api_key=os.environ["ANOTHER_TOKEN"],
+)
+
+response = client.responses.create(
+    model="deepseek-v4.1-flash",
+    input="Say hello in one sentence.",
+)
+print(response.output_text)
+```
+
+### Streaming
+
+Set `"stream": true` and the gateway answers with server-sent events. The main events are `response.created`, `response.output_text.delta` and `response.completed`.
+
+```sh
+curl -N https://api.another.camer.digital/openai/v1/responses \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "deepseek-v4.1-flash", "input": "Count to five.", "stream": true}'
+```
+
+### Anthropic Python SDK
+
+```python
+import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://api.another.camer.digital/anthropic",
+    auth_token=os.environ["ANOTHER_TOKEN"],
+)
+
+message = client.messages.create(
+    model="deepseek-v4.1-flash",
+    max_tokens=512,
+    messages=[{"role": "user", "content": "Say hello in one sentence."}],
+)
+print(message.content[0].text)
+```
+
+### Speech to text
+
+Send a WAV file as multipart form data. The file can be up to 25 MiB and 120 seconds long.
+
+```sh
+curl -s https://api.another.camer.digital/openai/v1/audio/transcriptions \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -F model=whisper-large-v3-turbo \
+  -F file=@speech.wav
+```
+
+<a id="limits" />
+
+## Limits
+
+- 30 requests per minute per person on `/openai/v1`.
+- Separately, 30 requests per minute per person on `/anthropic/v1`.
+- Above that, the gateway answers HTTP 429 with a `Retry-After` header. Wait that many seconds, then retry.
+- Access tokens last 15 minutes. Refresh them as shown in the sign-in section.
+
+<a id="billing" />
+
+## Billing
+
+You pay per use. Each call is charged to your Another account balance. Prices are in USD per million tokens, as the table above shows.
+
+- **Input tokens**: the prompt you send.
+- **Cached input tokens**: prompt tokens the gateway has seen recently. They cost less.
+- **Cache writes**: billed at 1.25 times the input price.
+- **Output tokens**: the answer. Thinking tokens count as output.
+- **Speech**: billed per second of audio, rounded up.
