@@ -1,5 +1,6 @@
 import Decimal from 'decimal.js';
 import snapshot from '@/content/models.snapshot.json';
+import {getPrices, defaultPrices, type Prices} from './prices';
 import {apiOrigin, type Locale} from './site';
 import {toXaf} from './xaf';
 
@@ -31,24 +32,9 @@ export type Model = {
   charactersPerMillion: string | null;
 };
 
-// The gateway's list prices a speech model at zero, since it counts no tokens. Its charged price per second is in the gateway's
-// price book (meter `audio.seconds`), copied here: USD per million seconds, read 2026-12-07. A speech model missing here shows
-// no price rather than a wrong one.
-export const audioPrices: Record<string, string> = {
-  'whisper-large-v3-turbo': '4.329',
-  'qwen3-asr-1.7b': '9.75',
-  'voxtral-mini-3b': '21.66671',
-  'whisper-large-v3-turbo-local': '2.1645',
-};
-
-// Text to speech is charged per character of input text (meter `tts.characters` of the gateway's price book,
-// USD rows): USD per million characters, read 2026-12-07. The gateway's list prices a voice model at zero. A voice model missing
-// here shows no price rather than a wrong one.
-export const voicePrices: Record<string, string> = {
-  'chatterbox-multilingual': '1.3',
-  'kokoro-82m': '1.287',
-  'qwen3-tts': '26',
-};
+// The gateway's list prices a speech model and a voice model at zero, since it counts no tokens. Their charged prices are in
+// ./prices.ts: a JSON file read at run time (`PRICES_FILE`), with the shipped values as the fallback. A speech or voice model with
+// no entry there shows no price rather than a wrong one.
 
 type Raw = Record<string, unknown>;
 
@@ -72,7 +58,7 @@ const decimal = (value: unknown): string | null => {
 };
 
 /** One entry of the gateway's list, checked field by field. An entry without an id, a name or a known shape is dropped. */
-export function normalise(raw: unknown): Model | null {
+export function normalise(raw: unknown, prices: Prices = defaultPrices): Model | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const entry = raw as Raw;
   const id = entry.id;
@@ -110,8 +96,8 @@ export function normalise(raw: unknown): Model | null {
     openWeight: entry.is_open_weight === true,
     huggingFaceId: isString(entry.hugging_face_id) ? entry.hugging_face_id : null,
     pricing: priced && input && output && cachedInput ? {input, cachedInput, output} : null,
-    audioPerMillionSeconds: kind === 'speech' ? audioPrices[id] ?? null : null,
-    charactersPerMillion: kind === 'voice' ? voicePrices[id] ?? null : null,
+    audioPerMillionSeconds: kind === 'speech' ? prices.audioPerMillionSeconds[id] ?? null : null,
+    charactersPerMillion: kind === 'voice' ? prices.charactersPerMillion[id] ?? null : null,
   };
 }
 
@@ -124,19 +110,19 @@ function order(a: Model, b: Model): number {
   return price(a).comparedTo(price(b)) || a.name.localeCompare(b.name);
 }
 
-export function fromList(list: unknown): Model[] {
-  return (Array.isArray(list) ? list : []).map(normalise).filter((model): model is Model => model !== null).sort(order);
+export function fromList(list: unknown, prices: Prices = defaultPrices): Model[] {
+  return (Array.isArray(list) ? list : []).map(raw => normalise(raw, prices)).filter((model): model is Model => model !== null).sort(order);
 }
-
-export const snapshotModels: Model[] = fromList(snapshot.data);
 
 export const revalidateSeconds = 3600;
 
 export async function getModels(): Promise<Model[]> {
+  const prices = await getPrices();
+  const snapshotModels = fromList(snapshot.data, prices);
   try {
     const response = await fetch(`${apiOrigin}/openai/v1/models`, {next: {revalidate: revalidateSeconds}, signal: AbortSignal.timeout(5000)});
     if (!response.ok) return snapshotModels;
-    const models = fromList(((await response.json()) as {data?: unknown}).data);
+    const models = fromList(((await response.json()) as {data?: unknown}).data, prices);
     return models.length > 0 ? models : snapshotModels;
   } catch {
     return snapshotModels;

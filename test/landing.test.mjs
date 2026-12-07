@@ -280,7 +280,7 @@ test('text to speech is its own kind, found from the output modalities and check
 test('every model of the snapshot has a positive price, an audio price entry, or is explicitly unpriced (voice, or all zero)', async () => {
   const snapshot = JSON.parse(await read('content/models.snapshot.json'));
   const models = await read('app/models.ts');
-  const audioPrices = Object.fromEntries([...models.match(/audioPrices[^{]*\{([^}]*)\}/s)[1].matchAll(/'([^']+)': '([^']+)'/g)].map(m => [m[1], m[2]]));
+  const audioPrices = JSON.parse(await read('content/prices.default.json')).audioPerMillionSeconds;
   const notes = await read('app/model-notes.ts');
   for (const model of snapshot.data) {
     const voice = model.architecture.output_modalities.includes('audio');
