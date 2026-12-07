@@ -52,6 +52,11 @@ export function OpenAppButton({locale, size}: {locale: Locale; size?: 'md' | 'sm
   return <ButtonLink href={webAppUrl} size={size} data-cta="web-app">{ui[locale].openApp}</ButtonLink>;
 }
 
+/** "Talk to us": the contact form. Every such call to action points here, never at the web app. */
+export function ContactButton({locale, secondary}: {locale: Locale; secondary?: boolean}) {
+  return <ButtonLink {...(secondary ? secondaryButton : {})} href={`/${locale}/contact`} data-cta="contact">{ui[locale].contactUs}</ButtonLink>;
+}
+
 export function JsonLd({data}: {data: object}) {
   // JSON-LD is data, not script: `<` is escaped so a value can never close the element.
   return <script type="application/ld+json" dangerouslySetInnerHTML={{__html: JSON.stringify(data).replace(/</g, '\\u003c')}}/>;

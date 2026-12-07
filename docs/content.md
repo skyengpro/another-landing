@@ -12,6 +12,7 @@ For the download links, see [downloads](downloads.md). For the pricing, provider
 | `/en/products` | `app/[locale]/products/page.tsx` | The four products as cards, each with its state |
 | `/en/products/<slug>` | `app/[locale]/products/[slug]/page.tsx` | One long page for the Another app, Kombi (cloud agents) and on-prem model hosting. The gateway keeps `/en/gateway` |
 | `/en/solutions`, `/en/solutions/<slug>` | `app/[locale]/solutions/**` | "Built for your needs": an index and one long page per topic |
+| `/en/contact` | `app/[locale]/contact/page.tsx` | The contact form, which posts to `/api/contact` ([contact](contact.md)) |
 | `/en/pricing` | `app/[locale]/pricing/page.tsx` | The full price list, XAF first, and how billing works |
 | `/en/providers` | `app/[locale]/providers/page.tsx` | The upstream providers, what each serves and what happens to request data |
 | `/en/download` | `app/[locale]/download/page.tsx` | The desktop and mobile downloads |

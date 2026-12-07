@@ -173,7 +173,7 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'HTTP/3 and QUIC', body: 'Planned.', status: 'planned'},
         ]},
         {label: 'Limits', title: 'What to expect', note: 'We are in alpha.', items: [
-          {title: 'No contact form yet', body: 'The site has no contact page yet. Start in the web app.'},
+          {title: 'Talk to us', body: 'The contact page sends your message to our team. Tell us what your team needs.'},
           {title: 'No promised dates', body: 'We give no dates for planned parts.'},
         ]},
       ],
@@ -323,7 +323,7 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'HTTP/3 et QUIC', body: 'Prévu.', status: 'planned'},
         ]},
         {label: 'Limites', title: 'Ce qu’il faut attendre', note: 'Nous sommes en alpha.', items: [
-          {title: 'Pas encore de formulaire de contact', body: 'Le site n’a pas encore de page de contact. Commencez dans l’app web.'},
+          {title: 'Parlez-nous', body: 'La page de contact transmet votre message à notre équipe. Dites-nous ce dont votre équipe a besoin.'},
           {title: 'Pas de dates promises', body: 'Nous ne donnons aucune date pour les parties prévues.'},
         ]},
       ],

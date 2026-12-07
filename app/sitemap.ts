@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...docSlugs.map(slug => ({path: `/docs/${slug}`, changeFrequency: 'monthly' as const, priority: 0.7})),
     {path: '/resources', changeFrequency: 'monthly', priority: 0.5},
     ...resourceSlugs.map(slug => ({path: `/resources/${slug}`, changeFrequency: 'monthly' as const, priority: 0.5})),
+    {path: '/contact', changeFrequency: 'monthly', priority: 0.5},
     {path: '/integrations', changeFrequency: 'monthly', priority: 0.7},
     {path: '/integrations/opencode', changeFrequency: 'monthly', priority: 0.6},
     {path: '/integrations/mcp', changeFrequency: 'monthly', priority: 0.6},

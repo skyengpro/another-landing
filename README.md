@@ -47,6 +47,7 @@ npm run models:sync
   a model note.
 - [Architecture](docs/architecture/README.md): the goals, the context, the building blocks and the
   glossary (arc42).
+- [Contact form](docs/contact.md): the rules, the log line and the alert.
 - [Downloads](docs/downloads.md): how each download button gets its link.
 - [Deployment](docs/deployment.md): how a merge to `main` becomes a container image.
 
