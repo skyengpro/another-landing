@@ -19,11 +19,12 @@ test('unreleased packages have an explicit accessible coming-soon state', async 
   assert.match(picker, /Bientôt disponible/);
 });
 
-test('a platform with no release yet says coming soon, and only a failed lookup says temporarily unavailable', async () => {
+test('a platform with no release yet, or a failed lookup of the index, says coming soon', async () => {
   const releases = await readFile(new URL('../app/api/releases/route.ts', import.meta.url), 'utf8');
   const picker = await readFile(new URL('../app/download-picker.tsx', import.meta.url), 'utf8');
   const page = await readFile(new URL('../app/[locale]/page.tsx', import.meta.url), 'utf8');
-  assert.match(releases, /status: 'error'/);
+  assert.match(releases, /unavailable\(platform\)\)/, 'a failed lookup shows coming soon for every platform');
+  assert.doesNotMatch(releases, /failed\(platform\)/);
   assert.match(releases, /No platform list|no platform list/);
   assert.match(picker, /release\?\.status === 'error' \? labels\.unavailable : labels\.comingSoon/);
   assert.match(picker, /isError/);
@@ -96,7 +97,7 @@ const {existsSync} = await import('node:fs');
 const mdxFiles = await walkFiles(new URL('../content/', import.meta.url), ['.mdx']);
 
 test('every page exists for both locales: gateway, models, a model, integrations, an integration', () => {
-  for (const route of ['gateway/page.tsx', 'models/page.tsx', 'models/[model]/page.tsx', 'integrations/page.tsx', 'integrations/[slug]/page.tsx']) {
+  for (const route of ['pricing/page.tsx', 'providers/page.tsx', 'download/page.tsx', 'gateway/page.tsx', 'models/page.tsx', 'models/[model]/page.tsx', 'integrations/page.tsx', 'integrations/[slug]/page.tsx']) {
     assert.ok(existsSync(new URL(`../app/[locale]/${route}`, import.meta.url)), route);
   }
   for (const name of ['gateway/gateway', 'integrations/opencode', 'integrations/mcp']) {
@@ -118,14 +119,14 @@ test('the web app button is in the header and is the primary button of the home 
 test('the sitemap and robots exist, and robots points at the sitemap', async () => {
   const sitemap = await read('app/sitemap.ts');
   const robots = await read('app/robots.ts');
-  for (const path of ["'/gateway'", "'/models'", "'/integrations'", '/integrations/opencode', '/integrations/mcp']) assert.ok(sitemap.includes(path), path);
+  for (const path of ["'/gateway'", "'/models'", "'/pricing'", "'/providers'", "'/download'", "'/integrations'", '/integrations/opencode', '/integrations/mcp']) assert.ok(sitemap.includes(path), path);
   assert.match(robots, /sitemap: `\$\{siteUrl\}\/sitemap\.xml`/);
 });
 
 test('every MDX file exports meta with a title, a description of at most 160 characters, an eyebrow and a lead', async () => {
   assert.ok(mdxFiles.length >= 8);
   for (const file of mdxFiles) {
-    const source = await read(file.pathname.replace(/^.*\/another-landing\//, ''));
+    const source = await read(file.pathname.replace(/^.*\/content\//, 'content/'));
     if (file.pathname.includes('/shared/')) continue;
     assert.match(source, /export const meta = \{/, file.pathname);
     const field = name => source.match(new RegExp(`^\\s*${name}: "((?:[^"\\\\]|\\\\.)*)",?$`, 'm'))?.[1];
@@ -139,19 +140,110 @@ test('the hosts in MDX code are the defaults of app/site.ts', async () => {
   const defaults = new Set([...site.matchAll(/origin\('[A-Z_]+', '(https:\/\/[^']+)'\)/g)].map(match => new URL(match[1]).host));
   const allowed = new Set([...defaults, 'opencode.ai', 'mcp.example.com']);
   for (const file of mdxFiles) {
-    const source = await read(file.pathname.replace(/^.*\/another-landing\//, ''));
+    const source = await read(file.pathname.replace(/^.*\/content\//, 'content/'));
     for (const match of source.matchAll(/https?:\/\/([a-z0-9.-]+)/g)) assert.ok(allowed.has(match[1]), `${file.pathname} names ${match[1]}`);
     for (const match of source.matchAll(/https:\/\/([a-z0-9-]+\.another\.camer\.digital)/g)) assert.ok(defaults.has(match[1]), `${file.pathname}: ${match[1]} is not a default of app/site.ts`);
   }
 });
 
-test('no file under app/ or content/ mentions XAF, and none names the private GitOps repository', async () => {
+test('no file names the private GitOps repository or an internal host', async () => {
   const files = [...await walkFiles(new URL('../app/', import.meta.url)), ...mdxFiles, new URL('../content/models.snapshot.json', import.meta.url)];
   for (const file of files) {
     if (!/\.(tsx?|mdx|css|json|svg)$/.test(file.pathname)) continue;
     const source = await readFile(file, 'utf8');
-    assert.doesNotMatch(source, /XAF/, file.pathname);
     assert.doesNotMatch(source, /another-gitops/i, file.pathname);
+    assert.doesNotMatch(source, /ssegning|home-os/i, `${file.pathname} names an internal host or provider id`);
+    assert.doesNotMatch(source, /partner GPU cloud|Un cloud GPU partenaire/i, file.pathname);
+  }
+});
+
+// The owner decided on 2026-12-07 ("We're selling in XAF, in CEMAC first"): this replaces the old guardrail that kept XAF out of
+// the site. XAF = USD x 655.957 (owner, 2026-12-03, the EUR peg), rounded half to even to two decimals.
+test('XAF figures equal USD x 655.957, half to even, for every model of the snapshot', async () => {
+  const {default: Decimal} = await import('decimal.js');
+  const {toXaf, xafPerUsd, xafDecimals} = await import('../app/xaf.ts');
+  assert.equal(xafPerUsd, '655.957');
+  assert.equal(xafDecimals, 2);
+  const expected = usd => new Decimal(usd).times('655.957').toDecimalPlaces(2, Decimal.ROUND_HALF_EVEN);
+  // The gateway's own example: deepseek-v4.1-flash input is 0.39 USD per 1M tokens, 255.823230 XAF in the price book.
+  assert.equal(toXaf('0.39').toFixed(2), '255.82');
+  assert.equal(toXaf('2.5').times(1).toFixed(2), '1639.89', '1639.8925 rounds down to 1639.89');
+  // A tie goes to the even digit: 0.005 XAF-cents case, built from a USD value whose product ends in exactly 5 at the third decimal.
+  assert.equal(new Decimal('1.355').toDecimalPlaces(2, Decimal.ROUND_HALF_EVEN).toFixed(2), '1.36');
+  assert.equal(new Decimal('1.365').toDecimalPlaces(2, Decimal.ROUND_HALF_EVEN).toFixed(2), '1.36');
+  const snapshot = JSON.parse(await read('content/models.snapshot.json'));
+  for (const model of snapshot.data) {
+    for (const key of ['prompt', 'completion', 'input_cache_read']) {
+      const perMillion = new Decimal(model.pricing[key]).times(1_000_000);
+      assert.equal(toXaf(perMillion).toFixed(2), expected(perMillion).toFixed(2), `${model.id} ${key}`);
+    }
+  }
+  const models = await read('app/models.ts');
+  assert.doesNotMatch(models, /655/, 'only app/xaf.ts holds the rate');
+});
+
+test('XAF is shown before USD wherever a price appears', async () => {
+  for (const file of ['app/components/model-table.tsx', 'app/[locale]/pricing/page.tsx']) {
+    const source = await read(file);
+    assert.ok(source.indexOf('price.xaf') < source.indexOf('price.usd'), `${file}: XAF before USD`);
+    assert.match(source, /className="mono usd"|className="alt mono"/, `${file}: the USD figure is the small one`);
+  }
+  const model = await read('app/[locale]/models/[model]/page.tsx');
+  assert.ok(model.indexOf('fig.price.xaf') < model.indexOf('fig.price.usd'));
+  assert.match(model, /priceCurrency: 'XAF'/);
+  const pricing = await read('app/[locale]/pricing/page.tsx');
+  assert.match(pricing, /priceCurrency: 'XAF'/);
+  assert.doesNotMatch(pricing, /priceCurrency: 'USD'/);
+  const home = await read('app/[locale]/page.tsx');
+  assert.match(home, /XAF/);
+  assert.doesNotMatch(home, /<span className="d">\$<\/span>/, 'no dollar sign before a big figure');
+  assert.doesNotMatch(await read('app/components/model-table.tsx'), /<span className="d">\$/);
+  // OpenCode's `cost` is USD, and says so.
+  assert.match(await read('app/components/code.tsx'), /`cost` field is in USD/);
+});
+
+test('every model names its provider, and the vague partner wording is gone', async () => {
+  const notes = await read('app/model-notes.ts');
+  assert.doesNotMatch(notes, /hosting/);
+  const snapshot = JSON.parse(await read('content/models.snapshot.json'));
+  const expected = {
+    'deepseek-v4.1-flash': 'deepinfra', 'qwen3-235b-a22b-instruct-2507': 'deepinfra', 'whisper-large-v3-turbo': 'deepinfra', 'qwen3-asr-1.7b': 'deepinfra', 'voxtral-mini-3b': 'deepinfra',
+    'kokoro-82m': 'deepinfra', 'chatterbox-multilingual': 'deepinfra', 'qwen3-tts': 'deepinfra',
+    'qwen3-4b-thinking': 'another-llama', 'qwen3-vl-2b-thinking': 'another-llama', 'whisper-large-v3-turbo-local': 'another-whisper',
+  };
+  for (const model of snapshot.data) {
+    const block = notes.slice(notes.indexOf(`'${model.id}': {`));
+    const entry = block.slice(0, block.indexOf('\n  },'));
+    assert.equal(entry.match(/provider: '([a-z-]+)'/g)?.length, 2, `${model.id} names its provider in both languages`);
+    assert.ok(entry.includes(`provider: '${expected[model.id]}'`), `${model.id} is served by ${expected[model.id]}`);
+  }
+  const providers = await read('app/providers.ts');
+  assert.match(providers, /name: 'DeepInfra'/);
+  assert.match(providers, /Verified|verified/i);
+});
+
+test('the download links live on /download, and no link points at an anchor of the home', async () => {
+  for (const file of await walkFiles(new URL('../app/', import.meta.url), ['.tsx', '.ts'])) assert.doesNotMatch(await readFile(file, 'utf8'), /#downloads/, file.pathname);
+  assert.match(await read('app/[locale]/download/page.tsx'), /<DownloadPicker/);
+  assert.doesNotMatch(await read('app/[locale]/page.tsx'), /DownloadPicker/);
+  assert.match(await read('app/components/site-header.tsx'), /href: '\/download'/);
+});
+
+test('the header and the footer link every section, from the shared list of sections', async () => {
+  const header = await read('app/components/site-header.tsx');
+  for (const href of ["'/gateway'", "'/models'", "'/pricing'", "'/docs'", "'/integrations'", "'/download'"]) assert.ok(header.includes(`href: ${href}`), href);
+  const footer = await read('app/components/site-footer.tsx');
+  assert.match(footer, /resourceSlugs/);
+  for (const path of ['/pricing', '/providers', '/docs', '/download']) assert.ok(footer.includes(path), path);
+  const sitemap = await read('app/sitemap.ts');
+  assert.match(sitemap, /docSlugs\.map/);
+  assert.match(sitemap, /resourceSlugs\.map/);
+  for (const path of ["'/pricing'", "'/providers'", "'/download'", "'/docs'", "'/resources'"]) assert.ok(sitemap.includes(path), path);
+});
+
+test('the site has no raster image and no picture of the product', async () => {
+  for (const file of await walkFiles(new URL('../app/', import.meta.url), ['.tsx', '.ts', '.css'])) {
+    assert.doesNotMatch(await readFile(file, 'utf8'), /<img\b|next\/image|\.(png|jpe?g|webp|gif)\b|<Image\b/i, file.pathname);
   }
 });
 
@@ -258,6 +350,7 @@ test('no inline style outside the social image, and one h1 per page file', async
     assert.doesNotMatch(await readFile(file, 'utf8'), /\sstyle=\{?["{]/, file.pathname);
   }
   const pages = ['app/[locale]/page.tsx', 'app/[locale]/models/[model]/page.tsx', 'app/[locale]/not-found.tsx'];
+  for (const page of ['pricing', 'providers', 'download']) assert.match(await read(`app/[locale]/${page}/page.tsx`), /<PageIntro/, page);
   for (const page of pages) assert.equal((await read(page)).match(/<h1[ >]/g)?.length, 1, page);
   assert.match(await read('app/components/ui.tsx'), /<h1>\{title\}<\/h1>/);
 });

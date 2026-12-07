@@ -44,7 +44,7 @@ export function ButtonLink({variant, size, icon, index, loading, className, href
   return href.startsWith('/') ? <Link href={href} {...props}>{cells}</Link> : <a href={href} {...props}>{cells}</a>;
 }
 
-/** The secondary look, as props: `<ButtonLink {...secondaryButton} icon="down" href="#downloads">`. */
+/** The secondary look, as props: `<ButtonLink {...secondaryButton} icon="down" href="/en/download">`. */
 export const secondaryButton = {variant: 'secondary'} as const;
 
 /** The leading call to action: the web app, in the same tab, so "back" returns here. */

@@ -1,5 +1,6 @@
 import type {MetadataRoute} from 'next';
 import {getModels} from './models';
+import {docSlugs, resourceSlugs} from './sections';
 import {locales, siteUrl} from './site';
 
 export const revalidate = 3600;
@@ -11,6 +12,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {path: '/gateway', changeFrequency: 'weekly', priority: 0.9},
     {path: '/models', changeFrequency: 'daily', priority: 0.9},
     ...models.map(model => ({path: `/models/${model.id}`, changeFrequency: 'weekly' as const, priority: 0.7})),
+    {path: '/pricing', changeFrequency: 'weekly', priority: 0.9},
+    {path: '/providers', changeFrequency: 'monthly', priority: 0.6},
+    {path: '/download', changeFrequency: 'weekly', priority: 0.8},
+    {path: '/docs', changeFrequency: 'weekly', priority: 0.8},
+    ...docSlugs.map(slug => ({path: `/docs/${slug}`, changeFrequency: 'monthly' as const, priority: 0.7})),
+    {path: '/resources', changeFrequency: 'monthly', priority: 0.5},
+    ...resourceSlugs.map(slug => ({path: `/resources/${slug}`, changeFrequency: 'monthly' as const, priority: 0.5})),
     {path: '/integrations', changeFrequency: 'monthly', priority: 0.7},
     {path: '/integrations/opencode', changeFrequency: 'monthly', priority: 0.6},
     {path: '/integrations/mcp', changeFrequency: 'monthly', priority: 0.6},
