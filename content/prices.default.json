@@ -1,0 +1,14 @@
+{
+  "asOf": "2026-12-07",
+  "audioPerMillionSeconds": {
+    "whisper-large-v3-turbo": "4.329",
+    "qwen3-asr-1.7b": "9.75",
+    "voxtral-mini-3b": "21.66671",
+    "whisper-large-v3-turbo-local": "2.1645"
+  },
+  "charactersPerMillion": {
+    "chatterbox-multilingual": "1.3",
+    "kokoro-82m": "1.287",
+    "qwen3-tts": "26"
+  }
+}

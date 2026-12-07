@@ -55,7 +55,7 @@ The model pages, the model list and the price tables use four sources:
 |---|---|---|
 | The live list | `GET /openai/v1/models` on the gateway | The models the gateway serves now, with their limits and prices |
 | The snapshot | [content/models.snapshot.json](../content/models.snapshot.json) | A copy of the list, committed to the repository. It is the fallback |
-| Speech prices | `audioPrices` in [app/models.ts](../app/models.ts) | The price per million seconds of audio. The gateway lists speech-to-text models at zero, so this table gives their real price |
+| Speech and voice prices | [the price file](#the-price-file), read from `PRICES_FILE` | The price per million seconds of audio. The gateway lists speech-to-text models at zero, so this table gives their real price |
 | Our notes | [app/model-notes.ts](../app/model-notes.ts) | Our own words for each model, in both languages |
 
 The site shows prices in XAF only, the franc of CEMAC (owner, 2026-12-07). The gateway's list prices are converted at 655.957 XAF per unit (owner, 2026-12-03, the EUR peg), rounded half to even to **2 decimals**, for a price per million tokens and for a price per hour of audio. The rate and the rounding live in [app/xaf.ts](../app/xaf.ts) only. The unit is `XAF` in both languages; French writes `255,82`. The OpenCode config has no `cost` field.
@@ -65,14 +65,14 @@ Each model has a kind, set in `normalise` in [app/models.ts](../app/models.ts):
 | Kind | Found by | Table | Price |
 |---|---|---|---|
 | `text` | the default | Language models | XAF per million tokens, from the live list |
-| `speech` | the modality starts with `audio` (audio in, text out) | Speech to text | XAF per hour, from `audioPrices` |
-| `voice` | `output_modalities` holds `audio` (text in, audio out) | Text to speech | XAF per 1M characters, from `voicePrices` |
+| `speech` | the modality starts with `audio` (audio in, text out) | Speech to text | XAF per hour, from the price file |
+| `voice` | `output_modalities` holds `audio` (text in, audio out) | Text to speech | XAF per 1M characters, from the price file |
 
 The order is text, speech to text, then voice; within a kind, cheapest first. The `voice` check comes first, because the modality `text->audio` also contains audio.
 
 A zero price is never shown as free. The gateway lists a model that counts no tokens at zero. `normalise` treats an all-zero token price as "not priced" for every kind, and the page then says "Not priced yet".
 
-Text to speech is live: `POST /openai/v1/audio/speech`, billed per character of input (meter `tts.characters` in the gateway's price book). A voice page shows its price per million characters and a curl example, and links to the [speech API reference](../content/docs/api/audio-speech.en.mdx). A voice model with no entry in `voicePrices` shows "Not priced yet".
+Text to speech is live: `POST /openai/v1/audio/speech`, billed per character of input (meter `tts.characters` in the gateway's price book). A voice page shows its price per million characters and a curl example, and links to the [speech API reference](../content/docs/api/audio-speech.en.mdx). A voice model with no entry in the price file shows "Not priced yet".
 
 The site asks the gateway for the list with no credential. It keeps the answer for one hour. When the gateway does not answer in time, or answers with an error, the site uses the snapshot instead. A build never fails for want of the network.
 
@@ -125,7 +125,7 @@ The state diagram follows one model page. The files behind each step:
 | Model page rendered and cached | `app/[locale]/models/[model]/page.tsx` |
 | Snapshot refreshed by hand | [scripts/sync-models.mjs](../scripts/sync-models.mjs) |
 
-A model the gateway adds appears on the site after the next render. No deploy is needed. A speech-to-text model with no entry in `audioPrices` shows no price. The site shows no price rather than a wrong one.
+A model the gateway adds appears on the site after the next render. No deploy is needed. A speech-to-text model with no entry in the price file shows no price. The site shows no price rather than a wrong one.
 
 ## Settings from the environment
 
@@ -138,8 +138,22 @@ The site reads these variables. Each must be an `https` origin. Otherwise the de
 | `API_ORIGIN` | `https://api.another.camer.digital` | The gateway's model list, and the API addresses shown on the gateway page |
 | `IDP_ORIGIN` | `https://idp.another.camer.digital` | The sign-in address shown on the gateway page |
 | `DOWNLOADS_ORIGIN` | `https://downloads.another.camer.digital` | The downloads service ([downloads](downloads.md)) |
+| `PRICES_FILE` | none | The price file ([the price file](#the-price-file)) |
 
-The first four are read when the site is built. `DOWNLOADS_ORIGIN` is read on each request. The definitions are in [app/site.ts](../app/site.ts).
+The first four are read when the site is built. `DOWNLOADS_ORIGIN` and `PRICES_FILE` are read at run time. The definitions are in [app/site.ts](../app/site.ts).
+
+## The price file
+
+The gateway's list prices speech and voice models at zero, so their prices come from a JSON file, read on the server at run time. Text prices come from the live list, with no file.
+
+| Part | Where |
+|---|---|
+| The path | `PRICES_FILE`, an absolute path. Unset: the shipped file |
+| The shipped values, and the fallback | [content/prices.default.json](../content/prices.default.json) |
+| The schema and the reader | [app/prices-file.ts](../app/prices-file.ts), used by [app/prices.ts](../app/prices.ts) |
+| The deployment | A ConfigMap of another-gitops, mounted as a directory so a change reaches the pod without a restart |
+
+The file holds `asOf` (a date), `audioPerMillionSeconds` and `charactersPerMillion`: each maps a model id to a decimal string above zero, in USD. The site converts to XAF as before ([app/xaf.ts](../app/xaf.ts)). A file with an unknown field, a bad price, more than 200 entries per table or more than 64 KiB is refused as a whole. A missing, unreadable or refused file never fails a page: the site uses the shipped values and logs one line. The pages are cached for one hour, so a new price shows within an hour of the file changing.
 
 ## The look
 
@@ -191,11 +205,11 @@ A model with no note still gets a page. It shows a short line built from its nam
 
 ### Add a speech price
 
-For a speech-to-text model, add the model's `id` and its price per million seconds to `audioPrices` in [app/models.ts](../app/models.ts). Take the price from the gateway's price book, in the unit the list uses.
+For a speech-to-text model, add the model's `id` and its price per million seconds to `audioPerMillionSeconds` in the price file ([the price file](#the-price-file)). Take the price from the gateway's price book, in the unit the list uses. No code change and no rebuild.
 
 ### Add a voice price
 
-For a text-to-speech model, add the model's `id` and its price per million characters to `voicePrices` in [app/models.ts](../app/models.ts). Take it from the `tts.characters` rows of the gateway's price book, in the unit the list uses.
+For a text-to-speech model, add the model's `id` and its price per million characters to `charactersPerMillion` in the price file. Take it from the `tts.characters` rows of the gateway's price book, in the unit the list uses.
 
 ### Refresh the snapshot
 
@@ -213,7 +227,7 @@ Run the script when a model is added or removed, or before a release. The site d
 
 - The snapshot is only as new as its last refresh. The site shows the live list first, so the snapshot matters only when the gateway does not answer.
 - A cache write costs 1.25 times the input price. The pricing page computes it; the gateway's list does not carry it.
-- A new speech-to-text model shows no price until its entry is in `audioPrices`, and a new voice until its entry is in `voicePrices`.
+- A new speech-to-text model shows no price until its entry is in the price file's `audioPerMillionSeconds`, and a new voice until its entry is in `charactersPerMillion`.
 - A model page for an unknown `id` is a 404.
 
 ## Related
