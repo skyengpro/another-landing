@@ -1,0 +1,38 @@
+export const meta = {
+  title: "Streaming",
+  description: "How the Another LLM Gateway streams an answer: server-sent events for every client, a compact binary stream for clients that ask, and a WebSocket mode.",
+  eyebrow: "Docs · API",
+  lead: "The gateway can stream an answer in three ways. Server-sent events work with every SDK. The compact stream and the WebSocket mode save bandwidth.",
+};
+
+## Server-sent events
+
+Set `"stream": true` on `POST /openai/v1/responses`. The gateway answers with server-sent events carrying JSON. The main events are `response.created`, `response.output_text.delta` and `response.completed`.
+
+```sh
+curl -N https://api.another.camer.digital/openai/v1/responses \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "deepseek-v4.1-flash", "input": "Count to five.", "stream": true}'
+```
+
+This is the default. Any other client gets it.
+
+## The compact stream
+
+Send `Accept: application/cbor-seq` on a streamed call and the gateway answers with a compact binary stream instead of JSON events. The response carries the header `Another-Stream: llm/1`.
+
+- The stream sends a header item at once, then the answer’s text in batches, then a last item with the usage and the stop reason.
+- The first token goes out at once. After that, the gateway flushes at least every 50 ms.
+- The gateway does not compress this stream.
+- An answer stream that ends with no last item was cut. Treat it as an error.
+
+In our benchmark of a 500-token answer, the compact stream took about 10 KB on the wire against about 165 KB for the Responses event stream. The benchmark ran on one desktop at 40 tokens a second and assumes 74 bytes of overhead per flush. See [Networking and bandwidth](/en/solutions/networking-and-bandwidth).
+
+## WebSocket mode
+
+A `GET /openai/v1/responses` with an upgrade opens OpenAI’s WebSocket mode. Each frame is a JSON event. You send `response.create` with the fields of a create call, and the gateway answers with the same events as the server-sent stream. Sign-in is checked before the upgrade.
+
+## Limits
+
+The rate limits apply to streamed calls too. See [the gateway page](/en/gateway#limits).

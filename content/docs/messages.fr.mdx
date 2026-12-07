@@ -1,0 +1,40 @@
+export const meta = {
+  title: "API Messages",
+  description: "Référence de l’API Messages d’Anthropic sur la passerelle LLM d’Another : URL de base, routes et exemple avec le SDK Python d’Anthropic.",
+  eyebrow: "Docs · API",
+  lead: "La passerelle parle aussi l’API Messages d’Anthropic : les outils faits pour Anthropic fonctionnent après avoir changé une seule URL.",
+};
+
+## URL de base et routes
+
+URL de base : `https://api.another.camer.digital/anthropic/v1`
+
+| Route | Ce qu’elle fait |
+| --- | --- |
+| `POST /messages` | Crée un message |
+| `GET /models`, `GET /models/{id}` | La liste des modèles, au format Anthropic |
+
+Chaque appel demande un jeton porteur. Voir [Authentification](/fr/docs/authentication).
+
+## Exemple avec le SDK Python d’Anthropic
+
+```python
+import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://api.another.camer.digital/anthropic",
+    auth_token=os.environ["ANOTHER_TOKEN"],
+)
+
+message = client.messages.create(
+    model="deepseek-v4.1-flash",
+    max_tokens=512,
+    messages=[{"role": "user", "content": "Dis bonjour en une phrase."}],
+)
+print(message.content[0].text)
+```
+
+## Limites
+
+La route Messages a sa propre limite de 30 requêtes par minute et par personne, séparée de la route Responses. Voir [la page de la passerelle](/fr/gateway#limits).

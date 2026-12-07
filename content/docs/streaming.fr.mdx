@@ -1,0 +1,38 @@
+export const meta = {
+  title: "Flux",
+  description: "Comment la passerelle LLM d’Another diffuse une réponse : événements serveur pour tous les clients, flux binaire compact sur demande, et mode WebSocket.",
+  eyebrow: "Docs · API",
+  lead: "La passerelle peut diffuser une réponse de trois façons. Les événements serveur marchent avec tous les SDK. Le flux compact et le mode WebSocket économisent de la bande passante.",
+};
+
+## Événements serveur
+
+Mettez `"stream": true` sur `POST /openai/v1/responses`. La passerelle répond en événements serveur qui portent du JSON. Les événements principaux sont `response.created`, `response.output_text.delta` et `response.completed`.
+
+```sh
+curl -N https://api.another.camer.digital/openai/v1/responses \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "deepseek-v4.1-flash", "input": "Compte jusqu’à cinq.", "stream": true}'
+```
+
+C’est le mode par défaut. Tout autre client l’obtient.
+
+## Le flux compact
+
+Envoyez `Accept: application/cbor-seq` sur un appel en flux : la passerelle répond alors par un flux binaire compact au lieu d’événements JSON. La réponse porte l’en-tête `Another-Stream: llm/1`.
+
+- Le flux envoie d’abord un élément d’en-tête, puis le texte de la réponse par lots, puis un dernier élément avec la consommation et la raison d’arrêt.
+- Le premier token part tout de suite. Ensuite, la passerelle envoie au moins toutes les 50 ms.
+- La passerelle ne compresse pas ce flux.
+- Un flux qui se termine sans dernier élément a été coupé. Traitez-le comme une erreur.
+
+Dans notre test d’une réponse de 500 tokens, le flux compact pesait environ 10 Ko sur le réseau contre environ 165 Ko pour le flux d’événements Responses. Le test tournait sur un ordinateur à 40 tokens par seconde et suppose 74 octets de surcharge par envoi. Voir [Réseau et bande passante](/fr/solutions/networking-and-bandwidth).
+
+## Mode WebSocket
+
+Un `GET /openai/v1/responses` avec mise à niveau ouvre le mode WebSocket d’OpenAI. Chaque trame est un événement JSON. Vous envoyez `response.create` avec les champs d’un appel de création, et la passerelle répond avec les mêmes événements que le flux serveur. La connexion est vérifiée avant la mise à niveau.
+
+## Limites
+
+Les limites de débit s’appliquent aussi aux appels en flux. Voir [la page de la passerelle](/fr/gateway#limits).

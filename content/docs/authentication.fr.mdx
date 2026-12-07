@@ -1,0 +1,28 @@
+import SignIn from "../shared/sign-in.fr.mdx";
+
+export const meta = {
+  title: "Authentification",
+  description: "Connectez-vous à la passerelle LLM d’Another avec le flux d’appareil OAuth. Pas de clé d’API : un outil se connecte en votre nom et envoie un jeton.",
+  eyebrow: "Docs",
+  lead: "Another n’a pas de clés d’API. Un outil se connecte en votre nom avec le flux d’appareil OAuth, puis envoie le jeton d’accès comme jeton porteur.",
+};
+
+## Comment ça marche
+
+1. Votre outil demande un code et un lien au service de connexion.
+2. Vous ouvrez le lien et vous approuvez.
+3. L’outil échange le code contre un jeton d’accès et un jeton de renouvellement.
+4. L’outil envoie le jeton d’accès dans `Authorization: Bearer <jeton>` à chaque appel.
+
+Vous ne copiez jamais de secret durable dans un fichier de configuration. Si un jeton fuit, il cesse de fonctionner au bout de 15 minutes.
+
+## Se connecter depuis un shell
+
+<SignIn />
+
+## Ensuite
+
+- [Faire un appel avec l’API Responses](/fr/docs/api/responses)
+- [Appeler l’API Messages d’Anthropic](/fr/docs/api/messages)
+- [Limites et facturation](/fr/gateway#limits)
+- [Utiliser OpenCode ou un client MCP](/fr/integrations)

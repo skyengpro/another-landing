@@ -4,7 +4,7 @@ import type {Locale} from './site';
 export const ui = {
   en: {
     home: 'Another home',
-    nav: {gateway: 'LLM Gateway', models: 'Models', integrations: 'Integrations', download: 'Download'},
+    nav: {products: 'Products', solutions: 'Solutions', docs: 'Docs', pricing: 'Pricing', gateway: 'LLM Gateway', models: 'Models', integrations: 'Integrations', download: 'Download'},
     openApp: 'Open the web app',
     menu: 'Menu',
     skip: 'Skip to content',
@@ -54,7 +54,7 @@ export const ui = {
   },
   fr: {
     home: 'Accueil Another',
-    nav: {gateway: 'Passerelle LLM', models: 'Modèles', integrations: 'Intégrations', download: 'Télécharger'},
+    nav: {products: 'Produits', solutions: 'Solutions', docs: 'Docs', pricing: 'Tarifs', gateway: 'Passerelle LLM', models: 'Modèles', integrations: 'Intégrations', download: 'Télécharger'},
     openApp: 'Ouvrir l’app web',
     menu: 'Menu',
     skip: 'Aller au contenu',

@@ -3,9 +3,15 @@ import SignIn from "../shared/sign-in.en.mdx";
 export const meta = {
   title: "LLM Gateway",
   description: "Call DeepSeek, Qwen and speech models through one gateway. OpenAI and Anthropic compatible, sign in with OAuth, pay per use from your Another balance.",
-  eyebrow: "Developers",
+  eyebrow: "Product",
   lead: "One gateway for every model in Another. Use the OpenAI or Anthropic SDK you already know, with your own sign-in and pay-per-use billing.",
 };
+
+## Who it is for
+
+Developers and teams who already use the OpenAI or Anthropic SDKs, or an MCP client, and want one sign-in, one balance and many models. The Another app uses the same gateway.
+
+**Status: alpha.** The routes below work today. Prices and limits can change during the alpha.
 
 ## What it is
 
@@ -17,6 +23,16 @@ The LLM Gateway is a single endpoint for chat, reasoning, vision and speech mode
 | Anthropic | `https://api.another.camer.digital/anthropic/v1` | `POST /messages`, `GET /models` |
 
 `GET /models` is public. It needs no credential. `POST /chat/completions` still answers, but it is deprecated and its answers carry a `Deprecation` header. Use Responses instead.
+
+## Compatible with the standards
+
+The gateway follows open APIs, so you keep the tools you have.
+
+- **OpenAI Responses API**: `POST /responses`. The older Chat Completions API still answers, but it is deprecated.
+- **Anthropic Messages API**: `POST /messages`.
+- **MCP**: any MCP client that accepts a custom model can use the gateway. See [the MCP guide](/en/integrations/mcp).
+
+The [docs](/en/docs) show how to sign in and make a call.
 
 ## The gateway behind Another
 
@@ -133,3 +149,13 @@ You pay per use. Each call is charged to your Another account balance. Prices ar
 - **Cache writes**: billed at 1.25 times the input price.
 - **Output tokens**: the answer. Thinking tokens count as output.
 - **Speech**: billed per second of audio, rounded up.
+
+## Further reading
+
+- [Authentication](/en/docs/authentication): sign in with the device grant.
+- [Responses API](/en/docs/api/responses): create, chain turns, run in the background.
+- [Messages API](/en/docs/api/messages): the Anthropic API.
+- [Streaming](/en/docs/streaming): server-sent events, the compact stream, WebSocket.
+- [Models and prices](/en/models) and [integrations](/en/integrations).
+- [Networking and bandwidth](/en/solutions/networking-and-bandwidth): why the compact stream exists.
+- [On-prem model hosting](/en/products/on-prem-models): models served from our hardware or yours.

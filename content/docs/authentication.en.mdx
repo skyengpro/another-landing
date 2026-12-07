@@ -1,0 +1,28 @@
+import SignIn from "../shared/sign-in.en.mdx";
+
+export const meta = {
+  title: "Authentication",
+  description: "Sign in to the Another LLM Gateway with the OAuth device grant. There are no API keys: a tool signs in as you and sends a bearer token.",
+  eyebrow: "Docs",
+  lead: "Another has no API keys. A tool signs in as you with the OAuth device grant, then sends the access token as a bearer token.",
+};
+
+## How it works
+
+1. Your tool asks the sign-in service for a code and a link.
+2. You open the link and approve.
+3. The tool exchanges the code for an access token and a refresh token.
+4. The tool sends the access token as `Authorization: Bearer <token>` on every call.
+
+You never copy a long-lived secret into a config file. When a token leaks, it stops working after 15 minutes.
+
+## Sign in from a shell
+
+<SignIn />
+
+## Next
+
+- [Make a call with the Responses API](/en/docs/api/responses)
+- [Call the Anthropic Messages API](/en/docs/api/messages)
+- [Limits and billing](/en/gateway#limits)
+- [Use OpenCode or an MCP client](/en/integrations)

@@ -1,0 +1,40 @@
+export const meta = {
+  title: "Messages API",
+  description: "Reference for the Anthropic Messages API on the Another LLM Gateway: base URL, routes and an example with the Anthropic Python SDK.",
+  eyebrow: "Docs · API",
+  lead: "The gateway also speaks Anthropic’s Messages API, so tools built for Anthropic work after you change one URL.",
+};
+
+## Base URL and routes
+
+Base URL: `https://api.another.camer.digital/anthropic/v1`
+
+| Route | What it does |
+| --- | --- |
+| `POST /messages` | Create a message |
+| `GET /models`, `GET /models/{id}` | The model list, in Anthropic’s shape |
+
+Every call needs a bearer token. See [Authentication](/en/docs/authentication).
+
+## Example with the Anthropic Python SDK
+
+```python
+import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://api.another.camer.digital/anthropic",
+    auth_token=os.environ["ANOTHER_TOKEN"],
+)
+
+message = client.messages.create(
+    model="deepseek-v4.1-flash",
+    max_tokens=512,
+    messages=[{"role": "user", "content": "Say hello in one sentence."}],
+)
+print(message.content[0].text)
+```
+
+## Limits
+
+The Messages route has its own limit of 30 requests per minute per person, separate from the Responses route. See [the gateway page](/en/gateway#limits).

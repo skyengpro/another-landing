@@ -3,9 +3,15 @@ import SignIn from "../shared/sign-in.fr.mdx";
 export const meta = {
   title: "Passerelle LLM",
   description: "Appelez DeepSeek, Qwen et des modèles vocaux via une seule passerelle. Compatible OpenAI et Anthropic, connexion OAuth, paiement à l’usage sur votre solde.",
-  eyebrow: "Développeurs",
+  eyebrow: "Produit",
   lead: "Une passerelle pour tous les modèles d’Another. Gardez le SDK OpenAI ou Anthropic que vous connaissez, avec votre propre connexion et un paiement à l’usage.",
 };
+
+## Pour qui
+
+Les développeurs et les équipes qui utilisent déjà les SDK OpenAI ou Anthropic, ou un client MCP, et veulent une seule connexion, un seul solde et beaucoup de modèles. L’app Another utilise la même passerelle.
+
+**État : alpha.** Les routes ci-dessous fonctionnent aujourd’hui. Les prix et les limites peuvent changer pendant l’alpha.
 
 ## Ce que c’est
 
@@ -17,6 +23,16 @@ La passerelle LLM est un point d’accès unique pour les modèles de chat, de r
 | Anthropic | `https://api.another.camer.digital/anthropic/v1` | `POST /messages`, `GET /models` |
 
 `GET /models` est public. Il ne demande aucun identifiant. `POST /chat/completions` répond encore, mais il est obsolète et ses réponses portent un en-tête `Deprecation`. Utilisez plutôt Responses.
+
+## Compatible avec les standards
+
+La passerelle suit des API ouvertes : vous gardez les outils que vous avez.
+
+- **API Responses d’OpenAI** : `POST /responses`. L’ancienne API Chat Completions répond encore, mais elle est obsolète.
+- **API Messages d’Anthropic** : `POST /messages`.
+- **MCP** : tout client MCP qui accepte un modèle personnalisé peut utiliser la passerelle. Voir [le guide MCP](/fr/integrations/mcp).
+
+Les [docs](/fr/docs) montrent comment se connecter et faire un appel.
 
 ## La passerelle derrière Another
 
@@ -133,3 +149,13 @@ Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les p
 - **Écritures en cache** : facturées à 1,25 fois le prix d’entrée.
 - **Jetons de sortie** : la réponse. Les jetons de réflexion comptent comme sortie.
 - **Voix** : facturée à la seconde d’audio, arrondie au supérieur.
+
+## Pour aller plus loin
+
+- [Authentification](/fr/docs/authentication) : se connecter avec le flux d’appareil.
+- [API Responses](/fr/docs/api/responses) : créer, enchaîner les tours, travailler en arrière-plan.
+- [API Messages](/fr/docs/api/messages) : l’API d’Anthropic.
+- [Flux](/fr/docs/streaming) : événements serveur, flux compact, WebSocket.
+- [Modèles et prix](/fr/models) et [intégrations](/fr/integrations).
+- [Réseau et bande passante](/fr/solutions/networking-and-bandwidth) : pourquoi le flux compact existe.
+- [Hébergement de modèles sur site](/fr/products/on-prem-models) : des modèles servis depuis notre matériel ou le vôtre.
