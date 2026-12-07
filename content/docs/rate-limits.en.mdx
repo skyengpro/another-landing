@@ -1,0 +1,50 @@
+export const meta = {
+  title: "Rate limits",
+  description: "The request, size and concurrency limits of the Another LLM Gateway, how a 429 answer looks and how to retry.",
+  eyebrow: "Concepts",
+  lead: "Each person may send 30 requests a minute to each surface. Over that, the gateway answers 429 with a Retry-After header that says how long to wait.",
+};
+
+## The limits at a glance
+
+<Limits rows={[
+  { name: "Requests on `/openai/v1`", value: "30 per minute, per person", over: "`429` with `Retry-After`" },
+  { name: "Requests on `/anthropic/v1`", value: "30 per minute, per person, counted apart", over: "`429` with `Retry-After`" },
+  { name: "Model lists (`GET /models`)", value: "Not counted", over: "Public, no token" },
+  { name: "Metered calls running at once", value: "4 per person", over: "`429` `too_many_in_flight`, `Retry-After: 1`" },
+  { name: "JSON request body", value: "32 MiB", over: "`413`" },
+  { name: "Audio file", value: "25 MiB and 120 seconds", over: "`413` `request_too_large` or `audio_too_long`" },
+  { name: "Background responses running", value: "A fixed number per gateway instance", over: "`429` `background_capacity`" },
+  { name: "Device codes (sign-in)", value: "20 per address in 10 minutes", over: "`429` with `Retry-After`" },
+]}/>
+
+These are the values today. They can change, so read `Retry-After` instead of counting yourself.
+
+## Requests per minute
+
+The two OpenAI and Anthropic surfaces each have their own count of 30 requests per minute for each person. A call to `/openai/v1` does not use up the allowance of `/anthropic/v1`.
+
+- The count is per person, not per token. Two tools signed in as the same person share it.
+- It uses fixed windows of 60 seconds. When a window ends, the count starts again from zero. A burst at the end of one window and the start of the next can pass 30 in a short time.
+- Every kind of call counts: Responses, Messages, Chat Completions, audio transcriptions, and a stream counts once when it starts.
+- The refusal is a `429` with a `Retry-After` header in seconds. It is the time until the next window opens. The body of this refusal is the same short body as a refused token, `{"error": "unauthorized"}`. Do not read it: use the status and the header.
+
+<Sample id="error-edge"/>
+
+## Calls in flight
+
+A person can have a small number of metered calls running at the same time: 4 today. A call counts from the moment it is accepted until its answer ends, so a long stream holds a place. The fifth call at once gets `429` with the code `too_many_in_flight` and `Retry-After: 1`. Close streams you no longer read.
+
+## Other limits
+
+- A model can have a limit of its own. Over it, the answer is `429` with the code `rate_limit_exceeded` and a `Retry-After`. None is set today.
+- A live speech session is limited to 2 at once per person, and 120 seconds of audio each. See the [live speech page](/en/docs/api/speech-stream).
+- The sign-in service limits the codes it issues: 20 per address in 10 minutes. See [authentication](/en/docs/authentication).
+
+## When you are limited
+
+Wait for the number of seconds in `Retry-After`, then send the same request again. Do not retry in a tight loop: each refused request still reaches the front door. A loop that honours the header:
+
+<Sample id="retry"/>
+
+For a steady load, slow your client down to under 30 requests a minute. If you need more, spread the work across time, or batch several questions into one request.

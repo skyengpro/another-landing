@@ -1,0 +1,70 @@
+export const meta = {
+  title: "Quickstart",
+  description: "Sign in, list the models and make your first call to the Another LLM Gateway, with curl and the OpenAI or Anthropic SDK.",
+  eyebrow: "Getting started",
+  lead: "From nothing to a first answer: sign in, pick a model, send a request, stream the answer and handle the first errors.",
+};
+
+## Before you start
+
+You need an Another account, a terminal with `curl` and `jq`, and a model id. The gateway has no API keys: you sign in as yourself, and each call is charged to your Another balance.
+
+The gateway has two compatible surfaces. Use the OpenAI one if you do not know which to choose; use the Anthropic one if your tool is built on an Anthropic SDK. Their base URLs are on the [documentation index](/en/docs).
+
+## 1. Sign in
+
+The sign-in is the OAuth device grant. You ask for a code, open a link, approve, and collect a token that lasts 5 minutes. The [authentication page](/en/docs/authentication) explains every field. In a shell, the whole flow is:
+
+<Sample id="quickstart-signin"/>
+
+Run the first command, open the link it prints, approve the request in the browser, then run the second. `ANOTHER_TOKEN` now holds the access token.
+
+## 2. List the models
+
+The model list is public. It needs no token.
+
+<Sample id="models-curl"/>
+
+Each entry has an `id` such as `deepseek-v4.1-flash`. Use that id as `model` in every call. The [models reference](/en/docs/api/models) describes every field, and the [model pages](/en/models) show the context window and the price of each one.
+
+## 3. Send a request
+
+Send the model and the text to `POST /responses`.
+
+<Sample id="responses-curl"/>
+
+The answer is a JSON object. The text is in `output`, in the item of type `message`, under `content[0].text`. The [Responses reference](/en/docs/api/responses) lists every field and shows a full answer.
+
+With the OpenAI Python SDK, the same call is:
+
+<Sample id="python-openai"/>
+
+With an Anthropic SDK, use the [Messages API](/en/docs/api/anthropic-messages) of the gateway:
+
+<Sample id="python-anthropic"/>
+
+## 4. Stream the answer
+
+Add `"stream": true` and the gateway sends server-sent events as the model writes. Use `curl -N` so that curl does not hold the output back.
+
+<Sample id="responses-stream-curl"/>
+
+The [streaming page](/en/docs/streaming) lists the events in order.
+
+## 5. Handle errors
+
+Every refusal has an HTTP status. Read the status first, then `error.code` in the body.
+
+- `401`: the token is missing, wrong or older than 5 minutes. [Refresh it](/en/docs/authentication) and try again once.
+- `402`: your balance is spent. Add credit in the app.
+- `429`: you sent more than 30 requests in a minute. Wait for the number of seconds in the `Retry-After` header.
+- `502`, `503`, `504`: the model provider or the gateway had a problem. Retry after a short wait.
+
+The [errors page](/en/docs/errors) lists every code, and the [rate limits page](/en/docs/rate-limits) shows a retry loop.
+
+## Next steps
+
+- Choose a model on the [models page](/en/models) and check its [price](/en/pricing).
+- Read the [Responses reference](/en/docs/api/responses), the main endpoint.
+- Send audio with [audio transcriptions](/en/docs/api/audio-transcriptions).
+- Move a client that still uses Chat Completions: see [the deprecation notice](/en/docs/api/chat-completions).

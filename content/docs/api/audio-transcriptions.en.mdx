@@ -1,0 +1,108 @@
+export const meta = {
+  title: "Audio transcriptions",
+  description: "POST /audio/transcriptions: upload a WAV file and get its text back. Form fields, response formats, errors, limits and billing.",
+  eyebrow: "POST /audio/transcriptions",
+  lead: "Turns a recording into text. You upload a WAV file as a form, and get JSON or plain text back. It follows OpenAI's transcription API, with fewer options.",
+};
+
+<Endpoint method="POST" path="/audio/transcriptions" base="openai" auth="required" request="multipart/form-data" response="application/json, or text/plain"/>
+
+## Request
+
+### Headers
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <access token>`. See [authentication](/en/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`multipart/form-data` with its boundary. curl and every HTTP library set it for you." },
+]}/>
+
+### Form fields
+
+<Params rows={[
+  { name: "file", type: "file", required: true, description: "The audio. A WAV file with PCM or floating-point samples. Opus, OGG, MP3 and the other formats are not read yet." },
+  { name: "model", type: "string", required: true, description: "A transcription model of the [model list](/en/docs/api/models), such as `whisper-large-v3-turbo`. A text model is refused with `endpoint_not_supported_for_model`." },
+  { name: "language", type: "string", required: false, default: "detected", description: "The language of the audio as a lower-case ISO 639-1 code, such as `fr` or `en`. A code fixes the language, which is faster and avoids a wrong guess on a short clip. Leave the field out to have it detected. `auto` is refused with `invalid_language`." },
+  { name: "response_format", type: "string", required: false, default: "json", description: "`json`, `text` or `verbose_json`. `srt` and `vtt` are refused with `unsupported_response_format`." },
+]}/>
+
+Any other field is refused with `400` `unsupported_parameter`. That includes `prompt` and `temperature`: the gateway does not ignore them, because that would answer a different question.
+
+The gateway reads the length of the audio from the WAV header and counts the bytes itself. It does not trust a length you wrote. A file it cannot measure is refused with `unsupported_audio_format`.
+
+### Example
+
+<Sample id="transcribe-curl"/>
+
+## Response
+
+### `json`
+
+<Params rows={[
+  { name: "text", type: "string", description: "The transcript." },
+  { name: "usage.type", type: "string", description: "Always `duration`." },
+  { name: "usage.seconds", type: "integer", description: "The seconds billed: the length of the audio rounded up, at least 1." },
+  { name: "usage.billing_id", type: "string", description: "The id the call is billed under. Left out when the call is not billed, never `null`." },
+]}/>
+
+<Sample id="transcribe-json"/>
+
+### `verbose_json`
+
+It has the fields of `json`, and these. It needs a model whose provider returns segments.
+
+<Params rows={[
+  { name: "task", type: "string", description: "`transcribe`." },
+  { name: "language", type: "string", description: "The language the provider found, else the one you named, else an empty string." },
+  { name: "duration", type: "number", description: "The length of the audio in seconds, as the gateway measured it." },
+  { name: "segments", type: "array", description: "`{id, start, end, text}` for each segment, with times in seconds. Empty when the provider gives none." },
+]}/>
+
+<Sample id="transcribe-verbose-curl"/>
+
+<Sample id="transcribe-verbose"/>
+
+### `text`
+
+The body is the transcript as `text/plain`. There is no JSON, so the billing id is in the `x-billing-id` response header, when the call is billed.
+
+## Errors
+
+<Statuses rows={[
+  { status: 400, code: "missing_field", when: "`file` or `model` is missing." },
+  { status: 400, code: "invalid_form", when: "The form cannot be read." },
+  { status: 400, code: "unsupported_parameter", when: "A field other than the four above." },
+  { status: 400, code: "invalid_language", when: "`language` is not two or three lower-case letters, or is `auto`." },
+  { status: 400, code: "unsupported_response_format", when: "`response_format` is `srt`, `vtt` or unknown." },
+  { status: 400, code: "unsupported_audio_format", when: "The gateway cannot read or measure the file. The message lists the accepted formats." },
+  { status: 400, code: "endpoint_not_supported_for_model", when: "The model is not a transcription model." },
+  { status: 401, when: "No token, or an expired or wrong one. The body is `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "The balance is spent." },
+  { status: 404, code: "model_not_found", when: "No such model." },
+  { status: 413, code: "audio_too_long", when: "The audio is longer than 120 seconds." },
+  { status: 413, code: "request_too_large", when: "The upload is over 25 MiB." },
+  { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
+  { status: 502, code: "provider_unavailable", when: "The transcription provider could not be reached." },
+  { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
+  { status: 504, code: "provider_timeout", when: "The transcription provider did not answer in time." },
+]}/>
+
+The error object is OpenAI's, as on the other routes:
+
+<Sample id="transcribe-error"/>
+
+A refusal from the provider keeps its status and message. A call refused by the gateway, or by the provider, is not billed. See the [errors page](/en/docs/errors).
+
+## Limits
+
+<Limits rows={[
+  { name: "Audio length", value: "120 seconds", over: "`413` `audio_too_long`" },
+  { name: "Upload size", value: "25 MiB", over: "`413` `request_too_large`" },
+  { name: "Requests", value: "30 per minute per person", over: "`429`, `Retry-After`" },
+  { name: "Format", value: "WAV (PCM or floating point)", over: "`400` `unsupported_audio_format`" },
+]}/>
+
+For longer audio, or for text as it is spoken, use the [live speech session](/en/docs/api/speech-stream).
+
+## Billing and privacy
+
+A call is billed by the second of audio, rounded up, at least one second. The price is on the [pricing page](/en/pricing). The gateway keeps neither the audio nor the text: both stay in memory for the call.

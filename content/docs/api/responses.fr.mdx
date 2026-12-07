@@ -1,0 +1,191 @@
+export const meta = {
+  title: "Responses",
+  description: "POST /responses : envoyer une entrée à un modèle et recevoir sa réponse en JSON ou en flux. Champs de la requête, objet de réponse, erreurs et limites.",
+  eyebrow: "POST /responses",
+  lead: "L’endpoint principal. Envoyez un identifiant de modèle et une entrée, et recevez la réponse du modèle en un seul objet JSON, ou en événements serveur avec stream à true. Il suit l’API Responses d’OpenAI.",
+};
+
+<Endpoint method="POST" path="/responses" base="openai" auth="required" request="application/json" response="application/json, ou text/event-stream avec stream: true"/>
+
+## Requête
+
+La passerelle ne lit elle-même que quelques champs : `model`, `reasoning.effort`, `stream`, `store`, `previous_response_id` et `background`. Elle transmet tous les autres champs de l’API Responses d’OpenAI tels quels au fournisseur du modèle. Un champ que ce fournisseur n’accepte pas est refusé par lui. Les `supported_parameters` de la [liste des modèles](/fr/docs/api/models) disent ce que prend chaque modèle.
+
+### En-têtes
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <jeton d’accès>`. Voir [authentification](/fr/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+  { name: "Accept", type: "string", required: false, description: "Ne le mettez pas. `application/cbor-seq` demande le flux compact, qui n’est pas encore documenté. Toute autre valeur donne du JSON, ou des événements serveur quand `stream` est à true." },
+  { name: "OpenAI-Beta", type: "string", required: false, description: "Transmis au fournisseur du modèle. C’est le seul en-tête de requête que la passerelle transmet." },
+]}/>
+
+### Corps
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "Un identifiant de la [liste des modèles](/fr/docs/api/models), par exemple `deepseek-v4.1-flash`. Un modèle de voix est refusé avec `endpoint_not_supported_for_model`." },
+  { name: "input", type: "string | array", required: true, description: "Le prompt : une chaîne, ou une liste d’éléments d’entrée (voir plus bas). Le fournisseur refuse un appel sans entrée." },
+  { name: "instructions", type: "string", required: false, default: "aucune", description: "Un message système placé avant l’entrée. Avec `previous_response_id`, il n’est pas repris de la réponse précédente : renvoyez-le." },
+  { name: "stream", type: "boolean", required: false, default: "false", description: "`true` envoie des événements serveur. Voir [flux](/fr/docs/streaming)." },
+  { name: "reasoning", type: "object", required: false, description: "Combien le modèle réfléchit. Voir le tableau plus bas." },
+  { name: "max_output_tokens", type: "integer", required: false, default: "la limite du modèle", description: "Le plus grand nombre de tokens de la réponse, réflexion comprise. La limite du modèle est `top_provider.max_completion_tokens` dans la liste des modèles. Une réponse coupée par cette limite a `status: incomplete`." },
+  { name: "temperature", type: "number", required: false, description: "Transmis au fournisseur du modèle." },
+  { name: "top_p", type: "number", required: false, description: "Transmis au fournisseur du modèle." },
+  { name: "tools", type: "array", required: false, description: "Les fonctions que le modèle peut appeler : `{type: \"function\", name, description, parameters, strict}`. `parameters` est un JSON Schema. Seuls les outils de type fonction sont confirmés." },
+  { name: "tool_choice", type: "string | object", required: false, default: "auto", description: "`auto`, `required`, `none`, ou `{type: \"function\", name}` pour forcer une fonction." },
+  { name: "parallel_tool_calls", type: "boolean", required: false, default: "true", description: "Si le modèle peut appeler plusieurs fonctions dans un même tour." },
+  { name: "text", type: "object", required: false, description: "Le format de sortie, par exemple `{format: {type: \"json_schema\", name, schema}}`. Transmis au fournisseur." },
+  { name: "previous_response_id", type: "string", required: false, description: "L’`id` d’une réponse précédente de votre compte, pour poursuivre sa conversation sans la renvoyer. Un id qui n’existe pas, a expiré ou appartient à quelqu’un d’autre donne `404` `response_not_found`. Les éléments de réflexion des tours précédents ne sont pas rejoués." },
+  { name: "store", type: "boolean", required: false, default: "true", description: "Garde la réponse pour que vous puissiez la relire et la poursuivre. `false` ne garde rien, et un `previous_response_id` ultérieur ne peut pas la désigner. Les réponses gardées le sont pour une durée limitée, aujourd’hui 60 jours." },
+  { name: "background", type: "boolean", required: false, default: "false", description: "`true` répond tout de suite avec `status: queued` et exécute l’appel sur la passerelle. Lisez le résultat avec `GET /responses/{response_id}`. Il faut que `store` reste à true." },
+  { name: "prompt_cache_key", type: "string", required: false, description: "Une clé qui regroupe les appels au même préfixe, pour qu’ils atteignent le même fournisseur et réutilisent son cache." },
+]}/>
+
+### L’objet `reasoning`
+
+<Params rows={[
+  { name: "effort", type: "string", required: false, default: "la valeur par défaut du modèle", description: "À quel point le modèle réfléchit. Un modèle liste les valeurs qu’il prend dans `reasoning.supported_efforts` de la liste des modèles ; `deepseek-v4.1-flash` prend `none`, `low`, `high` et `max`. Une autre valeur donne `400` `reasoning_effort_not_supported`, et le message liste les valeurs valides. Un modèle qui ne liste aucun niveau n’en refuse aucun." },
+]}/>
+
+Certains modèles réfléchissent toujours (`reasoning.mandatory` est à true dans la liste des modèles). Les tokens de réflexion sont des tokens de sortie.
+
+### Éléments d’entrée
+
+Quand `input` est une liste, chaque élément est de l’un de ces types :
+
+<Params rows={[
+  { name: "role", type: "string", required: true, description: "Sur un élément message : `user`, `assistant`, `system` ou `developer`." },
+  { name: "content", type: "string | array", required: true, description: "Sur un élément message : du texte, ou une liste de parties (voir plus bas)." },
+  { name: "type: \"function_call_output\"", type: "object", description: "Le résultat d’une fonction que le modèle a appelée, avec `call_id` (l’id de l’appel) et `output` (une chaîne)." },
+  { name: "type: \"function_call\"", type: "object", description: "Un appel d’une réponse précédente, renvoyé quand vous rejouez vous-même la conversation : `call_id`, `name`, `arguments`." },
+]}/>
+
+Une partie de contenu est de l’un de ces types :
+
+<Params rows={[
+  { name: "input_text", type: "object", description: "`{type: \"input_text\", text}`." },
+  { name: "input_image", type: "object", description: "`{type: \"input_image\", image_url, detail}`. Envoyez l’image en URL `data:` en base64 (PNG, JPEG ou WebP ; un GIF devient sa première image). Seulement pour un modèle dont `input_modalities` contient `image`. Un lien vers une adresse web n’est pas téléchargé pour vous." },
+  { name: "input_file", type: "object", description: "`{type: \"input_file\", file_data, filename}`. `file_data` est une URL `data:` en base64. Pour un modèle dont `input_modalities` contient `file`, la passerelle lit le fichier et envoie son texte. Acceptés : PDF, texte brut, Markdown, CSV et JSON, jusqu’à 10 Mio, et jusqu’à 256 Kio de texte. Un `file_url` est refusé." },
+]}/>
+
+### Exemple
+
+<Sample id="responses-body"/>
+
+<Sample id="responses-curl"/>
+
+Un appel avec un outil : le modèle répond par un élément `function_call`, vous exécutez la fonction, puis vous poursuivez la conversation avec le résultat.
+
+<Sample id="responses-tools-body"/>
+
+<Sample id="responses-tools-output"/>
+
+<Sample id="responses-tools-next"/>
+
+Un appel avec une image, vers un modèle qui lit les images :
+
+<Sample id="responses-image-body"/>
+
+## Réponse
+
+Un appel sans `stream` répond `200` avec un objet réponse. Ses champs :
+
+<Params rows={[
+  { name: "id", type: "string", description: "`resp_` suivi de 32 chiffres hexadécimaux. Utilisez-le comme `previous_response_id`, et pour relire la réponse." },
+  { name: "object", type: "string", description: "Toujours `response`." },
+  { name: "created_at", type: "integer", description: "Heure Unix, en secondes." },
+  { name: "model", type: "string", description: "Le modèle qui a répondu." },
+  { name: "status", type: "string", description: "`completed`, `incomplete` (coupée par `max_output_tokens` ou par un filtre de contenu), `failed`, ou avec `background` : `queued`, `in_progress`, `cancelled`." },
+  { name: "error", type: "object | null", description: "Renseigné quand `status` est `failed` : `{code, message}`." },
+  { name: "incomplete_details", type: "object | null", description: "Renseigné quand `status` est `incomplete` : `{reason}`, qui vaut `max_output_tokens` ou `content_filter`." },
+  { name: "output", type: "array", description: "Les éléments écrits par le modèle, dans l’ordre (voir plus bas)." },
+  { name: "usage", type: "object | null", description: "Le décompte des tokens (voir plus bas). `null` tant que la réponse n’est pas terminée." },
+  { name: "background, instructions, max_output_tokens, max_tool_calls, metadata, parallel_tool_calls, previous_response_id, reasoning, service_tier, store, temperature, text, tool_choice, tools, top_p, truncation", type: "any", description: "Les réglages de votre requête, répétés. Un réglage omis montre la valeur par défaut d’OpenAI, ou `null` quand seul le fournisseur connaît la valeur." },
+]}/>
+
+### Éléments de sortie
+
+<Params rows={[
+  { name: "message", type: "object", description: "`{id, type: \"message\", status, role: \"assistant\", content}`. `content` est une liste de `{type: \"output_text\", text, annotations}`. La réponse est dans `text`." },
+  { name: "reasoning", type: "object", description: "`{id, type: \"reasoning\", summary}`. `summary` est une liste de `{type: \"summary_text\", text}` : la réflexion du modèle, quand il la partage. Il vient avant le message." },
+  { name: "function_call", type: "object", description: "`{id, type: \"function_call\", status, call_id, name, arguments}`. `arguments` est un objet JSON écrit en chaîne. Exécutez la fonction, puis renvoyez son résultat dans un élément `function_call_output` avec le même `call_id`." },
+]}/>
+
+### Usage
+
+<Params rows={[
+  { name: "input_tokens", type: "integer", description: "Les tokens de l’entrée, tokens en cache compris." },
+  { name: "output_tokens", type: "integer", description: "Les tokens de la sortie, réflexion comprise." },
+  { name: "total_tokens", type: "integer", description: "La somme des deux." },
+  { name: "input_tokens_details.cached_tokens", type: "integer", description: "Les tokens d’entrée lus dans le cache du fournisseur. Ils coûtent moins cher." },
+  { name: "input_tokens_details.cache_write_tokens", type: "integer", description: "Les tokens d’entrée écrits dans le cache. Présent seulement au-dessus de zéro." },
+  { name: "output_tokens_details.reasoning_tokens", type: "integer", description: "Les tokens de réflexion. Présent seulement quand le fournisseur les indique." },
+  { name: "billing_id", type: "string", description: "L’identifiant sous lequel l’appel est facturé. Présent seulement sur un appel facturé, absent sinon, jamais `null`." },
+]}/>
+
+Voir la [page des tarifs](/fr/pricing) pour le coût de chaque sorte de token.
+
+### Exemple
+
+<Sample id="responses-response"/>
+
+## Flux
+
+Avec `stream: true`, la passerelle répond en événements serveur. Les événements dans l’ordre, et un exemple de flux, sont sur la [page du flux](/fr/docs/streaming). Le dernier événement contient l’objet réponse entier, avec `usage`.
+
+## Erreurs
+
+<Statuses rows={[
+  { status: 400, code: "invalid_request", when: "Le corps n’est pas un objet JSON, ou `model` manque." },
+  { status: 400, code: "reasoning_effort_not_supported", when: "Le modèle ne liste pas ce `reasoning.effort`." },
+  { status: 400, code: "endpoint_not_supported_for_model", when: "Le modèle n’est pas un modèle de texte." },
+  { status: 400, code: "stream_not_supported", when: "`stream=true` sur la lecture d’une réponse qui n’a pas été créée avec `background`." },
+  { status: 400, code: "input_file_unsupported", when: "Un `file_url`, ou une partie fichier avec à la fois un id et des octets." },
+  { status: 400, code: "input_file_type_not_allowed", when: "Le fichier n’est ni un PDF, ni du texte brut, du Markdown, du CSV ou du JSON, ou une image est envoyée comme fichier." },
+  { status: 400, code: "input_file_too_large", when: "Un fichier ou une image dépasse 10 Mio, ou une image a plus de 16 millions de pixels." },
+  { status: 400, code: "input_file_text_too_long", when: "Le texte d’un fichier dépasse 256 Kio." },
+  { status: 400, code: "input_file_unreadable", when: "Base64 invalide, ou fichier illisible." },
+  { status: 401, when: "Pas de jeton, ou un jeton expiré ou faux. Le corps est `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "Le solde est épuisé." },
+  { status: 404, code: "model_not_found", when: "Ce modèle n’existe pas." },
+  { status: 404, code: "response_not_found", when: "`previous_response_id` désigne une réponse qui n’existe pas, a expiré ou n’est pas à vous." },
+  { status: 413, when: "Le corps dépasse 32 Mio." },
+  { status: 422, code: "model_output_invalid", when: "Le modèle a écrit un appel d’outil dont les arguments ne sont pas du JSON valide." },
+  { status: 429, when: "Plus de 30 requêtes par minute (le corps est `{\"error\": \"unauthorized\"}` ; lisez `Retry-After`)." },
+  { status: 429, code: "too_many_in_flight", when: "Trop d’appels en cours en même temps." },
+  { status: 429, code: "background_capacity", when: "La passerelle exécute déjà autant de réponses en arrière-plan qu’elle peut. Réessayez dans un instant." },
+  { status: 502, code: "provider_unavailable", when: "Le fournisseur du modèle est injoignable." },
+  { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
+  { status: 503, code: "response_store_unavailable", when: "Les réponses gardées n’ont pas pu être lues. Réessayez dans un instant." },
+  { status: 504, code: "provider_timeout", when: "Le fournisseur du modèle n’a pas répondu à temps." },
+]}/>
+
+Un refus du fournisseur du modèle garde son statut et son message. Voir la [page des erreurs](/fr/docs/errors) pour l’objet d’erreur et ce qu’il faut réessayer.
+
+## Limites
+
+<Limits rows={[
+  { name: "Requêtes", value: "30 par minute et par personne", over: "`429`, `Retry-After`" },
+  { name: "Appels en cours", value: "4 par personne", over: "`429` `too_many_in_flight`" },
+  { name: "Corps de la requête", value: "32 Mio", over: "`413`" },
+  { name: "Fichier ou image", value: "10 Mio chacun", over: "`400` `input_file_too_large`" },
+  { name: "Fenêtre de contexte", value: "`context_length` du modèle", over: "Le fournisseur refuse l’appel, ou la réponse est coupée." },
+  { name: "Sortie", value: "`max_completion_tokens` du modèle", over: "`status: incomplete`" },
+  { name: "Silence du fournisseur", value: "Plusieurs minutes", over: "`504` `provider_timeout`" },
+]}/>
+
+## Autres routes de cette API
+
+Ces routes sont à la même adresse et demandent le même jeton. Elles suivent l’API Responses d’OpenAI. Elles ne sont pas encore décrites champ par champ ici.
+
+<Table head={["Route", "Ce qu’elle fait"]} rows={[
+  ["`GET /responses/{response_id}`", "Lit une réponse gardée. Avec `stream=true` et `starting_after=N`, elle suit une réponse en arrière-plan sous forme d’événements."],
+  ["`DELETE /responses/{response_id}`", "Supprime une réponse gardée. Répond `{id, object, deleted: true}`."],
+  ["`GET /responses/{response_id}/input_items`", "Liste les éléments d’entrée d’une réponse gardée. Paramètres : `after`, `limit` (1 à 100, 20 par défaut), `order` (`asc` ou `desc`, `desc` par défaut)."],
+  ["`POST /responses/{response_id}/cancel`", "Arrête une réponse en arrière-plan. Toute autre réponse donne `400` `not_background`."],
+  ["`GET /responses/{response_id}/context`", "Dit quelle part de la fenêtre de contexte du modèle une conversation gardée utilise."],
+  ["`POST /responses/input_tokens`", "Compte les tokens d’entrée d’une requête sans l’exécuter. Il n’est pas facturé."],
+  ["`POST /responses/compact`", "Résume une longue conversation en un élément que vous pouvez renvoyer en entrée."],
+]}/>
+
+La réponse d’un autre compte est toujours `404 response_not_found`, jamais `403`.

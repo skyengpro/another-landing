@@ -1,0 +1,116 @@
+export const meta = {
+  title: "Models",
+  description: "GET /models and GET /models/{id}: list the models of the gateway with their limits, modalities, supported parameters and reasoning settings. No sign-in needed.",
+  eyebrow: "GET /models",
+  lead: "Lists the models you can call, and what each one takes. These two routes are public: no token needed. Use them to find the id to put in `model`.",
+};
+
+## List the models
+
+<Endpoint method="GET" path="/models" base="openai" auth="none" response="application/json"/>
+
+The call takes no query and no body. It answers `200` with every model of the gateway, in a stable order (by id). There is no paging.
+
+<Sample id="models-curl"/>
+
+### Response
+
+<Params rows={[
+  { name: "object", type: "string", description: "Always `list`." },
+  { name: "data", type: "array", description: "One model object per model (below)." },
+]}/>
+
+### The model object
+
+<Params rows={[
+  { name: "id", type: "string", description: "The id to send as `model`. The page of each model is at `/en/models/<id>`." },
+  { name: "object", type: "string", description: "Always `model`." },
+  { name: "created", type: "integer", description: "Unix time, in seconds, when the model was added." },
+  { name: "owned_by", type: "string", description: "Always `Another`." },
+  { name: "canonical_slug", type: "string", description: "A stable name for the model. It is the `id` when the model has no other." },
+  { name: "hugging_face_id", type: "string | null", description: "The model's id on Hugging Face, for an open-weight model." },
+  { name: "name", type: "string", description: "The name to show to people." },
+  { name: "description", type: "string", description: "One sentence about the model." },
+  { name: "context_length", type: "integer", description: "The size of the context window, in tokens: input and output together." },
+  { name: "architecture", type: "object", description: "What goes in and out (below)." },
+  { name: "pricing", type: "object", description: "The price of each kind of token and unit (below). The numbers are on the [pricing page](/en/pricing)." },
+  { name: "top_provider", type: "object", description: "`{context_length, max_completion_tokens, is_moderated}`: the context window of the provider, the most output tokens one answer may have, and whether the provider moderates content." },
+  { name: "per_request_limits", type: "object | null", description: "`{prompt_tokens, completion_tokens}` when a model has a limit per request, else `null`." },
+  { name: "supported_parameters", type: "string[]", description: "The request fields the model takes, such as `tools`, `temperature`, `text` and `reasoning`. A field not listed may be refused by the provider." },
+  { name: "default_parameters", type: "object", description: "The default values of some parameters, when the model has any. Often empty." },
+  { name: "reasoning", type: "object | null", description: "How the model thinks (below), or `null` when it does not." },
+  { name: "expiration_date", type: "string | null", description: "The date the model is retired, when one is announced." },
+  { name: "knowledge_cutoff", type: "string | null", description: "The date of the model's training data, when known." },
+  { name: "is_open_weight", type: "boolean", description: "Whether the model's weights are public." },
+  { name: "supported_voices", type: "null", description: "Always `null` for now." },
+]}/>
+
+`architecture`:
+
+<Params rows={[
+  { name: "modality", type: "string", description: "A short form, such as `text+file->text`." },
+  { name: "input_modalities", type: "string[]", description: "What the model reads: `text`, `image`, `file`, or `audio`." },
+  { name: "output_modalities", type: "string[]", description: "What the model writes: `text`, or for a speech model something else." },
+  { name: "tokenizer", type: "string", description: "The name of the tokenizer family, or `Other`." },
+  { name: "instruct_type", type: "string | null", description: "The prompt format family, when the model has one." },
+]}/>
+
+`pricing`: each value is a decimal string in US dollars, so that no digit is lost.
+
+<Params rows={[
+  { name: "prompt", type: "string", description: "Per input token." },
+  { name: "completion", type: "string", description: "Per output token, thinking tokens included." },
+  { name: "input_cache_read", type: "string", description: "Per input token read from the cache." },
+  { name: "input_cache_write", type: "string", description: "Per input token written to the cache. Left out when the model has no such price." },
+  { name: "internal_reasoning", type: "string", description: "Per thinking token, when it differs from `completion`. Left out otherwise." },
+  { name: "request", type: "string", description: "Per request. Left out when there is none." },
+  { name: "image", type: "string", description: "Per image. Left out when there is none." },
+  { name: "web_search", type: "string", description: "Per web search. Left out when there is none." },
+]}/>
+
+`reasoning`:
+
+<Params rows={[
+  { name: "mandatory", type: "boolean", description: "`true` when the model always thinks and the effort `none` does not turn it off." },
+  { name: "default_enabled", type: "boolean", description: "Whether the model thinks when you set no effort. Left out when not known." },
+  { name: "supported_efforts", type: "string[]", description: "The values of `reasoning.effort` the model takes. Left out when the model lists none. Another value is `400` `reasoning_effort_not_supported`." },
+  { name: "default_effort", type: "string", description: "The effort used when you set none. Left out when not known." },
+]}/>
+
+### Example
+
+<Sample id="models-response"/>
+
+## Read one model
+
+<Endpoint method="GET" path="/models/{id}" base="openai" auth="none" response="application/json"/>
+
+<Params rows={[
+  { name: "id", type: "string", required: true, description: "A model id, in the path. Ids contain dots, dashes and digits, such as `deepseek-v4.1-flash`." },
+]}/>
+
+The answer is one model object, as in the list.
+
+<Sample id="model-curl"/>
+
+An id that does not exist is `404` with `model_not_found`:
+
+<Sample id="model-not-found"/>
+
+## Errors
+
+<Statuses rows={[
+  { status: 404, code: "model_not_found", when: "`GET /models/{id}` names a model that does not exist." },
+]}/>
+
+The list itself has no error of its own. See the [errors page](/en/docs/errors) for the error object.
+
+## Limits
+
+<Limits rows={[
+  { name: "Sign-in", value: "None" },
+  { name: "Paging", value: "None: one answer holds every model" },
+  { name: "Body", value: "None" },
+]}/>
+
+The list changes when models are added or retired. Do not copy it into your code: read it, and cache it for a few minutes at most.

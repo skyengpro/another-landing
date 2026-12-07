@@ -28,8 +28,8 @@ npm run dev
 ```
 
 `npm run verify` type-checks, runs the content smoke test, and makes the production build.
-The site pre-renders the pages in `/en` and `/fr`. One small browser component highlights the
-visitor's operating system. It also asks `/api/releases`, which asks the downloads service, for the
+The site pre-renders the pages in `/en` and `/fr`. One small browser component, on the `/download` page, highlights the
+visitor's operating system. It asks `/api/releases`, which asks the downloads service, for the
 newest desktop installers.
 
 To refresh the model list the site uses as a fallback, run:

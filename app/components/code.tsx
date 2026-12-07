@@ -28,6 +28,7 @@ export function openCodeConfig(models: Model[]): string {
   }, null, 2);
 }
 
+// OpenCode's `cost` field is in USD, so this block stays in USD although the site shows XAF first. Do not convert it.
 const per = (perToken: string) => new Decimal(perToken).times(1_000_000).toSignificantDigits(4).toNumber();
 
 export function responsesCurl(model: string): string {

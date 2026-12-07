@@ -1,0 +1,116 @@
+export const meta = {
+  title: "Modèles",
+  description: "GET /models et GET /models/{id} : la liste des modèles avec leurs limites, modalités, paramètres et réglages de réflexion. Sans connexion.",
+  eyebrow: "GET /models",
+  lead: "Liste les modèles que vous pouvez appeler, et ce que prend chacun. Ces deux routes sont publiques : pas de jeton. Servez-vous-en pour trouver l’identifiant à mettre dans `model`.",
+};
+
+## Lister les modèles
+
+<Endpoint method="GET" path="/models" base="openai" auth="none" response="application/json"/>
+
+L’appel ne prend ni paramètre ni corps. Il répond `200` avec tous les modèles de la passerelle, dans un ordre stable (par id). Il n’y a pas de pagination.
+
+<Sample id="models-curl"/>
+
+### Réponse
+
+<Params rows={[
+  { name: "object", type: "string", description: "Toujours `list`." },
+  { name: "data", type: "array", description: "Un objet modèle par modèle (voir plus bas)." },
+]}/>
+
+### L’objet modèle
+
+<Params rows={[
+  { name: "id", type: "string", description: "L’identifiant à envoyer dans `model`. La page de chaque modèle est à `/fr/models/<id>`." },
+  { name: "object", type: "string", description: "Toujours `model`." },
+  { name: "created", type: "integer", description: "Heure Unix, en secondes, de l’ajout du modèle." },
+  { name: "owned_by", type: "string", description: "Toujours `Another`." },
+  { name: "canonical_slug", type: "string", description: "Un nom stable pour le modèle. C’est l’`id` quand le modèle n’en a pas d’autre." },
+  { name: "hugging_face_id", type: "string | null", description: "L’identifiant du modèle sur Hugging Face, pour un modèle à poids ouverts." },
+  { name: "name", type: "string", description: "Le nom à montrer aux gens." },
+  { name: "description", type: "string", description: "Une phrase sur le modèle." },
+  { name: "context_length", type: "integer", description: "La taille de la fenêtre de contexte, en tokens : entrée et sortie ensemble." },
+  { name: "architecture", type: "object", description: "Ce qui entre et sort (voir plus bas)." },
+  { name: "pricing", type: "object", description: "Le prix de chaque sorte de token et d’unité (voir plus bas). Les montants sont sur la [page des tarifs](/fr/pricing)." },
+  { name: "top_provider", type: "object", description: "`{context_length, max_completion_tokens, is_moderated}` : la fenêtre de contexte du fournisseur, le plus grand nombre de tokens de sortie d’une réponse, et si le fournisseur modère le contenu." },
+  { name: "per_request_limits", type: "object | null", description: "`{prompt_tokens, completion_tokens}` quand un modèle a une limite par requête, sinon `null`." },
+  { name: "supported_parameters", type: "string[]", description: "Les champs de requête que le modèle prend, comme `tools`, `temperature`, `text` et `reasoning`. Un champ absent de la liste peut être refusé par le fournisseur." },
+  { name: "default_parameters", type: "object", description: "Les valeurs par défaut de certains paramètres, quand le modèle en a. Souvent vide." },
+  { name: "reasoning", type: "object | null", description: "Comment le modèle réfléchit (voir plus bas), ou `null` quand il ne réfléchit pas." },
+  { name: "expiration_date", type: "string | null", description: "La date de retrait du modèle, quand elle est annoncée." },
+  { name: "knowledge_cutoff", type: "string | null", description: "La date des données d’entraînement du modèle, quand elle est connue." },
+  { name: "is_open_weight", type: "boolean", description: "Si les poids du modèle sont publics." },
+  { name: "supported_voices", type: "null", description: "Toujours `null` pour l’instant." },
+]}/>
+
+`architecture` :
+
+<Params rows={[
+  { name: "modality", type: "string", description: "Une forme courte, comme `text+file->text`." },
+  { name: "input_modalities", type: "string[]", description: "Ce que le modèle lit : `text`, `image`, `file` ou `audio`." },
+  { name: "output_modalities", type: "string[]", description: "Ce que le modèle écrit : `text`, ou autre chose pour un modèle de voix." },
+  { name: "tokenizer", type: "string", description: "Le nom de la famille de tokenizer, ou `Other`." },
+  { name: "instruct_type", type: "string | null", description: "La famille de format de prompt, quand le modèle en a une." },
+]}/>
+
+`pricing` : chaque valeur est une chaîne décimale en dollars US, pour qu’aucun chiffre ne se perde.
+
+<Params rows={[
+  { name: "prompt", type: "string", description: "Par token d’entrée." },
+  { name: "completion", type: "string", description: "Par token de sortie, tokens de réflexion compris." },
+  { name: "input_cache_read", type: "string", description: "Par token d’entrée lu dans le cache." },
+  { name: "input_cache_write", type: "string", description: "Par token d’entrée écrit dans le cache. Absent quand le modèle n’a pas ce prix." },
+  { name: "internal_reasoning", type: "string", description: "Par token de réflexion, quand il diffère de `completion`. Absent sinon." },
+  { name: "request", type: "string", description: "Par requête. Absent quand il n’y en a pas." },
+  { name: "image", type: "string", description: "Par image. Absent quand il n’y en a pas." },
+  { name: "web_search", type: "string", description: "Par recherche web. Absent quand il n’y en a pas." },
+]}/>
+
+`reasoning` :
+
+<Params rows={[
+  { name: "mandatory", type: "boolean", description: "`true` quand le modèle réfléchit toujours et que l’effort `none` ne l’arrête pas." },
+  { name: "default_enabled", type: "boolean", description: "Si le modèle réfléchit quand vous ne fixez aucun effort. Absent quand ce n’est pas connu." },
+  { name: "supported_efforts", type: "string[]", description: "Les valeurs de `reasoning.effort` que le modèle prend. Absent quand le modèle n’en liste aucune. Une autre valeur donne `400` `reasoning_effort_not_supported`." },
+  { name: "default_effort", type: "string", description: "L’effort utilisé quand vous n’en fixez aucun. Absent quand ce n’est pas connu." },
+]}/>
+
+### Exemple
+
+<Sample id="models-response"/>
+
+## Lire un modèle
+
+<Endpoint method="GET" path="/models/{id}" base="openai" auth="none" response="application/json"/>
+
+<Params rows={[
+  { name: "id", type: "string", required: true, description: "Un identifiant de modèle, dans le chemin. Les identifiants contiennent des points, des tirets et des chiffres, comme `deepseek-v4.1-flash`." },
+]}/>
+
+La réponse est un seul objet modèle, comme dans la liste.
+
+<Sample id="model-curl"/>
+
+Un identifiant qui n’existe pas donne `404` avec `model_not_found` :
+
+<Sample id="model-not-found"/>
+
+## Erreurs
+
+<Statuses rows={[
+  { status: 404, code: "model_not_found", when: "`GET /models/{id}` désigne un modèle qui n’existe pas." },
+]}/>
+
+La liste elle-même n’a pas d’erreur propre. Voir la [page des erreurs](/fr/docs/errors) pour l’objet d’erreur.
+
+## Limites
+
+<Limits rows={[
+  { name: "Connexion", value: "Aucune" },
+  { name: "Pagination", value: "Aucune : une réponse contient tous les modèles" },
+  { name: "Corps", value: "Aucun" },
+]}/>
+
+La liste change quand des modèles sont ajoutés ou retirés. Ne la copiez pas dans votre code : lisez-la, et gardez-la en cache quelques minutes au plus.

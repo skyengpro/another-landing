@@ -120,13 +120,13 @@ curl -s https://api.another.camer.digital/openai/v1/audio/transcriptions \
 - 30 requêtes par minute et par personne sur `/openai/v1`.
 - Séparément, 30 requêtes par minute et par personne sur `/anthropic/v1`.
 - Au-delà, la passerelle répond HTTP 429 avec un en-tête `Retry-After`. Attendez ce nombre de secondes, puis réessayez.
-- Les jetons d’accès durent 15 minutes. Rafraîchissez-les comme indiqué dans la section de connexion.
+- Les jetons d’accès durent 5 minutes. Rafraîchissez-les comme indiqué dans la section de connexion.
 
 <a id="billing" />
 
 ## Facturation
 
-Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les prix sont en USD par million de jetons, comme le montre le tableau ci-dessus.
+Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les prix sont en XAF (CEMAC) par million de jetons, avec l’USD à côté, comme le montre le tableau ci-dessus. Voir les [tarifs](/fr/pricing) et [nos fournisseurs](/fr/providers).
 
 - **Jetons d’entrée** : le prompt que vous envoyez.
 - **Jetons d’entrée en cache** : les jetons de prompt déjà vus récemment. Ils coûtent moins cher.

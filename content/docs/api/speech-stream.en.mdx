@@ -1,0 +1,83 @@
+export const meta = {
+  title: "Live speech",
+  description: "The live speech session: a WebSocket that takes audio as it is spoken and returns text per segment. Messages, limits and errors. Apps only.",
+  eyebrow: "WebSocket /speech/v1/stream",
+  lead: "Dictation as you speak: send audio over a WebSocket and receive text as each segment closes. This door is not open to third parties yet.",
+};
+
+<Endpoint method="GET" path="/stream" base="speech" auth="signed" request="WebSocket upgrade, then binary CBOR frames" response="binary CBOR frames"/>
+
+## Who can use it
+
+The session takes signed requests from Another apps only. It does not accept a bearer access token, and you cannot get one that works here. This page describes the protocol so that you can read what the apps do; it is not a way in. For transcription from your own code, use [audio transcriptions](/en/docs/api/audio-transcriptions), which takes a bearer token.
+
+## How a session goes
+
+1. The client opens the WebSocket. A client that is not signed in is refused with a plain `401`, with no upgrade. A person who already has the most sessions open (2 by default) is refused with `429` `too_many_sessions`.
+2. The client sends `start`. The gateway answers `ready`.
+3. The client sends `audio` messages as it records. The gateway sends `partial` messages for the open segment, and a `final` when a segment closes.
+4. The client sends `stop`, or closes the socket. The gateway sends the finals it still owes, then `done`, then closes.
+
+A client cancels by closing the socket. The gateway keeps no audio and no text: it holds one open segment in memory.
+
+## Frames
+
+Each frame is one binary WebSocket message holding a CBOR map with integer keys. Key `0` is the message type. A text frame, a value that is not a map, a key of the wrong type or an unknown type is answered with `error` `bad_message`. A key the tables do not name is ignored. The largest frame is 65536 bytes.
+
+### Messages from the client
+
+<Params rows={[
+  { name: "start (0: 1)", type: "map", description: "Always first. Keys: `1` `codec` (`\"opus\"` or `\"pcm16\"`), `2` `rate` (16000), `3` `channels` (1), `4` `language` (text, optional), `5` `model` (text, optional)." },
+  { name: "audio (0: 2)", type: "map", description: "Keys: `1` `seq`, a number that must grow with each message, and `2` the data: an array of Opus packets (byte strings), or one byte string of PCM when the codec is `pcm16`." },
+  { name: "stop (0: 3)", type: "map", description: "No other keys. The client has no more audio." },
+]}/>
+
+The audio is 16 kHz, mono. `pcm16` is signed 16-bit, little-endian. An Opus packet is usually 20 ms, and may not be over 4096 bytes. `model` is the id of a transcription model of the [model list](/en/docs/api/models); an unknown id, or a text model, is `bad_message`. Without `model`, the session uses the default speech model.
+
+### Messages from the gateway
+
+<Params rows={[
+  { name: "ready (0: 16)", type: "map", description: "Key `1` `max_secs`: how many seconds of audio the session takes." },
+  { name: "partial (0: 17)", type: "map", description: "Keys `1` `segment` (counts from 0) and `2` `text`: the text so far of the open segment. It may change. An empty partial is not sent." },
+  { name: "final (0: 18)", type: "map", description: "Keys `1` `segment` and `2` `text`: the text of a closed segment. It does not change." },
+  { name: "done (0: 19)", type: "map", description: "Keys `1` `billed_secs` and `2` `billing_id` (text, only when the call is billed). The last message of a session." },
+  { name: "error (0: 20)", type: "map", description: "Key `1` `code`: one of the codes below." },
+]}/>
+
+### Example
+
+<Sample id="speech-start"/>
+
+<Sample id="speech-answer"/>
+
+## Segments
+
+The gateway cuts the audio into 20 ms windows. A window that is quiet, with no segment open, is dropped. A segment closes after 600 ms of quiet, or at 15 seconds. About every second of new audio in the open segment, the gateway sends a `partial`. When the segment closes it sends the `final`.
+
+## Errors
+
+An `error` message carries one of these codes. Before `ready`, the gateway closes the socket after the error. After it, the gateway sends the finals it owes, then `error`, then `done`, then closes.
+
+<Statuses rows={[
+  { status: "error", code: "bad_message", when: "A frame that is not valid, a model that is not a transcription model, or a bad value." },
+  { status: "error", code: "bad_audio", when: "Audio that cannot be decoded." },
+  { status: "error", code: "out_of_credit", when: "The balance is spent." },
+  { status: "error", code: "speech_unavailable", when: "No transcription model is available, or the provider failed. The audio of the segment it could not read is not billed." },
+  { status: "error", code: "time_limit", when: "The session reached its length limit." },
+  { status: 401, when: "At the upgrade: the request is not signed in. There is no upgrade." },
+  { status: 429, code: "too_many_sessions", when: "At the upgrade: the person has too many sessions open. This is an HTTP answer, not a message." },
+]}/>
+
+## Limits
+
+<Limits rows={[
+  { name: "Session length", value: "120 seconds of audio", over: "`error` `time_limit`" },
+  { name: "Silence", value: "30 seconds without audio", over: "The finals owed, `done`, then close" },
+  { name: "Open sessions", value: "2 per person", over: "`429` `too_many_sessions`" },
+  { name: "Segment length", value: "15 seconds", over: "The segment closes and the next opens" },
+  { name: "Frame size", value: "65536 bytes", over: "`error` `bad_message`" },
+]}/>
+
+## Billing
+
+A session is billed by the second of audio the gateway decoded, not by the wall clock. The balance is checked at `start` and before each new minute. The seconds billed are in `done`. See the [pricing page](/en/pricing).

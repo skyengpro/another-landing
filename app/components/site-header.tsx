@@ -11,11 +11,13 @@ export default function SiteHeader({locale, path}: {locale: Locale; path: string
   const links = [
     {href: '/gateway', label: t.nav.gateway},
     {href: '/models', label: t.nav.models},
+    {href: '/pricing', label: t.nav.pricing},
+    {href: '/docs', label: t.nav.docs},
     {href: '/integrations', label: t.nav.integrations},
-    {href: '#downloads', label: t.nav.download},
+    {href: '/download', label: t.nav.download},
   ];
   const href = (target: string) => `/${locale}${target}`;
-  const active = (target: string) => !target.startsWith('#') && (path === target || path.startsWith(`${target}/`));
+  const active = (target: string) => (path === target || path.startsWith(`${target}/`));
   return <header className="hdr"><div className="wrap">
     <Link className="brand" href={`/${locale}`} aria-label={t.home}><Mark/>Another</Link>
     <nav className="nav" aria-label="Primary navigation">

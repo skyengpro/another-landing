@@ -1,0 +1,93 @@
+export const meta = {
+  title: "Streaming",
+  description: "How the Another LLM Gateway streams answers: the server-sent events of Responses, Messages and Chat Completions, in order, with examples.",
+  eyebrow: "Concepts",
+  lead: "A stream sends the answer as the model writes it. Each API streams in its own event format, so use the event list of the API you call.",
+};
+
+## How to ask for a stream
+
+| API | Ask with | Format |
+| --- | --- | --- |
+| [Responses](/en/docs/api/responses) | `"stream": true` | Server-sent events, `event:` and `data:` lines |
+| [Messages](/en/docs/api/anthropic-messages) | `"stream": true` | Server-sent events, in Anthropic's order |
+| [Chat Completions](/en/docs/api/chat-completions) (deprecated) | `"stream": true` | `data:` lines, ending with `data: [DONE]` |
+| [Live speech](/en/docs/api/speech-stream) | A WebSocket | Binary messages. Not open to third parties |
+
+A stream answers `200` with `Content-Type: text/event-stream`, `Cache-Control: no-cache` and `X-Accel-Buffering: no`. The last header tells proxies not to hold the events back. Send the request as usual, and read the body as it arrives: with curl, add `-N`. The official OpenAI and Anthropic SDKs read these streams for you.
+
+## Responses events
+
+Every event is a pair of lines, `event: <type>` and `data: <JSON>`, followed by a blank line. The JSON repeats the type in `type` and carries a `sequence_number` that starts at 0. The events of a plain text answer arrive in this order:
+
+<Events rows={[
+  { event: "response.created", when: "The first event. `response` holds the id, the model and `status: in_progress`." },
+  { event: "response.in_progress", when: "The same object again, to say work has started." },
+  { event: "response.output_item.added", when: "A new output item opens: a `message`, a `reasoning` item or a `function_call`. `output_index` is its place in `output`." },
+  { event: "response.content_part.added", when: "A text part opens inside a message." },
+  { event: "response.output_text.delta", when: "A piece of text, in `delta`. Many of these arrive. Join them in order." },
+  { event: "response.output_text.done", when: "The whole text of the part, in `text`." },
+  { event: "response.content_part.done", when: "The part is closed, with its full content." },
+  { event: "response.output_item.done", when: "The item is closed, with its full content." },
+  { event: "response.completed", when: "The last event of a good answer. `response` is the whole object, with `usage`." },
+]}/>
+
+<Sample id="responses-stream"/>
+
+Three more kinds of output come between the first events and the last:
+
+- **Reasoning.** A model that thinks sends its reasoning first, as an item of type `reasoning`: `response.output_item.added`, `response.reasoning_summary_part.added`, many `response.reasoning_summary_text.delta`, then `response.reasoning_summary_text.done`, `response.reasoning_summary_part.done` and `response.output_item.done`. The message follows.
+- **Tool calls.** A call to your function comes as one item of type `function_call`: `response.output_item.added`, one `response.function_call_arguments.delta` that holds all the arguments, `response.function_call_arguments.done`, then `response.output_item.done`. The gateway sends the arguments whole, not in pieces.
+- **Other endings.** A cut answer ends with `response.incomplete` instead of `response.completed`. `response.incomplete_details.reason` is `max_output_tokens` or `content_filter`. A failed answer ends with `response.failed`.
+
+Skip any event you do not know. A model can come from a provider that adds events of OpenAI's Responses reference, for example `response.reasoning_text.delta`.
+
+`usage.billing_id` is in the `response` of the last event, when the call was billed. The usage fields are in the [Responses reference](/en/docs/api/responses).
+
+## Messages events
+
+The Messages API streams in Anthropic's order:
+
+<Events rows={[
+  { event: "message_start", when: "The message, with empty `content` and zero counts." },
+  { event: "ping", when: "Right after the start, and again after 15 seconds without another event." },
+  { event: "content_block_start", when: "A block opens at `index`: `text`, `thinking` or `tool_use`." },
+  { event: "content_block_delta", when: "A piece of the block: `text_delta`, `thinking_delta` or `input_json_delta`." },
+  { event: "content_block_stop", when: "The block at `index` is closed." },
+  { event: "message_delta", when: "Once, near the end: `stop_reason`, `stop_sequence` and the whole `usage`." },
+  { event: "message_stop", when: "The last event." },
+]}/>
+
+The counts come in `message_delta`, not in `message_start`, because most providers count at the end. See the [Messages reference](/en/docs/api/anthropic-messages) for an example stream.
+
+## Chat Completions chunks
+
+The deprecated Chat Completions route sends `chat.completion.chunk` objects, one per `data:` line, then `data: [DONE]`:
+
+- the first chunk has `delta: {"role": "assistant", "content": ""}`;
+- text arrives as `delta.content`, reasoning as `delta.reasoning_content`, and a tool call whole in `delta.tool_calls`;
+- the last chunk has an empty `delta` and a `finish_reason`;
+- with `stream_options.include_usage`, one more chunk follows, with an empty `choices` and the `usage`.
+
+A line that starts with a colon, `: keep-alive`, is a comment sent after 15 seconds of silence. Readers of server-sent events ignore it. See the [Chat Completions reference](/en/docs/api/chat-completions).
+
+## Errors in a stream
+
+The status is `200` as soon as the stream starts, so a later failure is an event:
+
+<Table head={["API", "What you get", "What follows"]} rows={[
+  ["Responses", "`response.failed`, with `response.error`", "The stream ends."],
+  ["Messages", "`error`, with an Anthropic error object", "The stream ends, with no `message_stop`."],
+  ["Chat Completions", "A last `data:` line with an `error` object", "The stream ends, with no `[DONE]`."],
+]}/>
+
+A failure before the first byte is a normal HTTP error. See the [errors page](/en/docs/errors). A stream that ends with no final event was cut. Treat it as a failure and retry.
+
+## Closing a stream early
+
+You can close the connection at any time. The gateway stops sending, and the call is billed for the tokens the model had produced. Close the stream when you no longer read it: an open call counts against the [calls in flight](/en/docs/rate-limits) of the person.
+
+## Not available yet
+
+- **WebSocket mode of Responses.** The gateway serves it, but it is not reachable from outside the platform yet.
+- **The compact stream.** Sending `Accept: application/cbor-seq` to `POST /responses` asks for a compact binary stream. Its layout is not documented here yet. Use the server-sent events.
