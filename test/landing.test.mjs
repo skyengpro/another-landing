@@ -40,6 +40,16 @@ test('the releases route never answers 500: a lookup or a client that fails show
   assert.match(get, /console\.error\('downloads index failed'/);
 });
 
+test('/<locale>/download/<platform> forwards to the downloads service short link, for a known platform only', async () => {
+  const route = await readFile(new URL('../app/[locale]/download/[platform]/route.ts', import.meta.url), 'utf8');
+  assert.match(route, /\['linux', 'mac', 'windows'\]/);
+  assert.match(route, /platforms\.includes\(platform\)/);
+  assert.match(route, /status: 404/);
+  assert.match(route, /NextResponse\.redirect\(`\$\{origin\(\)\}\/download\/\$\{platform\}`, 307\)/);
+  const origin = await readFile(new URL('../app/downloads-origin.ts', import.meta.url), 'utf8');
+  assert.match(origin, /protocol === 'https:'/);
+});
+
 test('the root route chooses a supported locale', async () => {
   const proxy = await readFile(new URL('../proxy.ts', import.meta.url), 'utf8');
   assert.match(proxy, /accept-language/);
