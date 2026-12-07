@@ -1,4 +1,4 @@
-import {readFile, stat} from 'node:fs/promises';
+import {open} from 'node:fs/promises';
 import Decimal from 'decimal.js';
 
 // The price file: its shape, its checks and its reader. No other import, so a test can load it as it is (test/prices.test.mjs).
@@ -66,20 +66,31 @@ function warn(path: string, reason: string) {
 export async function readPrices(path: string | undefined, fallback: Prices): Promise<Prices> {
   if (!path) return fallback;
   try {
-    const info = await stat(path);
-    if (!info.isFile() || info.size > maxBytes) {
-      warn(path, 'not a regular file, or over 64 KiB');
-      return fallback;
+    // One handle for the check and the read, so the file cannot change between them.
+    const handle = await open(path, 'r');
+    try {
+      const info = await handle.stat();
+      if (!info.isFile() || info.size > maxBytes) {
+        warn(path, 'not a regular file, or over 64 KiB');
+        return fallback;
+      }
+      if (cached && cached.path === path && cached.mtimeMs === info.mtimeMs && cached.size === info.size) return cached.prices;
+      const bytes = await handle.readFile();
+      if (bytes.length > maxBytes) {
+        warn(path, 'over 64 KiB');
+        return fallback;
+      }
+      const parsed = parsePrices(JSON.parse(bytes.toString('utf8')));
+      if (!('prices' in parsed)) {
+        warn(path, parsed.error);
+        return fallback;
+      }
+      cached = {path, mtimeMs: info.mtimeMs, size: info.size, prices: parsed.prices};
+      warned = '';
+      return parsed.prices;
+    } finally {
+      await handle.close();
     }
-    if (cached && cached.path === path && cached.mtimeMs === info.mtimeMs && cached.size === info.size) return cached.prices;
-    const parsed = parsePrices(JSON.parse(await readFile(path, 'utf8')));
-    if (!('prices' in parsed)) {
-      warn(path, parsed.error);
-      return fallback;
-    }
-    cached = {path, mtimeMs: info.mtimeMs, size: info.size, prices: parsed.prices};
-    warned = '';
-    return parsed.prices;
   } catch (error) {
     warn(path, error instanceof SyntaxError ? 'not valid JSON' : 'cannot be read');
     return fallback;
