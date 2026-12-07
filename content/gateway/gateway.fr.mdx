@@ -1,0 +1,135 @@
+import SignIn from "../shared/sign-in.fr.mdx";
+
+export const meta = {
+  title: "Passerelle LLM",
+  description: "Appelez DeepSeek, Qwen et des modèles vocaux via une seule passerelle. Compatible OpenAI et Anthropic, connexion OAuth, paiement à l’usage sur votre solde.",
+  eyebrow: "Développeurs",
+  lead: "Une passerelle pour tous les modèles d’Another. Gardez le SDK OpenAI ou Anthropic que vous connaissez, avec votre propre connexion et un paiement à l’usage.",
+};
+
+## Ce que c’est
+
+La passerelle LLM est un point d’accès unique pour les modèles de chat, de raisonnement, de vision et de voix. Elle parle deux dialectes : la plupart des outils fonctionnent après avoir changé une seule URL.
+
+| Surface | URL de base | Routes principales |
+| --- | --- | --- |
+| OpenAI | `https://api.another.camer.digital/openai/v1` | `POST /responses`, `GET /models`, `POST /audio/transcriptions` |
+| Anthropic | `https://api.another.camer.digital/anthropic/v1` | `POST /messages`, `GET /models` |
+
+`GET /models` est public. Il ne demande aucun identifiant. `POST /chat/completions` répond encore, mais il est obsolète et ses réponses portent un en-tête `Deprecation`. Utilisez plutôt Responses.
+
+## La passerelle derrière Another
+
+Another est notre propre harnais. Il est actuellement en alpha. Les applications de bureau, mobile et web, ainsi que nos agents cloud, appellent les modèles uniquement par cette passerelle. Avec [l’application web](https://app.another.camer.digital), vous utilisez les mêmes modèles et les mêmes prix que sur cette page.
+
+<a id="models" />
+
+## Modèles et prix
+
+<PriceList />
+
+`deepseek-v4.1-flash` offre un contexte de 1 M de jetons et une réflexion optionnelle. `qwen3-235b-a22b-instruct-2507` offre un contexte de 262k et pas de réflexion. `qwen3-vl-2b-thinking` accepte les images et la vidéo. Les modèles vocaux sont `whisper-large-v3-turbo`, `whisper-large-v3-turbo-local`, `qwen3-asr-1.7b` et `voxtral-mini-3b`. Les modèles de synthèse vocale `kokoro-82m`, `chatterbox-multilingual` et `qwen3-tts` sont aussi listés, sans prix ni point d’accès pour l’instant.
+
+<a id="sign-in" />
+
+## Se connecter
+
+<SignIn />
+
+<a id="make-a-call" />
+
+## Faire un appel
+
+### Responses avec curl
+
+```sh
+curl -s https://api.another.camer.digital/openai/v1/responses \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "model": "deepseek-v4.1-flash",
+    "input": "Dis bonjour en une phrase."
+  }'
+```
+
+Pour régler la réflexion, ajoutez `"reasoning": {"effort": "low"}` à la requête.
+
+### SDK Python OpenAI
+
+```python
+import os
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="https://api.another.camer.digital/openai/v1",
+    api_key=os.environ["ANOTHER_TOKEN"],
+)
+
+response = client.responses.create(
+    model="deepseek-v4.1-flash",
+    input="Dis bonjour en une phrase.",
+)
+print(response.output_text)
+```
+
+### Streaming
+
+Avec `"stream": true`, la passerelle répond par des évènements serveur (SSE). Les principaux sont `response.created`, `response.output_text.delta` et `response.completed`.
+
+```sh
+curl -N https://api.another.camer.digital/openai/v1/responses \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "deepseek-v4.1-flash", "input": "Compte jusqu’à cinq.", "stream": true}'
+```
+
+### SDK Python Anthropic
+
+```python
+import os
+from anthropic import Anthropic
+
+client = Anthropic(
+    base_url="https://api.another.camer.digital/anthropic",
+    auth_token=os.environ["ANOTHER_TOKEN"],
+)
+
+message = client.messages.create(
+    model="deepseek-v4.1-flash",
+    max_tokens=512,
+    messages=[{"role": "user", "content": "Dis bonjour en une phrase."}],
+)
+print(message.content[0].text)
+```
+
+### Reconnaissance vocale
+
+Envoyez un fichier WAV en multipart. Il peut faire jusqu’à 25 Mio et 120 secondes.
+
+```sh
+curl -s https://api.another.camer.digital/openai/v1/audio/transcriptions \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -F model=whisper-large-v3-turbo \
+  -F file=@speech.wav
+```
+
+<a id="limits" />
+
+## Limites
+
+- 30 requêtes par minute et par personne sur `/openai/v1`.
+- Séparément, 30 requêtes par minute et par personne sur `/anthropic/v1`.
+- Au-delà, la passerelle répond HTTP 429 avec un en-tête `Retry-After`. Attendez ce nombre de secondes, puis réessayez.
+- Les jetons d’accès durent 15 minutes. Rafraîchissez-les comme indiqué dans la section de connexion.
+
+<a id="billing" />
+
+## Facturation
+
+Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les prix sont en USD par million de jetons, comme le montre le tableau ci-dessus.
+
+- **Jetons d’entrée** : le prompt que vous envoyez.
+- **Jetons d’entrée en cache** : les jetons de prompt déjà vus récemment. Ils coûtent moins cher.
+- **Écritures en cache** : facturées à 1,25 fois le prix d’entrée.
+- **Jetons de sortie** : la réponse. Les jetons de réflexion comptent comme sortie.
+- **Voix** : facturée à la seconde d’audio, arrondie au supérieur.

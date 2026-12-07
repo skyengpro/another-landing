@@ -1,0 +1,69 @@
+import SignIn from "../shared/sign-in.fr.mdx";
+
+export const meta = {
+  title: "Utiliser OpenCode avec Another",
+  description: "Lancez OpenCode, l’agent de code open source, sur les modèles d’Another. Connectez-vous, ajoutez un fournisseur à opencode.json, choisissez un modèle.",
+  eyebrow: "Intégrations",
+  lead: "OpenCode est un agent de code open source pour votre terminal. Pointez-le vers la passerelle d’Another et il tourne sur nos modèles.",
+  cardTitle: "OpenCode",
+  cardBody: "Lancez l’agent de code open source sur les modèles d’Another, avec des serveurs MCP.",
+};
+
+[OpenCode](https://opencode.ai) fonctionne avec tout point d’accès compatible OpenAI. La passerelle d’Another en est un. La configuration tient en trois étapes.
+
+## Étape 1. Se connecter
+
+<SignIn />
+
+## Étape 2. Ajouter le fournisseur
+
+Ajoutez ce fournisseur à `opencode.json`. Il liste chaque modèle disponible, avec ses limites et son coût.
+
+<OpenCodeConfig />
+
+Enregistrez le fichier à l’un de ces deux endroits :
+
+- À la racine de votre projet, sous le nom `opencode.json`. Il s’applique à ce projet seulement.
+- `~/.config/opencode/opencode.json`. Il s’applique partout.
+
+Le fichier lit votre jeton dans la variable d’environnement `ANOTHER_TOKEN` : aucun secret n’y figure.
+
+## Étape 3. Lancer OpenCode
+
+Démarrez OpenCode dans le shell où vous avez défini `ANOTHER_TOKEN` :
+
+```sh
+opencode
+```
+
+Tapez `/models` et choisissez un modèle Another, par exemple `deepseek-v4.1-flash`.
+
+## Ajoutez aussi des serveurs MCP
+
+OpenCode sait appeler des outils MCP. Ajoutez un bloc `mcp` au même `opencode.json`. Celui-ci contient un serveur distant et un serveur local :
+
+```json
+{
+  "mcp": {
+    "docs": {
+      "type": "remote",
+      "url": "https://mcp.example.com/mcp",
+      "enabled": true
+    },
+    "files": {
+      "type": "local",
+      "command": ["npx", "-y", "@modelcontextprotocol/server-filesystem", "."],
+      "enabled": true
+    }
+  }
+}
+```
+
+Pour aller plus loin, lisez [MCP avec Another](/fr/integrations/mcp).
+
+## Limites et conseils
+
+- Le jeton dure 15 minutes. Rafraîchissez-le comme à l’étape 1, puis redémarrez OpenCode pour qu’il lise la nouvelle valeur.
+- La passerelle autorise 30 requêtes par minute et par personne sur la surface OpenAI. Au-delà, vous recevez HTTP 429 avec `Retry-After`.
+- Pour `deepseek-v4.1-flash`, l’effort de raisonnement peut valoir `none`, `low`, `high` ou `max`.
+- Consultez [la page de la passerelle](/fr/gateway) pour les prix et la facturation.

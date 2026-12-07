@@ -1,0 +1,161 @@
+import Decimal from 'decimal.js';
+import snapshot from '@/content/models.snapshot.json';
+import {apiOrigin, type Locale} from './site';
+
+// The model list comes from the gateway's public `GET /openai/v1/models` (no credential), so the site shows what the gateway
+// serves now. A page asks again at most once an hour. When the gateway does not answer, the site uses the snapshot committed in
+// `content/models.snapshot.json` (`npm run models:sync` refreshes it), so a build never fails for want of the network.
+
+// `text`: a language model. `speech`: speech to text (audio in). `voice`: text to speech (audio out).
+export type Kind = 'text' | 'speech' | 'voice';
+
+export type Model = {
+  id: string;
+  name: string;
+  description: string;
+  kind: Kind;
+  contextLength: number;
+  maxOutputTokens: number;
+  inputModalities: string[];
+  outputModalities: string[];
+  reasoning: null | {mandatory: boolean; defaultEnabled: boolean; efforts: string[]; defaultEffort?: string};
+  parameters: string[];
+  openWeight: boolean;
+  huggingFaceId: string | null;
+  // USD per token, as the gateway writes it (a decimal string). Null for a speech or voice model, and for any model whose list
+  // price is all zero: a model is never shown as free because the gateway counts no tokens for it.
+  pricing: null | {input: string; cachedInput: string; output: string};
+  // USD per million seconds of audio, for a speech model.
+  audioPerMillionSeconds: string | null;
+};
+
+// The gateway's list prices a speech model at zero, since it counts no tokens. Its charged price per second is in the gateway's
+// price book (meter `audio.seconds`), copied here: USD per million seconds, read 2026-12-07. A speech model missing here shows
+// no price rather than a wrong one.
+export const audioPrices: Record<string, string> = {
+  'whisper-large-v3-turbo': '4.329',
+  'qwen3-asr-1.7b': '9.75',
+  'voxtral-mini-3b': '21.66671',
+  'whisper-large-v3-turbo-local': '2.1645',
+};
+
+type Raw = Record<string, unknown>;
+
+const isString = (value: unknown): value is string => typeof value === 'string';
+const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter(isString) : []);
+const positive = (value: string | null): boolean => value !== null && new Decimal(value).gt(0);
+const decimal = (value: unknown): string | null => {
+  if (!isString(value)) return null;
+  try {
+    const parsed = new Decimal(value);
+    return parsed.isFinite() && !parsed.isNegative() ? value : null;
+  } catch {
+    return null;
+  }
+};
+
+/** One entry of the gateway's list, checked field by field. An entry without an id, a name or a known shape is dropped. */
+export function normalise(raw: unknown): Model | null {
+  if (typeof raw !== 'object' || raw === null) return null;
+  const entry = raw as Raw;
+  const id = entry.id;
+  if (!isString(id) || !/^[a-z0-9][a-z0-9.\-]*$/.test(id) || !isString(entry.name)) return null;
+  const architecture = (entry.architecture ?? {}) as Raw;
+  const inputModalities = strings(architecture.input_modalities);
+  // Audio out (text to speech) is checked first: its modality `text->audio` does not start with `audio`.
+  const kind: Kind = strings(architecture.output_modalities).includes('audio') ? 'voice'
+    : isString(architecture.modality) && architecture.modality.startsWith('audio') ? 'speech' : 'text';
+  const top = (entry.top_provider ?? {}) as Raw;
+  const pricing = (entry.pricing ?? {}) as Raw;
+  const input = decimal(pricing.prompt);
+  const output = decimal(pricing.completion);
+  const cachedInput = decimal(pricing.input_cache_read) ?? input;
+  // An all-zero token price means "not priced", never "free".
+  const priced = kind === 'text' && input && output && cachedInput && (positive(input) || positive(output) || positive(cachedInput));
+  const reasoning = entry.reasoning && typeof entry.reasoning === 'object' ? (entry.reasoning as Raw) : null;
+  return {
+    id,
+    name: entry.name,
+    description: isString(entry.description) ? entry.description : '',
+    kind,
+    contextLength: typeof entry.context_length === 'number' ? entry.context_length : 0,
+    maxOutputTokens: typeof top.max_completion_tokens === 'number' ? top.max_completion_tokens : 0,
+    inputModalities,
+    outputModalities: strings(architecture.output_modalities),
+    reasoning: reasoning
+      ? {
+          mandatory: reasoning.mandatory === true,
+          defaultEnabled: reasoning.default_enabled === true,
+          efforts: strings(reasoning.supported_efforts),
+          defaultEffort: isString(reasoning.default_effort) ? reasoning.default_effort : undefined,
+        }
+      : null,
+    parameters: strings(entry.supported_parameters),
+    openWeight: entry.is_open_weight === true,
+    huggingFaceId: isString(entry.hugging_face_id) ? entry.hugging_face_id : null,
+    pricing: priced && input && output && cachedInput ? {input, cachedInput, output} : null,
+    audioPerMillionSeconds: kind === 'speech' ? audioPrices[id] ?? null : null,
+  };
+}
+
+const kindOrder: Record<Kind, number> = {text: 0, speech: 1, voice: 2};
+
+/** Text models first, cheapest output first; then speech to text, cheapest first; then voices, by name (none is priced yet). */
+function order(a: Model, b: Model): number {
+  if (a.kind !== b.kind) return kindOrder[a.kind] - kindOrder[b.kind];
+  const price = (model: Model) => new Decimal(model.pricing?.output ?? model.audioPerMillionSeconds ?? '1e9');
+  return price(a).comparedTo(price(b)) || a.name.localeCompare(b.name);
+}
+
+export function fromList(list: unknown): Model[] {
+  return (Array.isArray(list) ? list : []).map(normalise).filter((model): model is Model => model !== null).sort(order);
+}
+
+export const snapshotModels: Model[] = fromList(snapshot.data);
+
+export const revalidateSeconds = 3600;
+
+export async function getModels(): Promise<Model[]> {
+  try {
+    const response = await fetch(`${apiOrigin}/openai/v1/models`, {next: {revalidate: revalidateSeconds}, signal: AbortSignal.timeout(5000)});
+    if (!response.ok) return snapshotModels;
+    const models = fromList(((await response.json()) as {data?: unknown}).data);
+    return models.length > 0 ? models : snapshotModels;
+  } catch {
+    return snapshotModels;
+  }
+}
+
+export async function getModel(id: string): Promise<Model | undefined> {
+  return (await getModels()).find(model => model.id === id);
+}
+
+// ---- Formatting -------------------------------------------------------------------------------------------------------
+
+const intl: Record<Locale, string> = {en: 'en-US', fr: 'fr-FR'};
+
+export function usd(locale: Locale, value: Decimal.Value): string {
+  const amount = new Decimal(value).toSignificantDigits(4).toNumber();
+  return new Intl.NumberFormat(intl[locale], {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6}).format(amount);
+}
+
+/** USD per million tokens, from the gateway's USD per token. */
+export function perMillion(locale: Locale, perToken: string): string {
+  return usd(locale, new Decimal(perToken).times(1_000_000));
+}
+
+/** USD per hour of audio, from USD per million seconds. */
+export function perHour(locale: Locale, perMillionSeconds: string): string {
+  return usd(locale, new Decimal(perMillionSeconds).times(3600).dividedBy(1_000_000));
+}
+
+export function tokens(locale: Locale, count: number): string {
+  if (count >= 1_000_000 && count % 1_000_000 === 0) return `${count / 1_000_000}M`;
+  if (count >= 1000) return `${new Intl.NumberFormat(intl[locale], {maximumFractionDigits: 0}).format(count / 1000)}k`;
+  return String(count);
+}
+
+/** The lowest output price among the text models, for the summary lines. */
+export function cheapestOutput(models: Model[]): string | undefined {
+  return models.filter(m => m.pricing).map(m => m.pricing!.output).sort((a, b) => new Decimal(a).comparedTo(new Decimal(b)))[0];
+}
