@@ -335,12 +335,13 @@ test('fonts are self-hosted: next/font/local, woff2 in the repository, no font h
   for (const file of await walkFiles(new URL('../app/', import.meta.url), ['.tsx', '.ts', '.css'])) assert.doesNotMatch(await readFile(file, 'utf8'), /fonts\.googleapis\.com|fonts\.gstatic\.com|@import url\(/, file.pathname);
 });
 
-test('the tokens are in the Tailwind config and the stylesheet, with no radius and no shadow', async () => {
-  const config = await read('tailwind.config.js');
+test('the tokens are in the Tailwind theme and the stylesheet, with no radius and no shadow', async () => {
   const css = await read('app/styles.css');
-  for (const role of ['page:', 'panel:', 'ink:', 'muted:', 'hair:', 'block:', 'cyan:', 'mark:']) assert.ok(config.includes(role), role);
-  assert.match(config, /borderRadius: \{DEFAULT: '0'/);
-  assert.match(config, /fontFamily: \{sans: \['var\(--font-sans\)'/);
+  const theme = css.match(/@theme \{([\s\S]*?)\n\}/)?.[1] ?? '';
+  assert.ok(theme, 'the stylesheet has an @theme block');
+  for (const role of ['page', 'panel', 'ink', 'muted', 'hair', 'block', 'cyan', 'mark']) assert.ok(theme.includes(`--color-${role}: var(--`), role);
+  for (const radius of ['xs', 'sm', 'md', 'lg', 'xl', '2xl', '3xl', '4xl']) assert.match(theme, new RegExp(`--radius-${radius}: 0;`), radius);
+  assert.match(theme, /--font-sans: var\(--font-inter-tight\)/);
   assert.match(css, /--block:#345f36/);
   assert.match(css, /--block:#3f7542/);
   assert.match(css, /\* \{ border-radius: 0; \}/);
