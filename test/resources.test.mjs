@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {access, readFile} from 'node:fs/promises';
+import {access, readdir, readFile} from 'node:fs/promises';
 
 const read = path => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
 
@@ -39,19 +39,17 @@ test('every file the assets page lists exists under public/brand', async () => {
   assert.match(source, /another-\$\{design\}-on-\$\{surface\}/);
   const files = [];
   for (const design of ['mark', 'lockup']) for (const surface of ['light', 'dark']) {
-    files.push(`another-${design}-on-${surface}.svg`, `another-${design}-on-${surface}-512.png`, `another-${design}-on-${surface}-1024.png`);
+    files.push(`another-${design}-on-${surface}.svg`);
   }
   for (const file of files) await access(new URL(`../public/brand/${file}`, import.meta.url));
 });
 
-test('the SVG logos are self-contained and the PNGs have their stated size', async () => {
+test('every brand file is an SVG, and the SVG logos are self-contained', async () => {
   for (const file of ['another-mark-on-light.svg', 'another-lockup-on-dark.svg']) {
     const svg = await read(`public/brand/${file}`);
     assert.doesNotMatch(svg, /<text|font-family|<image|<script|href=/i, `${file} needs a font, an image or a script`);
   }
-  const png = await readFile(new URL('../public/brand/another-lockup-on-light-1024.png', import.meta.url));
-  assert.equal(png.readUInt32BE(16), 1024);
-  assert.equal(png.readUInt32BE(20), 256);
+  assert.deepEqual((await readdir(new URL('../public/brand/', import.meta.url))).filter(f => !f.endsWith('.svg')), []);
 });
 
 test('the privacy page carries the draft notice and a last-updated date, in both languages', async () => {

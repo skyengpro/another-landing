@@ -532,8 +532,7 @@ a.dl-card { color: var(--ink); }
 .res-asset h3 { margin: 0 0 8px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -.02em; }
 .res-asset .tablewrap { margin-top: 0; }
 .res-asset img { display: block; max-width: 100%; height: auto; }
-.res-asset .pv-mark { width: 96px; }
-.res-asset .pv-lockup { width: 240px; }
+.res-asset .res-mark.pv-mark { width: 96px; height: 96px; }
 .res-notice { margin: 0 0 32px; padding: 16px 20px; border: 1px solid var(--ink); border-left: 4px solid var(--mark); max-width: 780px; background: var(--panel); }
 .res-notice p { margin: 0 0 8px; }
 .res-notice p:last-child { margin-bottom: 0; }

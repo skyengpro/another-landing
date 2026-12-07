@@ -5,7 +5,7 @@ import path from 'node:path';
 // and checks that each one exists. Names: another-<design>-on-<surface>[-<px>].<ext>.
 export type Design = 'mark' | 'lockup';
 export type Surface = 'light' | 'dark';
-export type BrandFile = {file: string; format: 'SVG' | 'PNG'; width: number; height: number};
+export type BrandFile = {file: string; format: 'SVG'; width: number; height: number};
 
 const ratio: Record<Design, [number, number]> = {mark: [1, 1], lockup: [112, 28]};
 
@@ -13,8 +13,7 @@ export const designs: {design: Design; surface: Surface; files: BrandFile[]}[] =
   (['light', 'dark'] as const).map(surface => {
     const base = `another-${design}-on-${surface}`;
     const [w, h] = ratio[design];
-    const png = (px: number): BrandFile => ({file: `${base}-${px}.png`, format: 'PNG', width: px, height: Math.round(px * h / w)});
-    return {design, surface, files: [{file: `${base}.svg`, format: 'SVG', width: w, height: h} as BrandFile, png(512), png(1024)]};
+    return {design, surface, files: [{file: `${base}.svg`, format: 'SVG', width: w, height: h} as BrandFile]};
   }));
 
 /** The size of a file in public/brand/, in bytes. Read when the page is built. */

@@ -1,5 +1,6 @@
 import {resourcesUi} from '../../resources-i18n';
 import type {Locale} from '../../site';
+import {Lockup, LogoMark} from './brand';
 import {designs, fileSize, formatSize} from './assets';
 
 /** One block per design and surface: a preview on that surface, then each file with its format, dimensions, size and a download link. */
@@ -7,7 +8,7 @@ export function AssetsList({locale}: {locale: Locale}) {
   const t = resourcesUi[locale].assets;
   return <div className="wide res-assets">
     {designs.map(({design, surface, files}) => <section key={`${design}-${surface}`} className="res-asset" aria-labelledby={`a-${design}-${surface}`}>
-      <div className={`res-stage ${surface}`}><img src={`/brand/${files[0].file}`} alt="" className={design === 'mark' ? 'pv-mark' : 'pv-lockup'}/></div>
+      <div className={`res-stage ${surface}`}>{design === 'mark' ? <LogoMark className="pv-mark"/> : <Lockup/>}</div>
       <div>
         <h3 id={`a-${design}-${surface}`}>{t[design]}, {surface === 'light' ? t.onLight : t.onDark}</h3>
         <div className="tablewrap"><table>

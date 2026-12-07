@@ -44,7 +44,7 @@ export const resourcesUi = {
     assets: {
       mark: 'The mark', lockup: 'The mark and name', onLight: 'for light surfaces', onDark: 'for dark surfaces',
       format: 'Format', size: 'Size', file: 'File', download: 'Download', dimensions: 'Dimensions', vector: 'Vector', preview: 'Preview',
-      note: 'A PNG has a transparent background.',
+      note: 'An SVG has a transparent background and scales to any size.',
     },
   },
   fr: {
@@ -81,7 +81,7 @@ export const resourcesUi = {
     assets: {
       mark: 'La marque', lockup: 'La marque et le nom', onLight: 'pour surfaces claires', onDark: 'pour surfaces sombres',
       format: 'Format', size: 'Taille', file: 'Fichier', download: 'Télécharger', dimensions: 'Dimensions', vector: 'Vectoriel', preview: 'Aperçu',
-      note: 'Un PNG a un fond transparent.',
+      note: 'Un SVG a un fond transparent et s’adapte à toute taille.',
     },
   },
 } satisfies Record<Locale, unknown>;
