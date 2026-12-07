@@ -67,7 +67,7 @@ export default async function Page({params}: {params: Promise<{locale: string; m
       <OpenAppButton locale={locale}/>
       <Link className={secondaryButton} href={`/${locale}/models`}>{m.back}</Link>
     </PageIntro>
-    <div className="mx-auto mt-10 grid max-w-[860px] gap-12">
+    <div className="mx-auto mt-10 grid max-w-[860px] grid-cols-[minmax(0,1fr)] gap-12">
       <section aria-labelledby="facts"><h2 id="facts" className={`mb-4 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{t.facts}</h2>
         <dl className={`${card} m-0 overflow-hidden`}>
           <Fact term={m.id}><code className="font-mono text-[.92em]">{model.id}</code></Fact>
@@ -85,7 +85,7 @@ export default async function Page({params}: {params: Promise<{locale: string; m
         {voice ? <p className={muted}>{ui[locale].table.noPrice}</p> : speech
           ? model.audioPerMillionSeconds ? <dl className="m-0 grid gap-3 sm:grid-cols-3"><div className="rounded-2xl bg-[#e6ecdf] p-4 dark:bg-[#202b20]"><dt className={`text-[.78rem] font-bold ${muted}`}>{ui[locale].table.audio} · {t.perHour}</dt><dd className={`m-0 mt-1 text-[1.5rem] font-extrabold tracking-[-.04em] ${ink}`}>{perHour(locale, model.audioPerMillionSeconds)}</dd></div></dl> : <p className={muted}>{ui[locale].table.noPrice}</p>
           : model.pricing ? <dl className="m-0 grid gap-3 sm:grid-cols-3">{price(`${ui[locale].table.input} · ${t.perMillion}`, model.pricing.input)}{price(`${ui[locale].table.cached} · ${t.perMillion}`, model.pricing.cachedInput)}{price(`${ui[locale].table.output} · ${t.perMillion}`, model.pricing.output)}</dl> : <p className={muted}>{ui[locale].table.noPrice}</p>}
-        <p className={`mb-0 mt-3 text-[.84rem] ${muted}`}>{ui[locale].updated}</p>
+        {!voice && <p className={`mb-0 mt-3 text-[.84rem] ${muted}`}>{ui[locale].updated}</p>}
       </section>
       {note && <section aria-labelledby="best-for"><h2 id="best-for" className={`mb-4 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{m.bestFor}</h2><ul className={`m-0 grid list-disc gap-2 pl-6 leading-[1.6] ${muted}`}>{note.bestFor.map(item => <li key={item}>{item}</li>)}</ul></section>}
       <section aria-labelledby="call-it"><h2 id="call-it" className={`mb-3 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{m.tryIt}</h2>
