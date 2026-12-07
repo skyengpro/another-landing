@@ -63,7 +63,7 @@ function Cell({price}: {price: string}) {
 }
 
 function ModelName({model, locale}: {model: Model; locale: Locale}) {
-  return <th scope="row"><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link></th>;
+  return <th scope="row"><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link> <span className="mono muted">{model.id}</span></th>;
 }
 
 export default async function Page({params}: {params: Promise<{locale: string}>}) {

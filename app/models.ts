@@ -53,10 +53,10 @@ export const voicePrices: Record<string, string> = {
 type Raw = Record<string, unknown>;
 
 // The gateway may put where a model runs into its name, such as "(self-hosted)". The site never says who serves a model, so a
-// trailing parenthesis that does is dropped, and the one model that would then share a name with another gets its own.
+// trailing parenthesis that does is dropped. A name is the model's real name; two models that share one are told apart by their id,
+// which every table and page shows beside the name.
 const hostingSuffix = /\s*\((?:self-hosted|self hosted|hosted|local|on-prem|on-premises?)[^)]*\)\s*$/i;
-const displayNames: Record<string, string> = {'whisper-large-v3-turbo-local': 'Whisper Large v3 Turbo (batch)'};
-export const displayName = (id: string, name: string): string => displayNames[id] ?? name.replace(hostingSuffix, '');
+export const displayName = (name: string): string => name.replace(hostingSuffix, '');
 
 const isString = (value: unknown): value is string => typeof value === 'string';
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter(isString) : []);
@@ -92,7 +92,7 @@ export function normalise(raw: unknown): Model | null {
   const reasoning = entry.reasoning && typeof entry.reasoning === 'object' ? (entry.reasoning as Raw) : null;
   return {
     id,
-    name: displayName(id, entry.name),
+    name: displayName(entry.name),
     kind,
     contextLength: typeof entry.context_length === 'number' ? entry.context_length : 0,
     maxOutputTokens: typeof top.max_completion_tokens === 'number' ? top.max_completion_tokens : 0,

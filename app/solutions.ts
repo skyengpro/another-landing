@@ -52,16 +52,13 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'JSON is heavy for the calls themselves', body: 'Field names repeat in every request and response.'},
         ]},
         {label: 'What we did', title: 'How the gateway answers', note: 'Each row is built. The status says how far it reaches.', items: [
-          {title: 'A compact stream', body: 'A client that sends Accept: application/cbor-seq gets a compact binary stream instead of JSON events. It sends a header item at once, the answer’s text in batches, and a last item with the usage. The first token goes out at once, then the gateway flushes at least every 50 ms. It is meant for Another’s own apps, and its layout is not documented for other clients yet.', status: 'alpha'},
+          {title: 'A compact stream', body: 'A client that sends Accept: application/cbor-seq gets a compact binary stream instead of JSON events. It sends a header item at once, the answer’s text in batches, and a last item with the usage. It is meant for Another’s own apps, and its layout is not documented for other clients yet.', status: 'alpha'},
           {title: 'Chained turns', body: 'The gateway stores each response. A client sends only the new turn and the id of the previous response. Our agent runtime chains every interactive call this way.', status: 'alpha'},
           {title: 'Background responses', body: 'A client can start a response, then read it later, follow it as a stream, or cancel it. The answer does not depend on one connection staying open.', status: 'alpha'},
           {title: 'CBOR with short keys in our clients', body: 'Our generated clients speak CBOR with compact field keys instead of JSON. The download lookup of this very site works that way.', status: 'alpha'},
           {title: 'A WebSocket mode', body: 'A client can keep one WebSocket open and send each turn on it, instead of opening a new request each time. The gateway serves it, but it is not reachable from outside the platform yet.', status: 'development'},
         ]},
-        {label: 'The measurement', title: 'What we measured', note: 'One benchmark. Not a field study.', items: [
-          {title: 'About 10 KB instead of about 165 KB', body: 'For a 500-token answer, the compact stream took about 10,064 bytes on the wire. The Responses API event stream took about 165,289 bytes. That is roughly 94% less. The Chat Completions stream took about 178,754 bytes, and the Anthropic Messages stream about 97,591 bytes. The compact stream took about 10,000 bytes for each.', status: 'alpha'},
-          {title: 'How we measured', body: 'One desktop computer, an answer at 40 tokens a second, 16 tokens or 100 ms per batch. The test assumes 74 bytes of overhead for each flush. That figure is an assumption, not a measurement. The gateway now flushes the first token at once and then at least every 50 ms.'},
-          {title: 'Compression adds little', body: 'In the same benchmark, compression saved only about 7% more, so the compact stream is not compressed.'},
+        {label: 'The measurement', title: 'What we have not measured', note: 'We quote no figures.', items: [
           {title: 'What we have not measured', body: 'We have no field figures from real phones on real networks yet. We will not quote any until we do.'},
         ]},
         {label: 'Limits', title: 'What to know', note: 'Compact is a choice of the client.', items: [
@@ -201,16 +198,13 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'Le JSON est lourd pour les appels eux-mêmes', body: 'Les noms de champs se répètent dans chaque requête et chaque réponse.'},
         ]},
         {label: 'Ce que nous avons fait', title: 'La réponse de la passerelle', note: 'Chaque ligne est construite. L’état dit jusqu’où elle va.', items: [
-          {title: 'Un flux compact', body: 'Un client qui envoie Accept: application/cbor-seq reçoit un flux binaire compact au lieu d’événements JSON. Il envoie d’abord un élément d’en-tête, puis le texte de la réponse par lots, puis un dernier élément avec la consommation. Le premier token part tout de suite, puis la passerelle envoie au moins toutes les 50 ms. Il est destiné aux apps d’Another, et sa structure n’est pas encore documentée pour les autres clients.', status: 'alpha'},
+          {title: 'Un flux compact', body: 'Un client qui envoie Accept: application/cbor-seq reçoit un flux binaire compact au lieu d’événements JSON. Il envoie d’abord un élément d’en-tête, puis le texte de la réponse par lots, puis un dernier élément avec la consommation. Il est destiné aux apps d’Another, et sa structure n’est pas encore documentée pour les autres clients.', status: 'alpha'},
           {title: 'Des tours enchaînés', body: 'La passerelle conserve chaque réponse. Un client envoie seulement le nouveau tour et l’identifiant de la réponse précédente. Notre moteur d’agent enchaîne ainsi chaque appel interactif.', status: 'alpha'},
           {title: 'Des réponses en arrière-plan', body: 'Un client peut lancer une réponse, puis la lire plus tard, la suivre en flux ou l’annuler. La réponse ne dépend pas d’une connexion qui reste ouverte.', status: 'alpha'},
           {title: 'Du CBOR à clés courtes dans nos clients', body: 'Nos clients générés parlent CBOR avec des clés de champ compactes au lieu du JSON. La recherche de téléchargement de ce site fonctionne ainsi.', status: 'alpha'},
           {title: 'Un mode WebSocket', body: 'Un client peut garder un seul WebSocket ouvert et y envoyer chaque tour, au lieu d’ouvrir une nouvelle requête à chaque fois. La passerelle le sert, mais il n’est pas encore joignable depuis l’extérieur de la plateforme.', status: 'development'},
         ]},
-        {label: 'La mesure', title: 'Ce que nous avons mesuré', note: 'Un seul test. Pas une étude de terrain.', items: [
-          {title: 'Environ 10 Ko au lieu d’environ 165 Ko', body: 'Pour une réponse de 500 tokens, le flux compact pesait environ 10 064 octets sur le réseau. Le flux d’événements de l’API Responses pesait environ 165 289 octets, soit près de 94 % de moins. Le flux Chat Completions pesait environ 178 754 octets, et le flux Messages d’Anthropic environ 97 591 octets. Le flux compact pesait environ 10 000 octets dans chaque cas.', status: 'alpha'},
-          {title: 'Comment nous avons mesuré', body: 'Un ordinateur de bureau, une réponse à 40 tokens par seconde, des lots de 16 tokens ou 100 ms. Le test suppose 74 octets de surcharge par envoi. Ce chiffre est une hypothèse, pas une mesure. La passerelle envoie maintenant le premier token tout de suite, puis au moins toutes les 50 ms.'},
-          {title: 'La compression apporte peu', body: 'Dans le même test, la compression n’économisait qu’environ 7 % de plus : le flux compact n’est donc pas compressé.'},
+        {label: 'La mesure', title: 'Ce que nous n’avons pas mesuré', note: 'Nous ne citons aucun chiffre.', items: [
           {title: 'Ce que nous n’avons pas mesuré', body: 'Nous n’avons pas encore de chiffres de terrain venant de vrais téléphones sur de vrais réseaux. Nous n’en citerons aucun avant d’en avoir.'},
         ]},
         {label: 'Limites', title: 'À savoir', note: 'Le flux compact est un choix du client.', items: [

@@ -102,7 +102,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {label: 'What it is', title: 'A Kombi is a cloud agent', note: 'People see “Kombi”. The product pages and the documentation say “cloud agents”.', items: [
           {title: 'It runs in the cloud', body: 'A Kombi runs on Another’s servers, so your phone or laptop does not do the heavy work.'},
           {title: 'It uses the gateway', body: 'Its model calls go through the Another LLM Gateway and are charged to your Another balance. No model key sits in the agent.'},
-          {title: 'The name', body: 'Kombi is a friendly word for a buddy. The app shows “Kombi”, never “agent”, to ordinary users.'},
+          {title: 'The name', body: 'The app shows “Kombi”, never “agent”, to ordinary users.'},
         ]},
         {label: 'Who it is for', title: 'People who want work done without their device', note: 'We describe the design here. Not all of it is built.', items: [
           {title: 'Everyone who chats with Another', body: 'The web and phone apps use a cloud agent for chat. You do not choose where it runs.'},
@@ -133,7 +133,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
     },
     'on-prem-models': {
       path: '/products/on-prem-models',
-      status: 'alpha',
+      status: 'planned',
       name: 'On-prem model hosting',
       tag: 'Your hardware, one gateway',
       card: 'Models run on a client’s own hardware and served through the same gateway.',
@@ -231,7 +231,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {label: 'Ce que c’est', title: 'Un Kombi est un agent cloud', note: 'Les personnes voient « Kombi ». Les pages produit et la documentation disent « agents cloud ».', items: [
           {title: 'Il tourne dans le cloud', body: 'Un Kombi tourne sur les serveurs d’Another : votre téléphone ou votre ordinateur ne fait pas le gros du travail.'},
           {title: 'Il passe par la passerelle', body: 'Ses appels de modèle passent par la passerelle LLM d’Another et sont débités de votre solde Another. Aucune clé de modèle n’est dans l’agent.'},
-          {title: 'Le nom', body: 'Kombi est un mot familier pour un copain. L’app affiche « Kombi », jamais « agent », aux utilisateurs ordinaires.'},
+          {title: 'Le nom', body: 'L’app affiche « Kombi », jamais « agent », aux utilisateurs ordinaires.'},
         ]},
         {label: 'Pour qui', title: 'Qui veut du travail fait sans son appareil', note: 'Nous décrivons ici le design. Tout n’est pas construit.', items: [
           {title: 'Toute personne qui discute avec Another', body: 'Les apps web et téléphone utilisent un agent cloud pour le chat. Vous ne choisissez pas où il tourne.'},
@@ -262,7 +262,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
     },
     'on-prem-models': {
       path: '/products/on-prem-models',
-      status: 'alpha',
+      status: 'planned',
       name: 'Hébergement de modèles sur site',
       tag: 'Votre matériel, une passerelle',
       card: 'Des modèles qui tournent sur le matériel d’un client, servis par la même passerelle.',
