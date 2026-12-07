@@ -1,5 +1,6 @@
 import type {Metadata} from 'next';
 import {notFound} from 'next/navigation';
+import {mono, sans} from '../fonts';
 import QueryProvider from '../query-provider';
 import {siteUrl} from '../site';
 import '../styles.css';
@@ -25,5 +26,5 @@ export default async function LocaleLayout({
 }: Readonly<{children: React.ReactNode; params: Promise<{locale: string}>}>) {
   const {locale} = await params;
   if (!supportedLocales.includes(locale as (typeof supportedLocales)[number])) notFound();
-  return <html lang={locale}><body><QueryProvider>{children}</QueryProvider></body></html>;
+  return <html lang={locale} className={`${sans.variable} ${mono.variable}`}><body><QueryProvider>{children}</QueryProvider></body></html>;
 }

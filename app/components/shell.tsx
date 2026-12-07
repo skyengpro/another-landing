@@ -1,12 +1,14 @@
 import type {Locale} from '../site';
 import SiteFooter from './site-footer';
 import SiteHeader from './site-header';
+import {Skip} from './skip';
 
-/** The frame of an inner page: the header, one `main`, the footer. */
+/** The frame of an inner page: the header, one `main` inside the 12-column wrap, the footer. A wide child needs `min-w-0` or its own scroll box. */
 export default function Shell({locale, path, children}: {locale: Locale; path: string; children: React.ReactNode}) {
-  return <div className="mx-auto max-w-[1240px] overflow-hidden px-4 pt-[18px] sm:px-7 sm:pt-[26px]">
+  return <>
+    <Skip locale={locale}/>
     <SiteHeader locale={locale} path={path}/>
-    <main className="mt-3 sm:mt-[22px]">{children}</main>
+    <main id="main"><div className="wrap">{children}</div></main>
     <SiteFooter locale={locale}/>
-  </div>;
+  </>;
 }

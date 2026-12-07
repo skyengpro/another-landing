@@ -1,11 +1,15 @@
 import Decimal from 'decimal.js';
 import type {Model} from '../models';
-import {openaiBase} from '../site';
+import {ui} from '../i18n';
+import {openaiBase, type Locale} from '../site';
+import CopyButton from './copy-button';
 
-export function CodeBlock({code, label}: {code: string; label?: string}) {
-  return <figure className="my-5">
-    {label && <figcaption className="mb-2 font-mono text-[.78rem] font-bold text-[#617062] dark:text-[#b5c0b2]">{label}</figcaption>}
-    <pre className="max-w-full overflow-x-auto rounded-2xl bg-[#111710] p-5 text-[.86rem] leading-[1.6] text-[#e3ecdf]"><code>{code}</code></pre>
+/** A code box: a bar with the label and a Copy button, then the code. */
+export function CodeBlock({code, label, locale}: {code: string; label?: string; locale: Locale}) {
+  const m = ui[locale].model;
+  return <figure className="codebox m-0">
+    <div className="codebar"><span>{label ?? ''}</span><CopyButton text={code} label={m.copy} done={m.copied}/></div>
+    <pre tabIndex={0}><code>{code}</code></pre>
   </figure>;
 }
 

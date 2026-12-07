@@ -1,9 +1,8 @@
 import type {Metadata} from 'next';
-import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import Shell from '../../components/shell';
 import ModelTable from '../../components/model-table';
-import {Breadcrumbs, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../components/ui';
+import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../components/ui';
 import {ui} from '../../i18n';
 import type {Meta} from '../../mdx-meta';
 import {getModels} from '../../models';
@@ -30,14 +29,14 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
   if (!isLocale(locale)) notFound();
   const {Body, meta} = content[locale];
   const models = await getModels();
-  const PriceList = () => <ModelTable locale={locale} models={models}/>;
+  const PriceList = () => <div className="wide"><ModelTable locale={locale} models={models}/></div>;
   return <Shell locale={locale} path="/gateway">
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.gateway, path: '/gateway'}]}/>
     <PageIntro eyebrow={meta.eyebrow} title={meta.title} lead={meta.lead}>
       <OpenAppButton locale={locale}/>
-      <Link className={secondaryButton} href={`/${locale}/models`}>{words[locale].models}</Link>
+      <ButtonLink {...secondaryButton} href={`/${locale}/models`}>{words[locale].models}</ButtonLink>
     </PageIntro>
-    <article className="mx-auto mt-10 max-w-[860px]"><Body components={{PriceList}}/></article>
+    <article className="prose"><Body components={{PriceList}}/></article>
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'WebAPI', name: 'Another LLM Gateway', description: meta.description, documentation: `${siteUrl}/${locale}/gateway`, inLanguage: locale, provider: {'@type': 'Organization', name: 'Another', url: siteUrl}}}/>
   </Shell>;
 }

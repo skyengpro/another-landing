@@ -2,23 +2,54 @@ import Link from 'next/link';
 import {ui} from '../i18n';
 import {siteUrl, webAppUrl, type Locale} from '../site';
 
-export function Mark({small = false}: {small?: boolean}) {
-  return <span className={`grid shrink-0 bg-[#111710] shadow-[inset_0_0_0_1px_rgba(255,255,255,.04)] ${small ? 'h-7 w-7 gap-1 rounded-[10px] px-[5px] py-[7px]' : 'h-11 w-11 gap-[7px] rounded-[15px] px-[7px] py-[10px]'}`} aria-hidden="true"><i className="block rounded-full bg-[#f4f7ef]"/><i className="ml-auto block rounded-full bg-[#a9e2e5]"/></span>;
+/** The logo mark: a night square (the only rounded thing on the site, 7px) with two bars. */
+export function Mark() {
+  return <span className="logo" aria-hidden="true"><i/><i/></span>;
 }
 
-export function Eyebrow({children, cyan = false}: {children: React.ReactNode; cyan?: boolean}) {
-  return <p className={`m-0 flex items-center gap-2 text-[.72rem] font-extrabold uppercase tracking-[.13em] ${cyan ? 'text-[#a9e2e5]' : 'text-[#345f36] dark:text-[#9fd59c]'}`}>{children}</p>;
+/** A mono label: `00 / Another`, `Datasheet`. */
+export function Label({children, muted = false}: {children: React.ReactNode; muted?: boolean}) {
+  return <span className={`mono${muted ? ' muted' : ''}`}>{children}</span>;
 }
 
-export const primaryButton = 'inline-flex min-h-[48px] items-center gap-3 rounded-full bg-[#345f36] px-6 text-[.95rem] font-extrabold text-white no-underline shadow-[0_12px_24px_rgb(52_95_54_/_20%)] transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_30px_rgb(52_95_54_/_30%)] motion-reduce:transform-none';
-export const secondaryButton = 'inline-flex min-h-[48px] items-center gap-3 rounded-full border border-[#cfdbca] px-6 text-[.95rem] font-extrabold text-[#172019] no-underline transition hover:bg-[#e6ecdf] dark:border-[#344436] dark:text-[#f0f4eb] dark:hover:bg-[#202b20]';
-export const muted = 'text-[#617062] dark:text-[#b5c0b2]';
-export const ink = 'text-[#172019] dark:text-[#f0f4eb]';
-export const card = 'rounded-3xl border border-[#cfdbca] bg-white dark:border-[#344436] dark:bg-[#171f17]';
+// ---- The button: label cell | 1px rule | arrow cell (docs/content.md, "The button") ---------------------------------------
+// States are CSS (app/styles.css, `.btn`): default, hover, active, focus-visible, disabled and loading. A disabled button cannot be
+// hovered, pressed or focused; a loading button cannot be pressed (it is `aria-busy`) but keeps its place in the tab order.
 
-/** The leading call to action: the web app, in a new context but the same tab, so "back" returns here. */
-export function OpenAppButton({locale, className = primaryButton}: {locale: Locale; className?: string}) {
-  return <a className={className} href={webAppUrl} data-cta="web-app">{ui[locale].openApp}<span className="grid h-[24px] w-[24px] place-items-center rounded-full bg-white/15" aria-hidden="true">→</span></a>;
+type Variant = 'primary' | 'secondary';
+type Look = {variant?: Variant; size?: 'md' | 'sm'; icon?: 'arrow' | 'down' | 'index'; index?: string; loading?: boolean; className?: string};
+
+const arrowUp = <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square"><path d="M4 12L12 4M5 4h7v7"/></svg>;
+const arrowDown = <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square"><path d="M8 2v11M3.5 8.5L8 13l4.5-4.5"/></svg>;
+
+function classes({variant = 'primary', size = 'md', className}: Look) {
+  return `btn ${variant === 'primary' ? 'btn-primary' : 'btn-secondary'}${size === 'sm' ? ' sm' : ''}${className ? ` ${className}` : ''}`;
+}
+
+/** The two cells. The label is real text; the second cell is decoration (the arrow, an index, or the loading bars). */
+function Cells({icon = 'arrow', index, children}: Pick<Look, 'icon' | 'index'> & {children: React.ReactNode}) {
+  return <>
+    <span className="btn-label">{children}</span>
+    <span className="btn-cell" aria-hidden="true">{icon === 'index' ? <span className="idx">{index}</span> : icon === 'down' ? arrowDown : arrowUp}<span className="spin"><i/><i/><i/></span></span>
+  </>;
+}
+
+export function Button({variant, size, icon, index, loading, className, children, disabled, ...rest}: Look & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  return <button type="button" {...rest} className={classes({variant, size, className})} disabled={disabled} aria-busy={loading || undefined}><Cells icon={icon} index={index}>{children}</Cells></button>;
+}
+
+export function ButtonLink({variant, size, icon, index, loading, className, href, disabled, children, ...rest}: Look & {href: string; disabled?: boolean} & Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'>) {
+  const props = {...rest, className: classes({variant, size, className}), 'aria-busy': loading || undefined, ...(disabled ? {'aria-disabled': true as const, tabIndex: -1} : {})};
+  const cells = <Cells icon={icon} index={index}>{children}</Cells>;
+  return href.startsWith('/') ? <Link href={href} {...props}>{cells}</Link> : <a href={href} {...props}>{cells}</a>;
+}
+
+/** The secondary look, as props: `<ButtonLink {...secondaryButton} icon="down" href="#downloads">`. */
+export const secondaryButton = {variant: 'secondary'} as const;
+
+/** The leading call to action: the web app, in the same tab, so "back" returns here. */
+export function OpenAppButton({locale, size}: {locale: Locale; size?: 'md' | 'sm'}) {
+  return <ButtonLink href={webAppUrl} size={size} data-cta="web-app">{ui[locale].openApp}</ButtonLink>;
 }
 
 export function JsonLd({data}: {data: object}) {
@@ -29,24 +60,22 @@ export function JsonLd({data}: {data: object}) {
 export function Breadcrumbs({locale, trail}: {locale: Locale; trail: {name: string; path: string}[]}) {
   const items = [{name: 'Another', path: ''}, ...trail];
   return <>
-    <nav aria-label={ui[locale].breadcrumb} className={`mb-6 text-[.84rem] font-bold ${muted}`}>
-      <ol className="m-0 flex list-none flex-wrap items-center gap-1.5 p-0">{items.map((item, index) => <li key={item.path} className="flex items-center gap-1.5">{index > 0 && <span aria-hidden="true">/</span>}{index === items.length - 1 ? <span aria-current="page" className={ink}>{item.name}</span> : <Link className="no-underline hover:underline" href={`/${locale}${item.path}`}>{item.name}</Link>}</li>)}</ol>
+    <nav aria-label={ui[locale].breadcrumb} className="crumbs mono">
+      <ol>{items.map((item, index) => <li key={item.path}>{index > 0 && <span aria-hidden="true">/ </span>}{index === items.length - 1 ? <span aria-current="page">{item.name}</span> : <Link href={`/${locale}${item.path}`}>{item.name}</Link>}</li>)}</ol>
     </nav>
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: items.map((item, index) => ({'@type': 'ListItem', position: index + 1, name: item.name, item: `${siteUrl}/${locale}${item.path}`}))}}/>
   </>;
 }
 
-/** The head of an inner page: an eyebrow, the one `h1`, and a lead paragraph. */
+/** The head of an inner page: a mono eyebrow row, the one `h1` at display size, then the lead and the actions on the grid. */
 export function PageIntro({eyebrow, title, lead, children}: {eyebrow: React.ReactNode; title: string; lead: string; children?: React.ReactNode}) {
-  return <section className="relative isolate overflow-hidden rounded-[30px] border border-[#cfdbca]/80 bg-[#e6ecdf] px-[22px] py-[38px] dark:border-[#344436] dark:bg-[#202b20] sm:p-[clamp(40px,5vw,68px)]">
-    <div className="pointer-events-none absolute inset-0 -z-10 opacity-60 [background-image:linear-gradient(rgb(52_95_54_/_7%)_1px,transparent_1px),linear-gradient(90deg,rgb(52_95_54_/_7%)_1px,transparent_1px)] [background-size:36px_36px] [mask-image:linear-gradient(90deg,#000,transparent_72%)]"/>
-    <Eyebrow>{eyebrow}</Eyebrow>
-    <h1 className={`mb-0 mt-[.3em] max-w-[820px] text-[clamp(2.6rem,5.6vw,4.9rem)] font-extrabold leading-[.92] tracking-[-.065em] ${ink}`}>{title}</h1>
-    <p className={`mb-0 mt-5 max-w-[640px] text-[1.1rem] leading-[1.6] ${muted}`}>{lead}</p>
-    {children && <div className="mt-8 flex flex-col items-start gap-3.5 sm:flex-row sm:flex-wrap sm:items-center">{children}</div>}
+  return <section className="intro">
+    <div className="g hero-meta"><span className="mono m1">{eyebrow}</span></div>
+    <div className="g"><h1>{title}</h1></div>
+    <div className="g hero-body"><div className="lead"><p>{lead}</p></div>{children && <div className="acts">{children}</div>}</div>
   </section>;
 }
 
 export function AlphaBadge({locale}: {locale: Locale}) {
-  return <span className="rounded-full bg-[#c4f192] px-2 py-0.5 text-[.66rem] font-extrabold uppercase tracking-[.08em] text-[#1d441c]">{ui[locale].alpha}</span>;
+  return <span className="mono tagme">{ui[locale].alpha}</span>;
 }
