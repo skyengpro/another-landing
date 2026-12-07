@@ -12,4 +12,4 @@ section is one file. Last checked against the code on 2026-12-07.
 
 The other sections have no page yet. Add one when there is something true to write.
 
-How the parts work: [downloads](../downloads.md) and [deployment](../deployment.md).
+How the parts work: [sections](../sections.md), [downloads](../downloads.md) and [deployment](../deployment.md).
