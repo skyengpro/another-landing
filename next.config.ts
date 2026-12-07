@@ -5,7 +5,6 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   // Pages stay in `.tsx`; the long prose lives in `content/*.mdx` and is imported by them (docs/content.md).
   pageExtensions: ['ts', 'tsx', 'mdx'],
-  experimental: {useTypeScriptCli: false},
   // The generated downloads client (`npm run generate`) imports its own files as `./runtime.js`, which is TypeScript source
   // (`runtime.ts`). TypeScript resolves that; webpack needs the alias.
   webpack(config) {
