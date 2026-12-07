@@ -46,7 +46,7 @@ at 1280 by 2600 pixels: `chrome --headless=new --window-size=1280,2600 --virtual
 
 - A button without a link says "Coming soon". That is a platform the downloads service answered for and has no release of yet. It is
   never a link, so a visitor never reaches a 404. The same goes when the call fails: the 2.0.x index is `POST /public/rpc/procedure.downloadIndex`,
-  and an older service answers 404 there, so every platform says "Coming soon". Only the browser's own lookup of `/api/releases` can say "Temporarily unavailable".
+  and an older service answers 404 there, so every platform says "Coming soon". The route never answers 500: the client loads inside the guarded call, and any failure is logged (`downloads index failed`) and shown as "Coming soon". Only the browser's own lookup of `/api/releases` can say "Temporarily unavailable".
 - The hero no longer claims that a platform is available: the buttons say so, from the service's answer.
 - The tests in [landing.test.mjs](../test/landing.test.mjs) check that the route reads the downloads
   service only, and that no file of the site names an object storage address.
