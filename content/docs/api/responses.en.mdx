@@ -1,0 +1,191 @@
+export const meta = {
+  title: "Responses",
+  description: "POST /responses: send input to a model and get its answer as JSON or as a stream. Request fields, response object, errors and limits.",
+  eyebrow: "POST /responses",
+  lead: "The main endpoint. Send a model id and an input, and get the model's answer as one JSON object, or as server-sent events when you set stream to true. It follows OpenAI's Responses API.",
+};
+
+<Endpoint method="POST" path="/responses" base="openai" auth="required" request="application/json" response="application/json, or text/event-stream with stream: true"/>
+
+## Request
+
+The gateway reads only a few fields itself. It checks `model`, `reasoning.effort`, `stream`, `store`, `previous_response_id` and `background`, and it passes every other field of OpenAI's Responses API to the model's provider unchanged. A field that provider does not accept is refused by the provider. The `supported_parameters` of the [model list](/en/docs/api/models) names what each model takes.
+
+### Headers
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <access token>`. See [authentication](/en/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+  { name: "Accept", type: "string", required: false, description: "Leave it out. `application/cbor-seq` asks for the compact stream, which is not documented yet. Any other value gives JSON, or server-sent events when `stream` is true." },
+  { name: "OpenAI-Beta", type: "string", required: false, description: "Passed to the model provider. It is the only request header the gateway passes on." },
+]}/>
+
+### Body
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "A model id from the [model list](/en/docs/api/models), such as `deepseek-v4.1-flash`. A speech model is refused with `endpoint_not_supported_for_model`." },
+  { name: "input", type: "string | array", required: true, description: "The prompt: a string, or a list of input items (below). The model provider refuses a call with no input." },
+  { name: "instructions", type: "string", required: false, default: "none", description: "A system message put before the input. With `previous_response_id`, it is not carried over from the earlier response: send it again." },
+  { name: "stream", type: "boolean", required: false, default: "false", description: "`true` sends server-sent events. See [streaming](/en/docs/streaming)." },
+  { name: "reasoning", type: "object", required: false, description: "How much the model thinks. See the table below." },
+  { name: "max_output_tokens", type: "integer", required: false, default: "the model's limit", description: "The most tokens the answer may use, thinking included. The model's own limit is `top_provider.max_completion_tokens` in the model list. An answer cut by it has `status: incomplete`." },
+  { name: "temperature", type: "number", required: false, description: "Passed to the model provider." },
+  { name: "top_p", type: "number", required: false, description: "Passed to the model provider." },
+  { name: "tools", type: "array", required: false, description: "Functions the model may call: `{type: \"function\", name, description, parameters, strict}`. `parameters` is a JSON Schema. Only function tools are confirmed." },
+  { name: "tool_choice", type: "string | object", required: false, default: "auto", description: "`auto`, `required`, `none`, or `{type: \"function\", name}` to force one function." },
+  { name: "parallel_tool_calls", type: "boolean", required: false, default: "true", description: "Whether the model may call several functions in one turn." },
+  { name: "text", type: "object", required: false, description: "The output format, for example `{format: {type: \"json_schema\", name, schema}}`. Passed to the provider." },
+  { name: "previous_response_id", type: "string", required: false, description: "The `id` of an earlier response of your account, to continue its conversation without sending it again. An id that does not exist, has expired or belongs to someone else is `404` `response_not_found`. Reasoning items of earlier turns are not replayed." },
+  { name: "store", type: "boolean", required: false, default: "true", description: "Keep the response so that you can read it again and continue from it. `false` keeps nothing, and a later `previous_response_id` cannot name it. Stored responses are kept for a limited time, currently 60 days." },
+  { name: "background", type: "boolean", required: false, default: "false", description: "`true` answers at once with `status: queued` and runs the call on the gateway. Read the result with `GET /responses/{response_id}`. It needs `store` to stay true." },
+  { name: "prompt_cache_key", type: "string", required: false, description: "A key that groups calls with the same prefix, so they reach the same provider and reuse its cache." },
+]}/>
+
+### The `reasoning` object
+
+<Params rows={[
+  { name: "effort", type: "string", required: false, default: "the model's default", description: "How hard the model thinks. A model lists the values it takes in `reasoning.supported_efforts` of the model list; `deepseek-v4.1-flash` takes `none`, `low`, `high` and `max`. Another value is `400` `reasoning_effort_not_supported`, and the message lists the valid ones. A model that lists no efforts refuses none." },
+]}/>
+
+Some models always think (`reasoning.mandatory` is true in the model list). Thinking tokens are output tokens.
+
+### Input items
+
+When `input` is a list, each item is one of these:
+
+<Params rows={[
+  { name: "role", type: "string", required: true, description: "On a message item: `user`, `assistant`, `system` or `developer`." },
+  { name: "content", type: "string | array", required: true, description: "On a message item: text, or a list of parts (below)." },
+  { name: "type: \"function_call_output\"", type: "object", description: "The result of a function the model called, with `call_id` (the id of the call) and `output` (a string)." },
+  { name: "type: \"function_call\"", type: "object", description: "A call from an earlier answer, sent back when you replay the conversation yourself: `call_id`, `name`, `arguments`." },
+]}/>
+
+A content part is one of:
+
+<Params rows={[
+  { name: "input_text", type: "object", description: "`{type: \"input_text\", text}`." },
+  { name: "input_image", type: "object", description: "`{type: \"input_image\", image_url, detail}`. Send the picture as a base64 `data:` URL (PNG, JPEG or WebP; a GIF is turned into its first frame). Only for a model whose `input_modalities` has `image`. A link to a web address is not fetched for you." },
+  { name: "input_file", type: "object", description: "`{type: \"input_file\", file_data, filename}`. `file_data` is a base64 `data:` URL. For a model whose `input_modalities` has `file`, the gateway reads the file and sends its text. Allowed: PDF, plain text, Markdown, CSV and JSON, up to 10 MiB, and up to 256 KiB of text. A `file_url` is refused." },
+]}/>
+
+### Example
+
+<Sample id="responses-body"/>
+
+<Sample id="responses-curl"/>
+
+A call with a tool: the model answers with a `function_call` item, you run the function, then you continue the conversation with the result.
+
+<Sample id="responses-tools-body"/>
+
+<Sample id="responses-tools-output"/>
+
+<Sample id="responses-tools-next"/>
+
+A call with a picture, to a model that reads images:
+
+<Sample id="responses-image-body"/>
+
+## Response
+
+A call without `stream` answers `200` with a response object. The fields:
+
+<Params rows={[
+  { name: "id", type: "string", description: "`resp_` and 32 hexadecimal digits. Use it as `previous_response_id`, and to read the response again." },
+  { name: "object", type: "string", description: "Always `response`." },
+  { name: "created_at", type: "integer", description: "Unix time, in seconds." },
+  { name: "model", type: "string", description: "The model that answered." },
+  { name: "status", type: "string", description: "`completed`, `incomplete` (cut by `max_output_tokens` or a content filter), `failed`, or with `background`: `queued`, `in_progress`, `cancelled`." },
+  { name: "error", type: "object | null", description: "Set when `status` is `failed`: `{code, message}`." },
+  { name: "incomplete_details", type: "object | null", description: "Set when `status` is `incomplete`: `{reason}`, which is `max_output_tokens` or `content_filter`." },
+  { name: "output", type: "array", description: "The items the model wrote, in order (below)." },
+  { name: "usage", type: "object | null", description: "The token counts (below). `null` while the response is not finished." },
+  { name: "background, instructions, max_output_tokens, max_tool_calls, metadata, parallel_tool_calls, previous_response_id, reasoning, service_tier, store, temperature, text, tool_choice, tools, top_p, truncation", type: "any", description: "Your request's settings, repeated. A setting you left out shows OpenAI's default, or `null` where only the provider knows the value." },
+]}/>
+
+### Output items
+
+<Params rows={[
+  { name: "message", type: "object", description: "`{id, type: \"message\", status, role: \"assistant\", content}`. `content` is a list of `{type: \"output_text\", text, annotations}`. The answer is in `text`." },
+  { name: "reasoning", type: "object", description: "`{id, type: \"reasoning\", summary}`. `summary` is a list of `{type: \"summary_text\", text}`: the model's thinking, when it shares it. It comes before the message." },
+  { name: "function_call", type: "object", description: "`{id, type: \"function_call\", status, call_id, name, arguments}`. `arguments` is a JSON object written as a string. Run the function, then send its result as a `function_call_output` item with the same `call_id`." },
+]}/>
+
+### Usage
+
+<Params rows={[
+  { name: "input_tokens", type: "integer", description: "Tokens of the input, cached ones included." },
+  { name: "output_tokens", type: "integer", description: "Tokens of the output, thinking included." },
+  { name: "total_tokens", type: "integer", description: "The sum of the two." },
+  { name: "input_tokens_details.cached_tokens", type: "integer", description: "Input tokens read from the provider's cache. They cost less." },
+  { name: "input_tokens_details.cache_write_tokens", type: "integer", description: "Input tokens written to the cache. Only present when above zero." },
+  { name: "output_tokens_details.reasoning_tokens", type: "integer", description: "Thinking tokens. Only present when the provider says." },
+  { name: "billing_id", type: "string", description: "The id the call is billed under. Only present on a call that was billed, and left out otherwise, never `null`." },
+]}/>
+
+See the [pricing page](/en/pricing) for what each kind of token costs.
+
+### Example
+
+<Sample id="responses-response"/>
+
+## Streaming
+
+With `stream: true`, the gateway answers with server-sent events. The events in order, and an example stream, are on the [streaming page](/en/docs/streaming). The last event holds the whole response object, with `usage`.
+
+## Errors
+
+<Statuses rows={[
+  { status: 400, code: "invalid_request", when: "The body is not a JSON object, or `model` is missing." },
+  { status: 400, code: "reasoning_effort_not_supported", when: "The model does not list this `reasoning.effort`." },
+  { status: 400, code: "endpoint_not_supported_for_model", when: "The model is not a text model." },
+  { status: 400, code: "stream_not_supported", when: "`stream=true` on a read of a response that was not created with `background`." },
+  { status: 400, code: "input_file_unsupported", when: "A `file_url`, or a file part with both an id and bytes." },
+  { status: 400, code: "input_file_type_not_allowed", when: "The file is not a PDF, plain text, Markdown, CSV or JSON, or an image is sent as a file." },
+  { status: 400, code: "input_file_too_large", when: "A file or picture is over 10 MiB, or a picture has more than 16 million pixels." },
+  { status: 400, code: "input_file_text_too_long", when: "The text of a file is over 256 KiB." },
+  { status: 400, code: "input_file_unreadable", when: "Bad base64, or a file that cannot be read." },
+  { status: 401, when: "No token, or an expired or wrong one. The body is `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "The balance is spent." },
+  { status: 404, code: "model_not_found", when: "No such model." },
+  { status: 404, code: "response_not_found", when: "`previous_response_id` names a response that does not exist, expired or is not yours." },
+  { status: 413, when: "The body is over 32 MiB." },
+  { status: 422, code: "model_output_invalid", when: "The model wrote a tool call with arguments that are not valid JSON." },
+  { status: 429, when: "More than 30 requests a minute (the body is `{\"error\": \"unauthorized\"}`; read `Retry-After`)." },
+  { status: 429, code: "too_many_in_flight", when: "Too many calls running at once." },
+  { status: 429, code: "background_capacity", when: "The gateway runs as many background responses as it takes. Retry shortly." },
+  { status: 502, code: "provider_unavailable", when: "The model provider could not be reached." },
+  { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
+  { status: 503, code: "response_store_unavailable", when: "Stored responses could not be read. Retry shortly." },
+  { status: 504, code: "provider_timeout", when: "The model provider did not answer in time." },
+]}/>
+
+A refusal of the model provider keeps its status and message. See the [errors page](/en/docs/errors) for the error object and what to retry.
+
+## Limits
+
+<Limits rows={[
+  { name: "Requests", value: "30 per minute per person", over: "`429`, `Retry-After`" },
+  { name: "Calls in flight", value: "4 per person", over: "`429` `too_many_in_flight`" },
+  { name: "Request body", value: "32 MiB", over: "`413`" },
+  { name: "File or picture", value: "10 MiB each", over: "`400` `input_file_too_large`" },
+  { name: "Context window", value: "`context_length` of the model", over: "The provider refuses the call, or the answer is cut." },
+  { name: "Output", value: "`max_completion_tokens` of the model", over: "`status: incomplete`" },
+  { name: "Silence from the provider", value: "Several minutes", over: "`504` `provider_timeout`" },
+]}/>
+
+## Other routes of this API
+
+These routes work on the same address and need the same token. They follow OpenAI's Responses API. They are not described field by field here yet.
+
+<Table head={["Route", "What it does"]} rows={[
+  ["`GET /responses/{response_id}`", "Reads a stored response. With `stream=true` and `starting_after=N`, it follows a background response as events."],
+  ["`DELETE /responses/{response_id}`", "Deletes a stored response. Answers `{id, object, deleted: true}`."],
+  ["`GET /responses/{response_id}/input_items`", "Lists the input items of a stored response. Query: `after`, `limit` (1 to 100, 20 by default), `order` (`asc` or `desc`, `desc` by default)."],
+  ["`POST /responses/{response_id}/cancel`", "Stops a background response. Any other response is `400` `not_background`."],
+  ["`GET /responses/{response_id}/context`", "Says how much of the model's context window a stored conversation uses."],
+  ["`POST /responses/input_tokens`", "Counts the input tokens of a request without running it. It is not billed."],
+  ["`POST /responses/compact`", "Summarises a long conversation into one item you can send back as input."],
+]}/>
+
+Another account's response is always `404 response_not_found`, never `403`.

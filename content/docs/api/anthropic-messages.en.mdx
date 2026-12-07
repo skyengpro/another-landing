@@ -1,0 +1,155 @@
+export const meta = {
+  title: "Anthropic Messages",
+  description: "POST /messages on the Anthropic-compatible base URL: request fields, content blocks, answer, stream events, errors and limits.",
+  eyebrow: "POST /anthropic/v1/messages",
+  lead: "Anthropic's Messages API, so that a client built on an Anthropic SDK can call any model of the gateway. Set the SDK's base URL, and send a bearer token.",
+};
+
+<Endpoint method="POST" path="/messages" base="anthropic" auth="required" request="application/json" response="application/json, or text/event-stream with stream: true"/>
+
+## How it works
+
+The gateway turns a Messages request into its one internal request, which is the same as a [Responses](/en/docs/api/responses) call. So the models, limits, balance check and billing are the same on both routes. The answer is turned back into Anthropic's shapes.
+
+The gateway reads no `x-api-key`, `anthropic-version` or `anthropic-beta` header. With an Anthropic SDK, pass the access token as the SDK's auth token, so that it sends `Authorization: Bearer`:
+
+<Sample id="python-anthropic"/>
+
+## Request
+
+### Headers
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <access token>`. See [authentication](/en/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+]}/>
+
+### Body
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "A model id from the [model list](/en/docs/api/models). An unknown model is `404` `not_found_error`." },
+  { name: "max_tokens", type: "integer", required: true, description: "The most output tokens, thinking included. `0` is refused." },
+  { name: "messages", type: "array", required: true, description: "The conversation: `{role, content}` items. `content` is a string or a list of content blocks (below)." },
+  { name: "system", type: "string | array", required: false, description: "A system prompt: a string, or a list of text blocks, joined by a blank line." },
+  { name: "stream", type: "boolean", required: false, default: "false", description: "`true` answers with server-sent events." },
+  { name: "temperature", type: "number", required: false, description: "Passed on as it is." },
+  { name: "top_p", type: "number", required: false, description: "Passed on as it is." },
+  { name: "stop_sequences", type: "string[]", required: false, description: "Up to 16 sequences of 1 to 256 bytes. The gateway cuts the answer at the first one and sets `stop_reason` to `stop_sequence`." },
+  { name: "tools", type: "array", required: false, description: "Custom tools: `{name, description, input_schema}`. `input_schema` is a JSON Schema." },
+  { name: "tool_choice", type: "object", required: false, description: "`{type: \"auto\"}`, `{type: \"any\"}`, `{type: \"none\"}`, or `{type: \"tool\", name}`. `disable_parallel_tool_use: true` stops the model from making several calls in one turn." },
+  { name: "thinking", type: "object", required: false, description: "`{type: \"enabled\"}` or `{type: \"adaptive\"}` asks the model for its thinking text. `display: \"omitted\"` hides it. `disabled` asks for none. `budget_tokens` is not used." },
+  { name: "output_config.effort", type: "string", required: false, description: "How hard the model thinks: a value of `reasoning.supported_efforts` in the model list. Another value is `400` `reasoning_effort_not_supported`." },
+]}/>
+
+These fields are accepted and dropped: `metadata`, `top_k`, `service_tier`, `speed`, `cache_control`, `inference_geo`, `diagnostics`. These are refused with `400` `invalid_request_error`: `output_config.format`, `container`, `mcp_servers`, `context_management`.
+
+### Content blocks
+
+<Params rows={[
+  { name: "text", type: "object", description: "`{type: \"text\", text}`. In a user or assistant message." },
+  { name: "image", type: "object", description: "`{type: \"image\", source}`, in a user message. `source` is base64 data or a URL. Only for a model whose `input_modalities` has `image`." },
+  { name: "tool_use", type: "object", description: "`{type: \"tool_use\", id, name, input}`, in an assistant message: a call from an earlier answer, sent back." },
+  { name: "tool_result", type: "object", description: "`{type: \"tool_result\", tool_use_id, content}`, in a user message: the result of a call. Text content only. `is_error` is not carried: the model sees only the text." },
+  { name: "thinking, redacted_thinking", type: "object", description: "Accepted in an assistant message and dropped." },
+]}/>
+
+`document`, `search_result`, server tool blocks and an image inside a `tool_result` are refused. A message with the role `system` adds its text to the system prompt.
+
+### Example
+
+<Sample id="messages-body"/>
+
+<Sample id="messages-curl"/>
+
+## Response
+
+A call without `stream` answers `200` with a message.
+
+<Params rows={[
+  { name: "id", type: "string", description: "`msg_` and a random id." },
+  { name: "type", type: "string", description: "Always `message`." },
+  { name: "role", type: "string", description: "Always `assistant`." },
+  { name: "model", type: "string", description: "The model id you sent." },
+  { name: "content", type: "array", description: "Blocks in the order the model wrote them: `text` and `tool_use`. A `thinking` block comes first when you asked for thinking and the model shared it; its `signature` is empty. The `input` of a `tool_use` block is an object." },
+  { name: "stop_reason", type: "string", description: "`end_turn`, `tool_use` (the answer made a call), `max_tokens` (out of output tokens or context), `refusal` (a content filter), or `stop_sequence`." },
+  { name: "stop_sequence", type: "string | null", description: "The sequence that stopped the answer, when `stop_reason` is `stop_sequence`." },
+  { name: "usage", type: "object", description: "The token counts (below)." },
+]}/>
+
+### Usage
+
+<Params rows={[
+  { name: "input_tokens", type: "integer", description: "Input tokens, not counting the ones read from or written to the cache." },
+  { name: "cache_read_input_tokens", type: "integer", description: "Input tokens read from the provider's cache." },
+  { name: "cache_creation_input_tokens", type: "integer", description: "Input tokens written to the cache." },
+  { name: "output_tokens", type: "integer", description: "Output tokens, thinking included." },
+  { name: "output_tokens_details.thinking_tokens", type: "integer", description: "Thinking tokens. Only present when the provider says." },
+  { name: "billing_id", type: "string", description: "The id the call is billed under. Left out when the call is not billed, never `null`." },
+]}/>
+
+A provider that gives no count gives zeros.
+
+### Example
+
+<Sample id="messages-response"/>
+
+## Streaming
+
+With `stream: true` the answer is `text/event-stream`. Each event has an `event:` line with its type and a `data:` line with JSON. The events, in order:
+
+<Events rows={[
+  { event: "message_start", when: "Once, first. The message with an empty `content` and zero counts." },
+  { event: "ping", when: "After `message_start`, and again after 15 seconds of silence." },
+  { event: "content_block_start", when: "For each block. `index` is its place in the final `content`." },
+  { event: "content_block_delta", when: "The block's content: `text_delta`, `thinking_delta` or `input_json_delta`. A tool call comes whole, in one `input_json_delta`." },
+  { event: "content_block_stop", when: "Ends the block." },
+  { event: "message_delta", when: "Once, with `stop_reason`, `stop_sequence` and the full `usage`, `billing_id` included. The counts are here, not in `message_start`." },
+  { event: "message_stop", when: "Ends the stream." },
+]}/>
+
+<Sample id="messages-stream"/>
+
+If the model provider fails after the stream began, the last event is `error`, and no `message_stop` follows:
+
+<Sample id="error-stream-messages"/>
+
+See [streaming](/en/docs/streaming) for how to read a stream.
+
+## Errors
+
+Every refusal has Anthropic's error body. `error.type` follows Anthropic's table, and the gateway's own code is in `error.details.error_code`.
+
+<Sample id="messages-error"/>
+
+<Statuses rows={[
+  { status: 400, type: "invalid_request_error", code: "invalid_request", when: "The body is not a Messages request, or has a field the gateway refuses." },
+  { status: 400, type: "invalid_request_error", code: "reasoning_effort_not_supported", when: "The model does not list this effort." },
+  { status: 401, type: "authentication_error", when: "No token, or an expired or wrong one. The edge answers `{\"error\": \"unauthorized\"}` before the gateway sees the call." },
+  { status: 402, type: "billing_error", code: "budget_exhausted", when: "The balance is spent." },
+  { status: 404, type: "not_found_error", code: "model_not_found", when: "No such model." },
+  { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
+  { status: 502, type: "api_error", code: "provider_unavailable", when: "The model provider could not be reached." },
+  { status: 503, type: "api_error", code: "budget_unavailable", when: "The balance could not be read." },
+  { status: 504, type: "timeout_error", code: "provider_timeout", when: "The model provider did not answer in time." },
+]}/>
+
+A refusal of the model provider, such as its own `429`, keeps its status and message, and has no `error_code`. A status Anthropic's table does not list is `invalid_request_error` below 500 and `api_error` from 500. See the [errors page](/en/docs/errors).
+
+## Limits
+
+<Limits rows={[
+  { name: "Requests", value: "30 per minute per person", over: "`429`, `Retry-After`" },
+  { name: "Stop sequences", value: "16, of 1 to 256 bytes each", over: "`400` `invalid_request_error`" },
+  { name: "Context window and output", value: "`context_length` and `max_completion_tokens` of the model", over: "The provider refuses the call, or `stop_reason` is `max_tokens`." },
+]}/>
+
+## Not supported
+
+- Prompt caching: `cache_control` is dropped. A provider may still cache by itself, and its reads and writes are reported.
+- Message batches, token counting and the Files API.
+- Server tools (web search, web fetch, code execution, computer use), MCP servers, containers and context management.
+- Structured output (`output_config.format`), citations, documents and search results.
+- Thinking as Anthropic signs it: thinking text comes back as a `thinking` block with an empty signature, and a thinking block you send back is dropped.
+- The compact stream. Use [Responses](/en/docs/api/responses) for it.
+
+Also on this base URL: [the model list](/en/docs/api/anthropic-models).
