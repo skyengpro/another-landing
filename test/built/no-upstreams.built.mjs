@@ -34,10 +34,29 @@ test('no built page names an upstream, links /providers or shows USD', async () 
   }
 });
 
+// Removes every element of the given names, with its content, by scanning for the tags (case-insensitive), and then every other tag.
+function visibleText(html, dropped) {
+  let text = html;
+  for (const name of dropped) {
+    for (let lower = text.toLowerCase(), start = lower.indexOf(`<${name}`); start !== -1; lower = text.toLowerCase(), start = lower.indexOf(`<${name}`)) {
+      const close = lower.indexOf(`</${name}`, start);
+      const end = close === -1 ? -1 : lower.indexOf('>', close);
+      text = text.slice(0, start) + ' ' + (end === -1 ? '' : text.slice(end + 1));
+      if (end === -1) break;
+    }
+  }
+  let out = '';
+  let inTag = false;
+  for (const char of text) {
+    if (char === '<') { inTag = true; out += ' '; } else if (char === '>' && inTag) inTag = false; else if (!inTag) out += char;
+  }
+  return out;
+}
+
 // Code samples (<pre>) are left out: a shell sample such as awk's `$2` is code, not a price.
 test('no built page shows a dollar price', async () => {
   for (const page of pages.filter(file => file.pathname.endsWith('.html'))) {
-    const visible = (await readFile(page, 'utf8')).replace(/<script[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<pre[\s\S]*?<\/pre>/g, ' ').replace(/<[^>]+>/g, ' ');
+    const visible = visibleText(await readFile(page, 'utf8'), ['script', 'style', 'pre']);
     assert.ok(!/\$\s?\d|\d\s?\$/.test(visible), `${page.pathname} shows a dollar price`);
   }
 });
