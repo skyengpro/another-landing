@@ -13,6 +13,8 @@ desktop apps, and pages for the LLM gateway, the models and their prices, and th
   page per model (`/en/models/<id>`).
 - **Integrations** (`/en/integrations`): guides for OpenCode and MCP.
 
+What is coming next: [ROADMAP.md](ROADMAP.md).
+
 ## Install
 
 Use Node 22 or newer, then run:
