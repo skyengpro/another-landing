@@ -1,6 +1,6 @@
 import Shell from '../shell';
 import {Breadcrumbs, PageIntro} from '../ui';
-import {docsUi} from '../../docs-i18n';
+import {ui} from '../../i18n';
 import type {DocSlug} from '../../sections';
 import type {Locale} from '../../site';
 import {Pager, Sidebar, Toc, type Titles} from './nav';
@@ -13,8 +13,7 @@ export default function DocsFrame({locale, path, current, titles, title, eyebrow
   locale: Locale; path: string; current?: DocSlug; titles: Titles; title: string; eyebrow: string; lead: string;
   toc: {id: string; title: string}[]; children: React.ReactNode;
 }) {
-  const t = docsUi[locale];
-  const trail = [{name: t.eyebrow, path: '/docs'}, ...(current ? [{name: title, path: `/docs/${current}`}] : [])];
+  const trail = [{name: ui[locale].nav.docs, path: '/docs'}, ...(current ? [{name: title, path: `/docs/${current}`}] : [])];
   return <Shell locale={locale} path={path}>
     <Breadcrumbs locale={locale} trail={trail}/>
     <PageIntro eyebrow={eyebrow} title={title} lead={lead}/>

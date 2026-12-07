@@ -120,7 +120,7 @@ curl -s https://api.another.camer.digital/openai/v1/audio/transcriptions \
 - 30 requêtes par minute et par personne sur `/openai/v1`.
 - Séparément, 30 requêtes par minute et par personne sur `/anthropic/v1`.
 - Au-delà, la passerelle répond HTTP 429 avec un en-tête `Retry-After`. Attendez ce nombre de secondes, puis réessayez.
-- Les jetons d’accès durent 15 minutes. Rafraîchissez-les comme indiqué dans la section de connexion.
+- Les jetons d’accès durent 5 minutes. Rafraîchissez-les comme indiqué dans la section de connexion.
 
 <a id="billing" />
 

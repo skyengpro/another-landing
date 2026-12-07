@@ -5,6 +5,8 @@ import {locales, siteUrl} from './site';
 
 export const revalidate = 3600;
 
+const draftPaths = new Set(['/resources/privacy']);
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const models = await getModels();
   const pages: {path: string; changeFrequency: 'weekly' | 'daily' | 'monthly'; priority: number}[] = [
@@ -24,7 +26,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {path: '/integrations/mcp', changeFrequency: 'monthly', priority: 0.6},
   ];
   const lastModified = new Date();
-  return pages.flatMap(page => locales.map(locale => ({
+  // The privacy page is noindex while it is a draft: keep it out of the sitemap. Remove this line when the owner fills in its placeholders.
+  const listed = pages.filter(page => !draftPaths.has(page.path));
+  return listed.flatMap(page => locales.map(locale => ({
     url: `${siteUrl}/${locale}${page.path}`,
     lastModified,
     changeFrequency: page.changeFrequency,

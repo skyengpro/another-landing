@@ -24,7 +24,10 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
   const {locale, slug} = await params;
   if (!isLocale(locale) || !isSlug(slug)) return {};
   const {meta} = entries[slug][locale];
-  return pageMetadata(locale, `/resources/${slug}`, meta.title, meta.description);
+  const metadata = pageMetadata(locale, `/resources/${slug}`, meta.title, meta.description);
+  // The privacy page is a draft with placeholders: keep it out of search until the owner fills them in.
+  // TODO(owner): remove this noindex (and add the page back to app/sitemap.ts) once every placeholder is filled in.
+  return slug === 'privacy' ? {...metadata, robots: {index: false, follow: true}} : metadata;
 }
 
 /** The notice at the top of the privacy page: it is a draft, and when it was last edited. */
