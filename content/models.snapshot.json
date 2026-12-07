@@ -7,27 +7,17 @@
         "input_modalities": [
           "text"
         ],
-        "instruct_type": null,
         "modality": "text->audio",
         "output_modalities": [
           "audio"
-        ],
-        "tokenizer": "Other"
+        ]
       },
-      "canonical_slug": "chatterbox-multilingual",
       "context_length": 0,
-      "created": 0,
-      "default_parameters": {},
       "description": "Resemble AI's Chatterbox Multilingual, a text-to-speech model, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "chatterbox-multilingual",
       "is_open_weight": false,
-      "knowledge_cutoff": null,
       "name": "Chatterbox Multilingual",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000000000",
         "input_cache_read": "0.0000000000",
@@ -35,10 +25,7 @@
       },
       "reasoning": null,
       "supported_parameters": [],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 0,
-        "is_moderated": false,
         "max_completion_tokens": 0
       }
     },
@@ -48,42 +35,32 @@
           "text",
           "file"
         ],
-        "instruct_type": null,
         "modality": "text+file->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "DeepSeek"
+        ]
       },
-      "canonical_slug": "deepseek-v4.1-flash",
       "context_length": 1000000,
-      "created": 1789006678,
-      "default_parameters": {},
       "description": "DeepSeek V4.1 Flash, a model with a 1M-token context, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": "deepseek-ai/DeepSeek-V4.1-Flash",
       "id": "deepseek-v4.1-flash",
       "is_open_weight": true,
-      "knowledge_cutoff": null,
       "name": "DeepSeek V4.1 Flash",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000011700",
         "input_cache_read": "0.0000000117",
         "prompt": "0.0000003900"
       },
       "reasoning": {
-        "default_effort": "high",
-        "default_enabled": true,
         "mandatory": false,
+        "default_enabled": true,
         "supported_efforts": [
           "none",
           "low",
           "high",
           "max"
-        ]
+        ],
+        "default_effort": "high"
       },
       "supported_parameters": [
         "tools",
@@ -99,10 +76,7 @@
         "text",
         "reasoning"
       ],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 1000000,
-        "is_moderated": false,
         "max_completion_tokens": 131072
       }
     },
@@ -111,27 +85,17 @@
         "input_modalities": [
           "text"
         ],
-        "instruct_type": null,
         "modality": "text->audio",
         "output_modalities": [
           "audio"
-        ],
-        "tokenizer": "Other"
+        ]
       },
-      "canonical_slug": "kokoro-82m",
       "context_length": 0,
-      "created": 0,
-      "default_parameters": {},
       "description": "Kokoro 82M, a small text-to-speech model, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "kokoro-82m",
       "is_open_weight": false,
-      "knowledge_cutoff": null,
       "name": "Kokoro 82M",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000000000",
         "input_cache_read": "0.0000000000",
@@ -139,10 +103,7 @@
       },
       "reasoning": null,
       "supported_parameters": [],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 0,
-        "is_moderated": false,
         "max_completion_tokens": 0
       }
     },
@@ -152,27 +113,17 @@
           "text",
           "file"
         ],
-        "instruct_type": null,
         "modality": "text+file->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "Qwen3"
+        ]
       },
-      "canonical_slug": "qwen3-235b-a22b-instruct-2507",
       "context_length": 262144,
-      "created": 1753080416,
-      "default_parameters": {},
       "description": "Qwen3 235B A22B Instruct 2507, a model without a thinking mode, with a 262k-token context, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": "Qwen/Qwen3-235B-A22B-Instruct-2507",
       "id": "qwen3-235b-a22b-instruct-2507",
       "is_open_weight": true,
-      "knowledge_cutoff": null,
       "name": "Qwen3 235B A22B Instruct 2507",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000007150",
         "input_cache_read": "0.0000001170",
@@ -192,10 +143,7 @@
         "seed",
         "text"
       ],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 262144,
-        "is_moderated": false,
         "max_completion_tokens": 262144
       }
     },
@@ -205,35 +153,26 @@
           "text",
           "file"
         ],
-        "instruct_type": null,
         "modality": "text+file->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "Qwen"
+        ]
       },
-      "canonical_slug": "qwen3-4b-thinking",
       "context_length": 170000,
-      "created": 1754391747,
-      "default_parameters": {},
       "description": "Qwen3 4B in thinking mode, served by the owner's llama.cpp server.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "qwen3-4b-thinking",
       "is_open_weight": true,
-      "knowledge_cutoff": null,
       "name": "Qwen3 4B Thinking",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000013000",
         "input_cache_read": "0.0000000650",
         "prompt": "0.0000001300"
       },
       "reasoning": {
+        "mandatory": true,
         "default_enabled": true,
-        "mandatory": true
+        "supported_efforts": []
       },
       "supported_parameters": [
         "tools",
@@ -246,10 +185,7 @@
         "seed",
         "reasoning"
       ],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 170000,
-        "is_moderated": false,
         "max_completion_tokens": 32768
       }
     },
@@ -258,27 +194,17 @@
         "input_modalities": [
           "audio"
         ],
-        "instruct_type": null,
         "modality": "audio->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "Other"
+        ]
       },
-      "canonical_slug": "qwen3-asr-1.7b",
       "context_length": 0,
-      "created": 0,
-      "default_parameters": {},
       "description": "Qwen3 ASR 1.7B, a speech-to-text model, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "qwen3-asr-1.7b",
       "is_open_weight": false,
-      "knowledge_cutoff": null,
       "name": "Qwen3 ASR 1.7B",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000000000",
         "input_cache_read": "0.0000000000",
@@ -286,10 +212,7 @@
       },
       "reasoning": null,
       "supported_parameters": [],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 0,
-        "is_moderated": false,
         "max_completion_tokens": 0
       }
     },
@@ -298,27 +221,17 @@
         "input_modalities": [
           "text"
         ],
-        "instruct_type": null,
         "modality": "text->audio",
         "output_modalities": [
           "audio"
-        ],
-        "tokenizer": "Other"
+        ]
       },
-      "canonical_slug": "qwen3-tts",
       "context_length": 0,
-      "created": 0,
-      "default_parameters": {},
       "description": "Qwen3 TTS, a text-to-speech model, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "qwen3-tts",
       "is_open_weight": false,
-      "knowledge_cutoff": null,
       "name": "Qwen3 TTS",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000000000",
         "input_cache_read": "0.0000000000",
@@ -326,10 +239,7 @@
       },
       "reasoning": null,
       "supported_parameters": [],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 0,
-        "is_moderated": false,
         "max_completion_tokens": 0
       }
     },
@@ -341,35 +251,26 @@
           "video",
           "file"
         ],
-        "instruct_type": null,
         "modality": "text+image+video+file->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "Qwen"
+        ]
       },
-      "canonical_slug": "qwen3-vl-2b-thinking",
       "context_length": 65536,
-      "created": 1760885052,
-      "default_parameters": {},
       "description": "Qwen3 VL 2B in thinking mode, with image and video input, served by the owner's llama.cpp server.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "qwen3-vl-2b-thinking",
       "is_open_weight": true,
-      "knowledge_cutoff": null,
       "name": "Qwen3 VL 2B Thinking",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000011700",
         "input_cache_read": "0.0000000650",
         "prompt": "0.0000001300"
       },
       "reasoning": {
+        "mandatory": true,
         "default_enabled": true,
-        "mandatory": true
+        "supported_efforts": []
       },
       "supported_parameters": [
         "tools",
@@ -382,10 +283,7 @@
         "seed",
         "reasoning"
       ],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 65536,
-        "is_moderated": false,
         "max_completion_tokens": 32768
       }
     },
@@ -394,27 +292,17 @@
         "input_modalities": [
           "audio"
         ],
-        "instruct_type": null,
         "modality": "audio->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "Other"
+        ]
       },
-      "canonical_slug": "voxtral-mini-3b",
       "context_length": 0,
-      "created": 0,
-      "default_parameters": {},
       "description": "Mistral's Voxtral Mini 3B (2507), a speech-to-text model, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "voxtral-mini-3b",
       "is_open_weight": false,
-      "knowledge_cutoff": null,
       "name": "Voxtral Mini 3B",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000000000",
         "input_cache_read": "0.0000000000",
@@ -422,10 +310,7 @@
       },
       "reasoning": null,
       "supported_parameters": [],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 0,
-        "is_moderated": false,
         "max_completion_tokens": 0
       }
     },
@@ -434,27 +319,17 @@
         "input_modalities": [
           "audio"
         ],
-        "instruct_type": null,
         "modality": "audio->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "Other"
+        ]
       },
-      "canonical_slug": "whisper-large-v3-turbo",
       "context_length": 0,
-      "created": 0,
-      "default_parameters": {},
       "description": "OpenAI's Whisper Large v3 Turbo speech-to-text model, served by DeepInfra.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "whisper-large-v3-turbo",
       "is_open_weight": false,
-      "knowledge_cutoff": null,
       "name": "Whisper Large v3 Turbo",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000000000",
         "input_cache_read": "0.0000000000",
@@ -462,10 +337,7 @@
       },
       "reasoning": null,
       "supported_parameters": [],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 0,
-        "is_moderated": false,
         "max_completion_tokens": 0
       }
     },
@@ -474,27 +346,17 @@
         "input_modalities": [
           "audio"
         ],
-        "instruct_type": null,
         "modality": "audio->text",
         "output_modalities": [
           "text"
-        ],
-        "tokenizer": "Other"
+        ]
       },
-      "canonical_slug": "whisper-large-v3-turbo-local",
       "context_length": 0,
-      "created": 0,
-      "default_parameters": {},
       "description": "Whisper Large v3 Turbo on the owner's own whisper.cpp server.",
-      "expiration_date": null,
       "hugging_face_id": null,
       "id": "whisper-large-v3-turbo-local",
       "is_open_weight": false,
-      "knowledge_cutoff": null,
       "name": "Whisper Large v3 Turbo (self-hosted)",
-      "object": "model",
-      "owned_by": "Another",
-      "per_request_limits": null,
       "pricing": {
         "completion": "0.0000000000",
         "input_cache_read": "0.0000000000",
@@ -502,10 +364,7 @@
       },
       "reasoning": null,
       "supported_parameters": [],
-      "supported_voices": null,
       "top_provider": {
-        "context_length": 0,
-        "is_moderated": false,
         "max_completion_tokens": 0
       }
     }

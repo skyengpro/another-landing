@@ -196,3 +196,23 @@ test('a voice model page shows no curl, and the OpenCode config lists text model
   assert.match(page, /\{!voice && <CodeBlock/);
   assert.match(await read('app/components/code.tsx'), /models\.filter\(m => m\.kind === 'text'\)/);
 });
+
+test('the model sync script writes a fixed path, only from an https origin, under a size cap, and only fields rebuilt from an allowlist', async () => {
+  const script = await read('scripts/sync-models.mjs');
+  assert.match(script, /new URL\('\.\.\/content\/models\.snapshot\.json', import\.meta\.url\)/, 'the output path is fixed');
+  assert.equal(script.match(/writeFile\(/g)?.length, 1, 'one write, to the fixed target');
+  assert.match(script, /writeFile\(target,/);
+  assert.match(script, /url\.protocol === 'https:'/, 'the source must be an https origin');
+  assert.match(script, /maxBytes = 1024 \* 1024/, 'the response is capped at 1 MiB');
+  assert.ok(script.indexOf('readCapped(response)') < script.indexOf('JSON.parse('), 'the size is checked before parsing');
+  assert.match(script, /maxEntries = 200/);
+  assert.ok(script.includes(String.raw`/^[a-z0-9][a-z0-9.\-]*$/`), 'the id pattern');
+  assert.ok(script.includes(String.raw`/^[\w.-]+\/[\w.-]+$/`), 'the Hugging Face id pattern');
+  assert.ok(script.includes(String.raw`/^\d+(\.\d+)?$/`), 'the price pattern');
+  assert.match(script, /no entry passed validation/, 'it refuses when no entry is valid');
+  assert.doesNotMatch(script, /\bdata\s*[,}]\s*,?\s*null,\s*2/, 'the raw data array is never written');
+  assert.match(script, /data: models/, 'only the rebuilt entries are written');
+  const snapshot = JSON.parse(await read('content/models.snapshot.json'));
+  const allowed = ['architecture', 'context_length', 'description', 'hugging_face_id', 'id', 'is_open_weight', 'name', 'pricing', 'reasoning', 'supported_parameters', 'top_provider'];
+  for (const model of snapshot.data) assert.deepEqual(Object.keys(model).sort(), allowed, `${model.id} holds only allowlisted fields`);
+});
