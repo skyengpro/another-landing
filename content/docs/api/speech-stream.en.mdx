@@ -62,7 +62,7 @@ An `error` message carries one of these codes. Before `ready`, the gateway close
   { status: "error", code: "bad_message", when: "A frame that is not valid, a model that is not a transcription model, or a bad value." },
   { status: "error", code: "bad_audio", when: "Audio that cannot be decoded." },
   { status: "error", code: "out_of_credit", when: "The balance is spent." },
-  { status: "error", code: "speech_unavailable", when: "No transcription model is available, or the provider failed. The audio of the segment it could not read is not billed." },
+  { status: "error", code: "speech_unavailable", when: "No transcription model is available, or the model failed. The audio of the segment it could not read is not billed." },
   { status: "error", code: "time_limit", when: "The session reached its length limit." },
   { status: 401, when: "At the upgrade: the request is not signed in. There is no upgrade." },
   { status: 429, code: "too_many_sessions", when: "At the upgrade: the person has too many sessions open. This is an HTTP answer, not a message." },

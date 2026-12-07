@@ -10,8 +10,8 @@ export const meta = {
 A request passes two places before a model answers, and each one can refuse it in its own shape.
 
 1. **The front door** checks the token, the request size and the rate limit. Its refusals have a status and the body `{"error": "unauthorized"}` for a refused token or rate limit, whatever the real reason. Use the status, and for a `429` the `Retry-After` header.
-2. **The gateway** checks the model, the request, your balance and the model provider. Its refusals have an error object with a code, in the shape of the surface you called.
-3. **The model provider** can refuse too. The gateway passes its status on, with its message.
+2. **The gateway** checks the model, the request, your balance and the model. Its refusals have an error object with a code, in the shape of the surface you called.
+3. **The model** can refuse too. The gateway passes its status on, with its message.
 
 <Sample id="error-edge"/>
 
@@ -54,19 +54,19 @@ These codes come from the gateway. Each endpoint page lists the ones it can retu
   { status: 400, code: "invalid_request", type: "invalid_request_error", when: "The body is not JSON, is not an object, or has no `model`. On the Anthropic surface: a field the gateway does not carry." },
   { status: 400, code: "endpoint_not_supported_for_model", type: "invalid_request_error", when: "The model is not served on this endpoint, for example a speech model sent to `/responses`. `param` is `model`." },
   { status: 400, code: "reasoning_effort_not_supported", type: "invalid_request_error", when: "The model does not list this `reasoning.effort`. The message lists the ones it takes." },
-  { status: 400, code: "unsupported_for_model", type: "invalid_request_error", when: "The model provider cannot carry something in the request." },
+  { status: 400, code: "unsupported_for_model", type: "invalid_request_error", when: "The model cannot carry something in the request." },
   { status: 402, code: "budget_exhausted", type: "insufficient_quota", when: "Your balance is spent. Add credit. The call was not made." },
   { status: 404, code: "model_not_found", type: "invalid_request_error", when: "No model has this id, or you may not use it. `param` is `model`." },
   { status: 422, code: "model_output_invalid", type: "model_output_error", when: "The model wrote a tool call whose arguments are not valid JSON. The body says `retryable: false`: a plain retry will likely fail the same way. Change the prompt." },
   { status: 429, code: "rate_limit_exceeded", type: "rate_limit_error", when: "A model's own limit is spent. Wait for `Retry-After` seconds." },
   { status: 429, code: "too_many_in_flight", type: "rate_limit_error", when: "You already have the most metered calls running at once. Retry when one ends. `Retry-After` is 1." },
-  { status: 502, code: "provider_unavailable", type: "upstream_error", when: "The model provider could not be reached or closed the answer early." },
+  { status: 502, code: "provider_unavailable", type: "upstream_error", when: "The model could not be reached or closed the answer early." },
   { status: 503, code: "budget_unavailable", type: "service_unavailable", when: "The balance could not be read. The gateway refuses rather than call without a balance. Retry shortly." },
   { status: 503, code: "rate_limit_unavailable", type: "service_unavailable", when: "A limit could not be checked. Retry shortly." },
-  { status: 504, code: "provider_timeout", type: "upstream_error", when: "The model provider did not answer in time." },
+  { status: 504, code: "provider_timeout", type: "upstream_error", when: "The model did not answer in time." },
 ]}/>
 
-A provider's own refusal, for example a `400` for a field it does not take, keeps its status. If its message is longer than 4 KiB, the gateway replaces the body with a short one with the code `provider_refused`.
+A model's own refusal, for example a `400` for a field it does not take, keeps its status. If its message is longer than 4 KiB, the gateway replaces the body with a short one with the code `provider_refused`.
 
 ## Errors in the middle of a stream
 

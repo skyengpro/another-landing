@@ -1,6 +1,6 @@
 # The sections and where their text lives
 
-This page lists the sections of the site that sit beside the gateway and the model list: pricing, providers, download, docs and resources. For each one it names the page files, the content files and the files that hold its strings. Every section exists in English and French.
+This page lists the sections of the site that sit beside the gateway and the model list: pricing, download, docs and resources. For each one it names the page files, the content files and the files that hold its strings. Every section exists in English and French.
 
 ## Where each section lives
 
@@ -8,7 +8,6 @@ This page lists the sections of the site that sit beside the gateway and the mod
 |---|---|---|---|
 | Home | `app/[locale]/page.tsx` | none | the page file; names of the sections come from `ui[locale].nav` in [app/i18n.ts](../app/i18n.ts) |
 | Pricing | `app/[locale]/pricing/page.tsx` | none | the page file; prices from [app/models.ts](../app/models.ts); XAF rate in [app/xaf.ts](../app/xaf.ts) |
-| Providers | `app/[locale]/providers/page.tsx` | none | [app/providers.ts](../app/providers.ts), one entry per upstream provider, with its source and the date it was read |
 | Download | `app/[locale]/download/page.tsx` | none | [app/downloads.ts](../app/downloads.ts); see [downloads](downloads.md) |
 | Docs | `app/[locale]/docs/**` | `content/docs/<slug>.{en,fr}.mdx` and `content/docs/api/` | [app/docs-i18n.ts](../app/docs-i18n.ts), request samples in `content/docs/samples.ts` |
 | Resources | `app/[locale]/resources/**` | `content/resources/<slug>.{en,fr}.mdx` | [app/resources-i18n.ts](../app/resources-i18n.ts); the logos in `public/brand/` |
@@ -19,11 +18,11 @@ This page lists the sections of the site that sit beside the gateway and the mod
 
 The labels of the header and the footer are `ui[locale].nav` in [app/i18n.ts](../app/i18n.ts). The docs breadcrumbs use the same `nav.docs` label.
 
-## Pricing and providers
+## Pricing
 
-The site sells in XAF, the franc of CEMAC, and shows the USD price of the gateway beside it. The rate and the rounding are in [app/xaf.ts](../app/xaf.ts) only; the details are in [content](content.md).
+The site shows prices in XAF only, the franc of CEMAC. The rate and the rounding are in [app/xaf.ts](../app/xaf.ts) only; the details are in [content](content.md).
 
-The providers page names the upstream providers. Each provider text keeps only claims that come from the gateway's configuration or from the provider's own published page, with the date read. Never print an internal host name. A model note names its provider by id ([how to add a model note](content.md)).
+The site never says who serves or hosts a model. The old providers pages redirect for good to the models page (`next.config.ts`), and `test/no-upstreams.test.mjs` checks the built pages.
 
 ## Docs
 

@@ -80,14 +80,14 @@ Un appel sans `stream` répond `200` avec un message.
 
 <Params rows={[
   { name: "input_tokens", type: "integer", description: "Les tokens d’entrée, sans ceux lus dans le cache ni ceux écrits dans le cache." },
-  { name: "cache_read_input_tokens", type: "integer", description: "Les tokens d’entrée lus dans le cache du fournisseur." },
+  { name: "cache_read_input_tokens", type: "integer", description: "Les tokens d’entrée lus dans le cache." },
   { name: "cache_creation_input_tokens", type: "integer", description: "Les tokens d’entrée écrits dans le cache." },
   { name: "output_tokens", type: "integer", description: "Les tokens de sortie, réflexion comprise." },
-  { name: "output_tokens_details.thinking_tokens", type: "integer", description: "Les tokens de réflexion. Présent seulement quand le fournisseur les indique." },
+  { name: "output_tokens_details.thinking_tokens", type: "integer", description: "Les tokens de réflexion. Présent seulement quand le modèle les indique." },
   { name: "billing_id", type: "string", description: "L’identifiant sous lequel l’appel est facturé. Absent quand l’appel n’est pas facturé, jamais `null`." },
 ]}/>
 
-Un fournisseur qui ne donne aucun décompte donne des zéros.
+Un modèle qui ne donne aucun décompte donne des zéros.
 
 ### Exemple
 
@@ -109,7 +109,7 @@ Avec `stream: true`, la réponse est du `text/event-stream`. Chaque événement 
 
 <Sample id="messages-stream"/>
 
-Si le fournisseur du modèle échoue après le début du flux, le dernier événement est `error`, et aucun `message_stop` ne suit :
+Si le modèle échoue après le début du flux, le dernier événement est `error`, et aucun `message_stop` ne suit :
 
 <Sample id="error-stream-messages"/>
 
@@ -128,24 +128,24 @@ Chaque refus a le corps d’erreur d’Anthropic. `error.type` suit la table d�
   { status: 402, type: "billing_error", code: "budget_exhausted", when: "Le solde est épuisé." },
   { status: 404, type: "not_found_error", code: "model_not_found", when: "Ce modèle n’existe pas." },
   { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
-  { status: 502, type: "api_error", code: "provider_unavailable", when: "Le fournisseur du modèle est injoignable." },
+  { status: 502, type: "api_error", code: "provider_unavailable", when: "Le modèle est injoignable." },
   { status: 503, type: "api_error", code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
-  { status: 504, type: "timeout_error", code: "provider_timeout", when: "Le fournisseur du modèle n’a pas répondu à temps." },
+  { status: 504, type: "timeout_error", code: "provider_timeout", when: "Le modèle n’a pas répondu à temps." },
 ]}/>
 
-Un refus du fournisseur du modèle, comme son propre `429`, garde son statut et son message, et n’a pas de `error_code`. Un statut que la table d’Anthropic ne liste pas devient `invalid_request_error` sous 500 et `api_error` à partir de 500. Voir la [page des erreurs](/fr/docs/errors).
+Un refus du modèle, comme son propre `429`, garde son statut et son message, et n’a pas de `error_code`. Un statut que la table d’Anthropic ne liste pas devient `invalid_request_error` sous 500 et `api_error` à partir de 500. Voir la [page des erreurs](/fr/docs/errors).
 
 ## Limites
 
 <Limits rows={[
   { name: "Requêtes", value: "30 par minute et par personne", over: "`429`, `Retry-After`" },
   { name: "Séquences d’arrêt", value: "16, de 1 à 256 octets chacune", over: "`400` `invalid_request_error`" },
-  { name: "Fenêtre de contexte et sortie", value: "`context_length` et `max_completion_tokens` du modèle", over: "Le fournisseur refuse l’appel, ou `stop_reason` vaut `max_tokens`." },
+  { name: "Fenêtre de contexte et sortie", value: "`context_length` et `max_completion_tokens` du modèle", over: "Le modèle refuse l’appel, ou `stop_reason` vaut `max_tokens`." },
 ]}/>
 
 ## Non pris en charge
 
-- Le cache de prompt : `cache_control` est écarté. Un fournisseur peut quand même mettre en cache de lui-même, et ses lectures et écritures sont indiquées.
+- Le cache de prompt : `cache_control` est écarté. Un modèle peut quand même mettre en cache de lui-même, et ses lectures et écritures sont indiquées.
 - Les lots de messages, le comptage de tokens et l’API Files.
 - Les outils serveur (recherche web, lecture de pages, exécution de code, usage de l’ordinateur), les serveurs MCP, les conteneurs et la gestion du contexte.
 - La sortie structurée (`output_config.format`), les citations, les documents et les résultats de recherche.

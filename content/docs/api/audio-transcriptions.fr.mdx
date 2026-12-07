@@ -48,13 +48,13 @@ La passerelle lit la durée de l’audio dans l’en-tête WAV et compte elle-m�
 
 ### `verbose_json`
 
-Il a les champs de `json`, et ceux-ci. Il faut un modèle dont le fournisseur renvoie des segments.
+Il a les champs de `json`, et ceux-ci. Il faut un modèle qui renvoie des segments.
 
 <Params rows={[
   { name: "task", type: "string", description: "`transcribe`." },
-  { name: "language", type: "string", description: "La langue trouvée par le fournisseur, sinon celle que vous avez indiquée, sinon une chaîne vide." },
+  { name: "language", type: "string", description: "La langue trouvée par le modèle, sinon celle que vous avez indiquée, sinon une chaîne vide." },
   { name: "duration", type: "number", description: "La durée de l’audio en secondes, telle que la passerelle l’a mesurée." },
-  { name: "segments", type: "array", description: "`{id, start, end, text}` pour chaque segment, avec des temps en secondes. Vide quand le fournisseur n’en donne pas." },
+  { name: "segments", type: "array", description: "`{id, start, end, text}` pour chaque segment, avec des temps en secondes. Vide quand le modèle n’en donne pas." },
 ]}/>
 
 <Sample id="transcribe-verbose-curl"/>
@@ -81,16 +81,16 @@ Le corps est la transcription en `text/plain`. Il n’y a pas de JSON : l’iden
   { status: 413, code: "audio_too_long", when: "L’audio dure plus de 120 secondes." },
   { status: 413, code: "request_too_large", when: "L’envoi dépasse 25 Mio." },
   { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
-  { status: 502, code: "provider_unavailable", when: "Le fournisseur de transcription est injoignable." },
+  { status: 502, code: "provider_unavailable", when: "Le modèle de transcription est injoignable." },
   { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
-  { status: 504, code: "provider_timeout", when: "Le fournisseur de transcription n’a pas répondu à temps." },
+  { status: 504, code: "provider_timeout", when: "Le modèle de transcription n’a pas répondu à temps." },
 ]}/>
 
 L’objet d’erreur est celui d’OpenAI, comme sur les autres routes :
 
 <Sample id="transcribe-error"/>
 
-Un refus du fournisseur garde son statut et son message. Un appel refusé par la passerelle, ou par le fournisseur, n’est pas facturé. Voir la [page des erreurs](/fr/docs/errors).
+Un refus du modèle garde son statut et son message. Un appel refusé par la passerelle, ou par le modèle, n’est pas facturé. Voir la [page des erreurs](/fr/docs/errors).
 
 ## Limites
 

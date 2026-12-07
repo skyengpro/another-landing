@@ -10,6 +10,6 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## This repository
 
-- `npm run verify` is what CI runs: type check, tests, production build.
+- `npm run verify` is what CI runs: type check, tests, production build, then a scan of the built pages for upstream names, USD and `/providers` links (`npm run check:built`). Node 26 (`.node-version`).
 - Docs: `README.md`, `docs/` (how each part works) and `docs/architecture/` (arc42). A Markdown page stays under 2,400 words, and this file under 400; `npm test` checks both.
 - Pages, MDX content, the model list and prices, and the search metadata: `docs/content.md`.

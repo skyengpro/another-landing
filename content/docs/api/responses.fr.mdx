@@ -9,7 +9,7 @@ export const meta = {
 
 ## Requête
 
-La passerelle ne lit elle-même que quelques champs : `model`, `reasoning.effort`, `stream`, `store`, `previous_response_id` et `background`. Elle transmet tous les autres champs de l’API Responses d’OpenAI tels quels au fournisseur du modèle. Un champ que ce fournisseur n’accepte pas est refusé par lui. Les `supported_parameters` de la [liste des modèles](/fr/docs/api/models) disent ce que prend chaque modèle.
+La passerelle ne lit elle-même que quelques champs : `model`, `reasoning.effort`, `stream`, `store`, `previous_response_id` et `background`. Elle transmet tous les autres champs de l’API Responses d’OpenAI tels quels au modèle. Un champ que ce modèle n’accepte pas est refusé par lui. Les `supported_parameters` de la [liste des modèles](/fr/docs/api/models) disent ce que prend chaque modèle.
 
 ### En-têtes
 
@@ -17,28 +17,28 @@ La passerelle ne lit elle-même que quelques champs : `model`, `reasoning.effort
   { name: "Authorization", type: "string", required: true, description: "`Bearer <jeton d’accès>`. Voir [authentification](/fr/docs/authentication)." },
   { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
   { name: "Accept", type: "string", required: false, description: "Ne le mettez pas. `application/cbor-seq` demande le flux compact, qui n’est pas encore documenté. Toute autre valeur donne du JSON, ou des événements serveur quand `stream` est à true." },
-  { name: "OpenAI-Beta", type: "string", required: false, description: "Transmis au fournisseur du modèle. C’est le seul en-tête de requête que la passerelle transmet." },
+  { name: "OpenAI-Beta", type: "string", required: false, description: "Transmis au modèle. C’est le seul en-tête de requête que la passerelle transmet." },
 ]}/>
 
 ### Corps
 
 <Params rows={[
   { name: "model", type: "string", required: true, description: "Un identifiant de la [liste des modèles](/fr/docs/api/models), par exemple `deepseek-v4.1-flash`. Un modèle de voix est refusé avec `endpoint_not_supported_for_model`." },
-  { name: "input", type: "string | array", required: true, description: "Le prompt : une chaîne, ou une liste d’éléments d’entrée (voir plus bas). Le fournisseur refuse un appel sans entrée." },
+  { name: "input", type: "string | array", required: true, description: "Le prompt : une chaîne, ou une liste d’éléments d’entrée (voir plus bas). Le modèle refuse un appel sans entrée." },
   { name: "instructions", type: "string", required: false, default: "aucune", description: "Un message système placé avant l’entrée. Avec `previous_response_id`, il n’est pas repris de la réponse précédente : renvoyez-le." },
   { name: "stream", type: "boolean", required: false, default: "false", description: "`true` envoie des événements serveur. Voir [flux](/fr/docs/streaming)." },
   { name: "reasoning", type: "object", required: false, description: "Combien le modèle réfléchit. Voir le tableau plus bas." },
   { name: "max_output_tokens", type: "integer", required: false, default: "la limite du modèle", description: "Le plus grand nombre de tokens de la réponse, réflexion comprise. La limite du modèle est `top_provider.max_completion_tokens` dans la liste des modèles. Une réponse coupée par cette limite a `status: incomplete`." },
-  { name: "temperature", type: "number", required: false, description: "Transmis au fournisseur du modèle." },
-  { name: "top_p", type: "number", required: false, description: "Transmis au fournisseur du modèle." },
+  { name: "temperature", type: "number", required: false, description: "Transmis au modèle." },
+  { name: "top_p", type: "number", required: false, description: "Transmis au modèle." },
   { name: "tools", type: "array", required: false, description: "Les fonctions que le modèle peut appeler : `{type: \"function\", name, description, parameters, strict}`. `parameters` est un JSON Schema. Seuls les outils de type fonction sont confirmés." },
   { name: "tool_choice", type: "string | object", required: false, default: "auto", description: "`auto`, `required`, `none`, ou `{type: \"function\", name}` pour forcer une fonction." },
   { name: "parallel_tool_calls", type: "boolean", required: false, default: "true", description: "Si le modèle peut appeler plusieurs fonctions dans un même tour." },
-  { name: "text", type: "object", required: false, description: "Le format de sortie, par exemple `{format: {type: \"json_schema\", name, schema}}`. Transmis au fournisseur." },
+  { name: "text", type: "object", required: false, description: "Le format de sortie, par exemple `{format: {type: \"json_schema\", name, schema}}`. Transmis au modèle." },
   { name: "previous_response_id", type: "string", required: false, description: "L’`id` d’une réponse précédente de votre compte, pour poursuivre sa conversation sans la renvoyer. Un id qui n’existe pas, a expiré ou appartient à quelqu’un d’autre donne `404` `response_not_found`. Les éléments de réflexion des tours précédents ne sont pas rejoués." },
   { name: "store", type: "boolean", required: false, default: "true", description: "Garde la réponse pour que vous puissiez la relire et la poursuivre. `false` ne garde rien, et un `previous_response_id` ultérieur ne peut pas la désigner. Les réponses gardées le sont pour une durée limitée, aujourd’hui 60 jours." },
   { name: "background", type: "boolean", required: false, default: "false", description: "`true` répond tout de suite avec `status: queued` et exécute l’appel sur la passerelle. Lisez le résultat avec `GET /responses/{response_id}`. Il faut que `store` reste à true." },
-  { name: "prompt_cache_key", type: "string", required: false, description: "Une clé qui regroupe les appels au même préfixe, pour qu’ils atteignent le même fournisseur et réutilisent son cache." },
+  { name: "prompt_cache_key", type: "string", required: false, description: "Une clé qui regroupe les appels au même préfixe, pour qu’ils atteignent le même endroit et réutilisent le cache." },
 ]}/>
 
 ### L’objet `reasoning`
@@ -100,7 +100,7 @@ Un appel sans `stream` répond `200` avec un objet réponse. Ses champs :
   { name: "incomplete_details", type: "object | null", description: "Renseigné quand `status` est `incomplete` : `{reason}`, qui vaut `max_output_tokens` ou `content_filter`." },
   { name: "output", type: "array", description: "Les éléments écrits par le modèle, dans l’ordre (voir plus bas)." },
   { name: "usage", type: "object | null", description: "Le décompte des tokens (voir plus bas). `null` tant que la réponse n’est pas terminée." },
-  { name: "background, instructions, max_output_tokens, max_tool_calls, metadata, parallel_tool_calls, previous_response_id, reasoning, service_tier, store, temperature, text, tool_choice, tools, top_p, truncation", type: "any", description: "Les réglages de votre requête, répétés. Un réglage omis montre la valeur par défaut d’OpenAI, ou `null` quand seul le fournisseur connaît la valeur." },
+  { name: "background, instructions, max_output_tokens, max_tool_calls, metadata, parallel_tool_calls, previous_response_id, reasoning, service_tier, store, temperature, text, tool_choice, tools, top_p, truncation", type: "any", description: "Les réglages de votre requête, répétés. Un réglage omis montre la valeur par défaut d’OpenAI, ou `null` quand seul le modèle connaît la valeur." },
 ]}/>
 
 ### Éléments de sortie
@@ -117,9 +117,9 @@ Un appel sans `stream` répond `200` avec un objet réponse. Ses champs :
   { name: "input_tokens", type: "integer", description: "Les tokens de l’entrée, tokens en cache compris." },
   { name: "output_tokens", type: "integer", description: "Les tokens de la sortie, réflexion comprise." },
   { name: "total_tokens", type: "integer", description: "La somme des deux." },
-  { name: "input_tokens_details.cached_tokens", type: "integer", description: "Les tokens d’entrée lus dans le cache du fournisseur. Ils coûtent moins cher." },
+  { name: "input_tokens_details.cached_tokens", type: "integer", description: "Les tokens d’entrée lus dans le cache. Ils coûtent moins cher." },
   { name: "input_tokens_details.cache_write_tokens", type: "integer", description: "Les tokens d’entrée écrits dans le cache. Présent seulement au-dessus de zéro." },
-  { name: "output_tokens_details.reasoning_tokens", type: "integer", description: "Les tokens de réflexion. Présent seulement quand le fournisseur les indique." },
+  { name: "output_tokens_details.reasoning_tokens", type: "integer", description: "Les tokens de réflexion. Présent seulement quand le modèle les indique." },
   { name: "billing_id", type: "string", description: "L’identifiant sous lequel l’appel est facturé. Présent seulement sur un appel facturé, absent sinon, jamais `null`." },
 ]}/>
 
@@ -154,13 +154,13 @@ Avec `stream: true`, la passerelle répond en événements serveur. Les événem
   { status: 429, when: "Plus de 30 requêtes par minute (le corps est `{\"error\": \"unauthorized\"}` ; lisez `Retry-After`)." },
   { status: 429, code: "too_many_in_flight", when: "Trop d’appels en cours en même temps." },
   { status: 429, code: "background_capacity", when: "La passerelle exécute déjà autant de réponses en arrière-plan qu’elle peut. Réessayez dans un instant." },
-  { status: 502, code: "provider_unavailable", when: "Le fournisseur du modèle est injoignable." },
+  { status: 502, code: "provider_unavailable", when: "Le modèle est injoignable." },
   { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
   { status: 503, code: "response_store_unavailable", when: "Les réponses gardées n’ont pas pu être lues. Réessayez dans un instant." },
-  { status: 504, code: "provider_timeout", when: "Le fournisseur du modèle n’a pas répondu à temps." },
+  { status: 504, code: "provider_timeout", when: "Le modèle n’a pas répondu à temps." },
 ]}/>
 
-Un refus du fournisseur du modèle garde son statut et son message. Voir la [page des erreurs](/fr/docs/errors) pour l’objet d’erreur et ce qu’il faut réessayer.
+Un refus du modèle garde son statut et son message. Voir la [page des erreurs](/fr/docs/errors) pour l’objet d’erreur et ce qu’il faut réessayer.
 
 ## Limites
 
@@ -169,9 +169,9 @@ Un refus du fournisseur du modèle garde son statut et son message. Voir la [pag
   { name: "Appels en cours", value: "4 par personne", over: "`429` `too_many_in_flight`" },
   { name: "Corps de la requête", value: "32 Mio", over: "`413`" },
   { name: "Fichier ou image", value: "10 Mio chacun", over: "`400` `input_file_too_large`" },
-  { name: "Fenêtre de contexte", value: "`context_length` du modèle", over: "Le fournisseur refuse l’appel, ou la réponse est coupée." },
+  { name: "Fenêtre de contexte", value: "`context_length` du modèle", over: "Le modèle refuse l’appel, ou la réponse est coupée." },
   { name: "Sortie", value: "`max_completion_tokens` du modèle", over: "`status: incomplete`" },
-  { name: "Silence du fournisseur", value: "Plusieurs minutes", over: "`504` `provider_timeout`" },
+  { name: "Silence du modèle", value: "Plusieurs minutes", over: "`504` `provider_timeout`" },
 ]}/>
 
 ## Autres routes de cette API

@@ -1,4 +1,4 @@
-FROM node:22-alpine AS base
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS base
 
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
@@ -9,7 +9,7 @@ RUN apk add --no-cache libc6-compat
 # The downloads client is generated from `schema/public.cstack` by `@cratestack/cli`, whose prebuilt binary is for glibc, not for
 # Alpine's musl. So the client is generated on Debian, in a stage of its own, and only its TypeScript source goes on.
 # The binary needs glibc 2.39 or newer: bookworm has 2.36, trixie (Debian 13) has 2.41.
-FROM node:22-trixie-slim AS generate
+FROM node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389 AS generate
 
 ENV NEXT_TELEMETRY_DISABLED=1
 WORKDIR /app
@@ -32,7 +32,7 @@ COPY . ./
 COPY --from=generate /app/generated ./generated
 RUN npm run build
 
-FROM node:22-alpine AS runtime
+FROM node:26.14.0-alpine@sha256:454d0b047f8c94058fee4e5c4c05c6ff84eb61989321c334cbb6f343f295a9eb AS runtime
 
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

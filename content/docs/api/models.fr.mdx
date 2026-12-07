@@ -34,9 +34,9 @@ L’appel ne prend ni paramètre ni corps. Il répond `200` avec tous les modèl
   { name: "context_length", type: "integer", description: "La taille de la fenêtre de contexte, en tokens : entrée et sortie ensemble." },
   { name: "architecture", type: "object", description: "Ce qui entre et sort (voir plus bas)." },
   { name: "pricing", type: "object", description: "Le prix de chaque sorte de token et d’unité (voir plus bas). Les montants sont sur la [page des tarifs](/fr/pricing)." },
-  { name: "top_provider", type: "object", description: "`{context_length, max_completion_tokens, is_moderated}` : la fenêtre de contexte du fournisseur, le plus grand nombre de tokens de sortie d’une réponse, et si le fournisseur modère le contenu." },
+  { name: "top_provider", type: "object", description: "`{context_length, max_completion_tokens, is_moderated}` : la fenêtre de contexte du modèle, le plus grand nombre de tokens de sortie d’une réponse, et si le modèle modère le contenu." },
   { name: "per_request_limits", type: "object | null", description: "`{prompt_tokens, completion_tokens}` quand un modèle a une limite par requête, sinon `null`." },
-  { name: "supported_parameters", type: "string[]", description: "Les champs de requête que le modèle prend, comme `tools`, `temperature`, `text` et `reasoning`. Un champ absent de la liste peut être refusé par le fournisseur." },
+  { name: "supported_parameters", type: "string[]", description: "Les champs de requête que le modèle prend, comme `tools`, `temperature`, `text` et `reasoning`. Un champ absent de la liste peut être refusé par le modèle." },
   { name: "default_parameters", type: "object", description: "Les valeurs par défaut de certains paramètres, quand le modèle en a. Souvent vide." },
   { name: "reasoning", type: "object | null", description: "Comment le modèle réfléchit (voir plus bas), ou `null` quand il ne réfléchit pas." },
   { name: "expiration_date", type: "string | null", description: "La date de retrait du modèle, quand elle est annoncée." },
@@ -55,7 +55,7 @@ L’appel ne prend ni paramètre ni corps. Il répond `200` avec tous les modèl
   { name: "instruct_type", type: "string | null", description: "La famille de format de prompt, quand le modèle en a une." },
 ]}/>
 
-`pricing` : chaque valeur est une chaîne décimale en dollars US, pour qu’aucun chiffre ne se perde.
+`pricing` : chaque valeur est une chaîne décimale, pour qu’aucun chiffre ne se perde. Ce sont les valeurs de la liste de la passerelle, pas des montants en XAF. Ce que vous payez, en XAF, est sur la [page des tarifs](/fr/pricing).
 
 <Params rows={[
   { name: "prompt", type: "string", description: "Par token d’entrée." },

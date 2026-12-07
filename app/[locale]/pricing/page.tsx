@@ -4,47 +4,45 @@ import {notFound} from 'next/navigation';
 import Shell from '../../components/shell';
 import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../components/ui';
 import {ui} from '../../i18n';
-import {cacheWriteUsd, getModels, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, type Model, type Price} from '../../models';
-import {providerName} from '../../providers';
-import {modelNotes} from '../../model-notes';
+import {cacheWriteUsd, getModels, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, type Model} from '../../models';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../site';
-import {toXaf, xafPerUsd} from '../../xaf';
+import {toXaf} from '../../xaf';
 
 export const revalidate = 3600;
 
 const copy = {
   en: {
     title: 'Pricing in XAF', eyebrow: 'Pricing',
-    lead: 'Every price of the Another gateway in XAF, the franc of CEMAC, with the USD price beside it for reference. You pay for what you use, per request.',
-    description: 'Prices of the Another LLM gateway in XAF for CEMAC: language models per million tokens, speech to text per hour of audio, text to speech per million characters. USD shown for reference.',
+    lead: 'Every price of the Another gateway in XAF, the franc of CEMAC. You pay for what you use, per request.',
+    description: 'Prices of the Another LLM gateway in XAF for CEMAC: language models per million tokens, speech to text per hour of audio, text to speech per million characters.',
     models: 'See the models', docs: 'Read the docs',
     text: 'Language models', textUnit: 'XAF per 1M tokens', speech: 'Speech to text', speechUnit: 'XAF per hour of audio', voice: 'Text to speech', voiceUnit: 'XAF per 1M characters', voiceBody: 'Text is billed by the character of input, counted once. A call takes up to 4,096 characters.',
-    model: 'Model', input: 'Input', cached: 'Cached input', cacheWrite: 'Cache write', output: 'Output', audio: 'Audio', provider: 'Provider', noPrice: 'Not priced yet',
+    model: 'Model', input: 'Input', cached: 'Cached input', cacheWrite: 'Cache write', output: 'Output', audio: 'Audio', noPrice: 'Not priced yet',
     howTitle: 'How billing works',
     how: [
       'Usage is metered per request: input, cached input, cache writes and output tokens for a language model, the seconds of audio for a speech-to-text model, the characters of input text for a text-to-speech model.',
       'The unit price is the price in the table, per million tokens, per hour of audio or per million characters. A token or a second is counted once and charged once.',
       'A cache write costs 1.25 times the input price of the same model. A cached read is charged at the cached input price.',
       'Audio is billed by the second, rounded up.',
-      `Prices are set in XAF for CEMAC. The USD figure is for reference: XAF = USD × ${xafPerUsd}, rounded half to even to two decimals.`,
+      'Prices are set in XAF for CEMAC and rounded half to even to two decimals.',
       'Every call is charged to your Another account balance.',
     ],
     note: 'Prices follow the gateway’s live model list and may change; this page reads the list at most once an hour.',
   },
   fr: {
     title: 'Tarifs en XAF', eyebrow: 'Tarifs',
-    lead: 'Tous les prix de la passerelle Another en XAF, le franc de la CEMAC, avec le prix en USD à côté, à titre indicatif. Vous payez ce que vous utilisez, par requête.',
-    description: 'Les tarifs de la passerelle LLM d’Another en XAF pour la CEMAC : modèles de langage par million de tokens, parole en texte par heure d’audio, synthèse vocale par million de caractères. USD indiqué à titre de référence.',
+    lead: 'Tous les prix de la passerelle Another en XAF, le franc de la CEMAC. Vous payez ce que vous utilisez, par requête.',
+    description: 'Les tarifs de la passerelle LLM d’Another en XAF pour la CEMAC : modèles de langage par million de tokens, parole en texte par heure d’audio, synthèse vocale par million de caractères.',
     models: 'Voir les modèles', docs: 'Lire la documentation',
     text: 'Modèles de langage', textUnit: 'XAF par million de tokens', speech: 'Parole en texte', speechUnit: 'XAF par heure d’audio', voice: 'Synthèse vocale', voiceUnit: 'XAF par million de caractères', voiceBody: 'Le texte est facturé au caractère d’entrée, compté une fois. Un appel accepte jusqu’à 4 096 caractères.',
-    model: 'Modèle', input: 'Entrée', cached: 'Entrée en cache', cacheWrite: 'Écriture en cache', output: 'Sortie', audio: 'Audio', provider: 'Fournisseur', noPrice: 'Pas encore de prix',
+    model: 'Modèle', input: 'Entrée', cached: 'Entrée en cache', cacheWrite: 'Écriture en cache', output: 'Sortie', audio: 'Audio', noPrice: 'Pas encore de prix',
     howTitle: 'Comment fonctionne la facturation',
     how: [
       'L’usage est mesuré par requête : les tokens d’entrée, d’entrée en cache, d’écriture en cache et de sortie pour un modèle de langage, les secondes d’audio pour un modèle de parole en texte, les caractères du texte d’entrée pour un modèle de synthèse vocale.',
       'Le prix unitaire est celui du tableau, par million de tokens, par heure d’audio ou par million de caractères. Un token ou une seconde est compté une fois et facturé une fois.',
       'Une écriture en cache coûte 1,25 fois le prix d’entrée du même modèle. Une lecture en cache est facturée au prix de l’entrée en cache.',
       'L’audio est facturé à la seconde, arrondie au-dessus.',
-      `Les prix sont fixés en XAF pour la CEMAC. Le montant en USD est indicatif : XAF = USD × ${xafPerUsd.replace('.', ',')}, arrondi à la moitié paire, à deux décimales.`,
+      'Les prix sont fixés en XAF pour la CEMAC et arrondis à la moitié paire, à deux décimales.',
       'Chaque appel est débité de votre solde Another.',
     ],
     note: 'Les prix suivent la liste en direct de la passerelle et peuvent changer ; cette page lit la liste au plus une fois par heure.',
@@ -59,14 +57,13 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
   return pageMetadata(locale, '/pricing', copy[locale].title, copy[locale].description);
 }
 
-/** A price cell: the XAF figure first, the USD figure small under it. */
-function Cell({price}: {price: Price}) {
-  return <td className="num"><b>{price.xaf}</b><small className="mono usd">{price.usd} USD</small></td>;
+/** A price cell: the XAF figure. */
+function Cell({price}: {price: string}) {
+  return <td className="num"><b>{price}</b></td>;
 }
 
 function ModelName({model, locale}: {model: Model; locale: Locale}) {
-  const note = modelNotes[model.id]?.[locale];
-  return <th scope="row"><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link>{note && <small className="mono prov">{providerName(note.provider, locale)}</small>}</th>;
+  return <th scope="row"><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link></th>;
 }
 
 export default async function Page({params}: {params: Promise<{locale: string}>}) {

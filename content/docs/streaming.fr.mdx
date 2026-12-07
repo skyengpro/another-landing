@@ -40,7 +40,7 @@ Trois autres sortes de sortie s’intercalent entre les premiers événements et
 - **Appels d’outils.** Un appel à votre fonction arrive comme un seul élément de type `function_call` : `response.output_item.added`, un seul `response.function_call_arguments.delta` qui contient tous les arguments, `response.function_call_arguments.done`, puis `response.output_item.done`. La passerelle envoie les arguments en entier, pas par morceaux.
 - **Autres fins.** Une réponse coupée se termine par `response.incomplete` au lieu de `response.completed`. `response.incomplete_details.reason` vaut `max_output_tokens` ou `content_filter`. Une réponse en échec se termine par `response.failed`.
 
-Ignorez tout événement que vous ne connaissez pas. Un modèle peut venir d’un fournisseur qui ajoute des événements de la référence Responses d’OpenAI, par exemple `response.reasoning_text.delta`.
+Ignorez tout événement que vous ne connaissez pas. Un modèle peut ajouter des événements de la référence Responses d’OpenAI, par exemple `response.reasoning_text.delta`.
 
 `usage.billing_id` se trouve dans le `response` du dernier événement, quand l’appel a été facturé. Les champs d’usage sont dans la [référence Responses](/fr/docs/api/responses).
 
@@ -58,7 +58,7 @@ L’API Messages diffuse dans l’ordre d’Anthropic :
   { event: "message_stop", when: "Le dernier événement." },
 ]}/>
 
-Les compteurs arrivent dans `message_delta`, pas dans `message_start`, car la plupart des fournisseurs comptent à la fin. Voir la [référence Messages](/fr/docs/api/anthropic-messages) pour un flux d’exemple.
+Les compteurs arrivent dans `message_delta`, pas dans `message_start`, car la plupart des modèles comptent à la fin. Voir la [référence Messages](/fr/docs/api/anthropic-messages) pour un flux d’exemple.
 
 ## Fragments de Chat Completions
 

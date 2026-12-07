@@ -107,7 +107,7 @@ A call without `stream` answers `200` with a `chat.completion`.
   { name: "choices[0].message.reasoning_content", type: "string", description: "The model's thinking, when it shares it. Present only then. This field is not OpenAI's: DeepSeek, Qwen and OpenRouter use it." },
   { name: "choices[0].message.tool_calls", type: "array", description: "`{id, type: \"function\", function: {name, arguments}}`. `arguments` is a JSON object written as a string. Answer with a `tool` message that has the same `tool_call_id`." },
   { name: "choices[0].finish_reason", type: "string", description: "`stop` (also for a stop sequence), `length` (out of output tokens), `tool_calls`, or `content_filter`." },
-  { name: "usage", type: "object", description: "`prompt_tokens`, `completion_tokens`, `total_tokens`, `prompt_tokens_details.cached_tokens`, and `completion_tokens_details.reasoning_tokens` when the provider says. `billing_id` is present on a billed call, and left out otherwise." },
+  { name: "usage", type: "object", description: "`prompt_tokens`, `completion_tokens`, `total_tokens`, `prompt_tokens_details.cached_tokens`, and `completion_tokens_details.reasoning_tokens` when the model says. `billing_id` is present on a billed call, and left out otherwise." },
 ]}/>
 
 `system_fingerprint` and `service_tier` are never sent.
@@ -120,7 +120,7 @@ With `stream: true` the answer is `text/event-stream`: one `data:` line for each
 
 <Events rows={[
   { event: "First chunk", when: "`delta: {role: \"assistant\", content: \"\"}`." },
-  { event: "Reasoning chunks", when: "`delta: {reasoning_content: piece}`, whenever the provider sends thinking." },
+  { event: "Reasoning chunks", when: "`delta: {reasoning_content: piece}`, whenever the model sends thinking." },
   { event: "Text chunks", when: "`delta: {content: piece}`." },
   { event: "Tool call chunk", when: "`delta: {tool_calls: [{index, id, type, function: {name, arguments}}]}`. The call comes whole, so its arguments are in one chunk." },
   { event: "Last chunk", when: "`delta: {}` and the `finish_reason`." },
@@ -143,12 +143,12 @@ The error object is OpenAI's: `{error: {message, type, param, code}}`. The same 
   { status: 402, code: "budget_exhausted", when: "The balance is spent." },
   { status: 404, code: "model_not_found", when: "No such model." },
   { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
-  { status: 502, code: "provider_unavailable", when: "The model provider could not be reached." },
+  { status: 502, code: "provider_unavailable", when: "The model could not be reached." },
   { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
-  { status: 504, code: "provider_timeout", when: "The model provider did not answer in time." },
+  { status: 504, code: "provider_timeout", when: "The model did not answer in time." },
 ]}/>
 
-A refusal of the model provider keeps its status and message. See the [errors page](/en/docs/errors).
+A refusal of the model keeps its status and message. See the [errors page](/en/docs/errors).
 
 ## Limits
 
@@ -156,5 +156,5 @@ A refusal of the model provider keeps its status and message. See the [errors pa
   { name: "Requests", value: "30 per minute per person", over: "`429`, `Retry-After`" },
   { name: "Stop sequences", value: "4, of 1 to 256 bytes each", over: "`400` `invalid_parameter`" },
   { name: "Choices", value: "1", over: "`400` `unsupported_parameter`" },
-  { name: "Context window and output", value: "`context_length` and `max_completion_tokens` of the model", over: "The provider refuses the call, or `finish_reason` is `length`." },
+  { name: "Context window and output", value: "`context_length` and `max_completion_tokens` of the model", over: "The model refuses the call, or `finish_reason` is `length`." },
 ]}/>

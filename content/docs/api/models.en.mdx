@@ -34,9 +34,9 @@ The call takes no query and no body. It answers `200` with every model of the ga
   { name: "context_length", type: "integer", description: "The size of the context window, in tokens: input and output together." },
   { name: "architecture", type: "object", description: "What goes in and out (below)." },
   { name: "pricing", type: "object", description: "The price of each kind of token and unit (below). The numbers are on the [pricing page](/en/pricing)." },
-  { name: "top_provider", type: "object", description: "`{context_length, max_completion_tokens, is_moderated}`: the context window of the provider, the most output tokens one answer may have, and whether the provider moderates content." },
+  { name: "top_provider", type: "object", description: "`{context_length, max_completion_tokens, is_moderated}`: the context window, the most output tokens one answer may have, and whether content is moderated." },
   { name: "per_request_limits", type: "object | null", description: "`{prompt_tokens, completion_tokens}` when a model has a limit per request, else `null`." },
-  { name: "supported_parameters", type: "string[]", description: "The request fields the model takes, such as `tools`, `temperature`, `text` and `reasoning`. A field not listed may be refused by the provider." },
+  { name: "supported_parameters", type: "string[]", description: "The request fields the model takes, such as `tools`, `temperature`, `text` and `reasoning`. A field not listed may be refused by the model." },
   { name: "default_parameters", type: "object", description: "The default values of some parameters, when the model has any. Often empty." },
   { name: "reasoning", type: "object | null", description: "How the model thinks (below), or `null` when it does not." },
   { name: "expiration_date", type: "string | null", description: "The date the model is retired, when one is announced." },
@@ -55,7 +55,7 @@ The call takes no query and no body. It answers `200` with every model of the ga
   { name: "instruct_type", type: "string | null", description: "The prompt format family, when the model has one." },
 ]}/>
 
-`pricing`: each value is a decimal string in US dollars, so that no digit is lost.
+`pricing`: each value is a decimal string, so that no digit is lost. These are the gateway's list values, not amounts in XAF. What you pay, in XAF, is on the [pricing page](/en/pricing).
 
 <Params rows={[
   { name: "prompt", type: "string", description: "Per input token." },

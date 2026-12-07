@@ -58,7 +58,7 @@ Chaque refus a un statut HTTP. Lisez d’abord le statut, puis `error.code` dans
 - `401` : le jeton manque, est faux ou a plus de 5 minutes. [Renouvelez-le](/fr/docs/authentication) et réessayez une fois.
 - `402` : votre solde est épuisé. Ajoutez du crédit dans l’app.
 - `429` : vous avez envoyé plus de 30 requêtes en une minute. Attendez le nombre de secondes de l’en-tête `Retry-After`.
-- `502`, `503`, `504` : le fournisseur du modèle ou la passerelle a eu un problème. Réessayez après une courte attente.
+- `502`, `503`, `504` : le modèle ou la passerelle a eu un problème. Réessayez après une courte attente.
 
 La [page des erreurs](/fr/docs/errors) liste tous les codes, et la [page des limites](/fr/docs/rate-limits) montre une boucle de nouvel essai.
 

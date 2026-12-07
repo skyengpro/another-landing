@@ -80,14 +80,14 @@ A call without `stream` answers `200` with a message.
 
 <Params rows={[
   { name: "input_tokens", type: "integer", description: "Input tokens, not counting the ones read from or written to the cache." },
-  { name: "cache_read_input_tokens", type: "integer", description: "Input tokens read from the provider's cache." },
+  { name: "cache_read_input_tokens", type: "integer", description: "Input tokens read from the cache." },
   { name: "cache_creation_input_tokens", type: "integer", description: "Input tokens written to the cache." },
   { name: "output_tokens", type: "integer", description: "Output tokens, thinking included." },
-  { name: "output_tokens_details.thinking_tokens", type: "integer", description: "Thinking tokens. Only present when the provider says." },
+  { name: "output_tokens_details.thinking_tokens", type: "integer", description: "Thinking tokens. Only present when the model says." },
   { name: "billing_id", type: "string", description: "The id the call is billed under. Left out when the call is not billed, never `null`." },
 ]}/>
 
-A provider that gives no count gives zeros.
+A model that gives no count gives zeros.
 
 ### Example
 
@@ -109,7 +109,7 @@ With `stream: true` the answer is `text/event-stream`. Each event has an `event:
 
 <Sample id="messages-stream"/>
 
-If the model provider fails after the stream began, the last event is `error`, and no `message_stop` follows:
+If the model fails after the stream began, the last event is `error`, and no `message_stop` follows:
 
 <Sample id="error-stream-messages"/>
 
@@ -128,24 +128,24 @@ Every refusal has Anthropic's error body. `error.type` follows Anthropic's table
   { status: 402, type: "billing_error", code: "budget_exhausted", when: "The balance is spent." },
   { status: 404, type: "not_found_error", code: "model_not_found", when: "No such model." },
   { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
-  { status: 502, type: "api_error", code: "provider_unavailable", when: "The model provider could not be reached." },
+  { status: 502, type: "api_error", code: "provider_unavailable", when: "The model could not be reached." },
   { status: 503, type: "api_error", code: "budget_unavailable", when: "The balance could not be read." },
-  { status: 504, type: "timeout_error", code: "provider_timeout", when: "The model provider did not answer in time." },
+  { status: 504, type: "timeout_error", code: "provider_timeout", when: "The model did not answer in time." },
 ]}/>
 
-A refusal of the model provider, such as its own `429`, keeps its status and message, and has no `error_code`. A status Anthropic's table does not list is `invalid_request_error` below 500 and `api_error` from 500. See the [errors page](/en/docs/errors).
+A refusal of the model, such as its own `429`, keeps its status and message, and has no `error_code`. A status Anthropic's table does not list is `invalid_request_error` below 500 and `api_error` from 500. See the [errors page](/en/docs/errors).
 
 ## Limits
 
 <Limits rows={[
   { name: "Requests", value: "30 per minute per person", over: "`429`, `Retry-After`" },
   { name: "Stop sequences", value: "16, of 1 to 256 bytes each", over: "`400` `invalid_request_error`" },
-  { name: "Context window and output", value: "`context_length` and `max_completion_tokens` of the model", over: "The provider refuses the call, or `stop_reason` is `max_tokens`." },
+  { name: "Context window and output", value: "`context_length` and `max_completion_tokens` of the model", over: "The model refuses the call, or `stop_reason` is `max_tokens`." },
 ]}/>
 
 ## Not supported
 
-- Prompt caching: `cache_control` is dropped. A provider may still cache by itself, and its reads and writes are reported.
+- Prompt caching: `cache_control` is dropped. A model may still cache by itself, and its reads and writes are reported.
 - Message batches, token counting and the Files API.
 - Server tools (web search, web fetch, code execution, computer use), MCP servers, containers and context management.
 - Structured output (`output_config.format`), citations, documents and search results.

@@ -107,7 +107,7 @@ Un appel sans `stream` répond `200` avec un `chat.completion`.
   { name: "choices[0].message.reasoning_content", type: "string", description: "La réflexion du modèle, quand il la partage. Présent seulement alors. Ce champ n’est pas celui d’OpenAI : DeepSeek, Qwen et OpenRouter l’utilisent." },
   { name: "choices[0].message.tool_calls", type: "array", description: "`{id, type: \"function\", function: {name, arguments}}`. `arguments` est un objet JSON écrit en chaîne. Répondez par un message `tool` qui a le même `tool_call_id`." },
   { name: "choices[0].finish_reason", type: "string", description: "`stop` (aussi pour une séquence d’arrêt), `length` (plus de tokens de sortie), `tool_calls`, ou `content_filter`." },
-  { name: "usage", type: "object", description: "`prompt_tokens`, `completion_tokens`, `total_tokens`, `prompt_tokens_details.cached_tokens`, et `completion_tokens_details.reasoning_tokens` quand le fournisseur l’indique. `billing_id` est présent sur un appel facturé, absent sinon." },
+  { name: "usage", type: "object", description: "`prompt_tokens`, `completion_tokens`, `total_tokens`, `prompt_tokens_details.cached_tokens`, et `completion_tokens_details.reasoning_tokens` quand le modèle l’indique. `billing_id` est présent sur un appel facturé, absent sinon." },
 ]}/>
 
 `system_fingerprint` et `service_tier` ne sont jamais envoyés.
@@ -120,7 +120,7 @@ Avec `stream: true`, la réponse est du `text/event-stream` : une ligne `data:` 
 
 <Events rows={[
   { event: "Premier morceau", when: "`delta: {role: \"assistant\", content: \"\"}`." },
-  { event: "Morceaux de réflexion", when: "`delta: {reasoning_content: piece}`, chaque fois que le fournisseur envoie de la réflexion." },
+  { event: "Morceaux de réflexion", when: "`delta: {reasoning_content: piece}`, chaque fois que le modèle envoie de la réflexion." },
   { event: "Morceaux de texte", when: "`delta: {content: piece}`." },
   { event: "Morceau d’appel d’outil", when: "`delta: {tool_calls: [{index, id, type, function: {name, arguments}}]}`. L’appel arrive entier, donc ses arguments tiennent en un morceau." },
   { event: "Dernier morceau", when: "`delta: {}` et le `finish_reason`." },
@@ -143,12 +143,12 @@ L’objet d’erreur est celui d’OpenAI : `{error: {message, type, param, code
   { status: 402, code: "budget_exhausted", when: "Le solde est épuisé." },
   { status: 404, code: "model_not_found", when: "Ce modèle n’existe pas." },
   { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
-  { status: 502, code: "provider_unavailable", when: "Le fournisseur du modèle est injoignable." },
+  { status: 502, code: "provider_unavailable", when: "Le modèle est injoignable." },
   { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
-  { status: 504, code: "provider_timeout", when: "Le fournisseur du modèle n’a pas répondu à temps." },
+  { status: 504, code: "provider_timeout", when: "Le modèle n’a pas répondu à temps." },
 ]}/>
 
-Un refus du fournisseur du modèle garde son statut et son message. Voir la [page des erreurs](/fr/docs/errors).
+Un refus du modèle garde son statut et son message. Voir la [page des erreurs](/fr/docs/errors).
 
 ## Limites
 
@@ -156,5 +156,5 @@ Un refus du fournisseur du modèle garde son statut et son message. Voir la [pag
   { name: "Requêtes", value: "30 par minute et par personne", over: "`429`, `Retry-After`" },
   { name: "Séquences d’arrêt", value: "4, de 1 à 256 octets chacune", over: "`400` `invalid_parameter`" },
   { name: "Choix", value: "1", over: "`400` `unsupported_parameter`" },
-  { name: "Fenêtre de contexte et sortie", value: "`context_length` et `max_completion_tokens` du modèle", over: "Le fournisseur refuse l’appel, ou `finish_reason` vaut `length`." },
+  { name: "Fenêtre de contexte et sortie", value: "`context_length` et `max_completion_tokens` du modèle", over: "Le modèle refuse l’appel, ou `finish_reason` vaut `length`." },
 ]}/>

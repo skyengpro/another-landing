@@ -22,7 +22,7 @@ export const meta = {
   { name: "model", type: "string", required: true, description: "A text-to-speech model of the [model list](/en/docs/api/models), such as `kokoro-82m`. A text or transcription model is refused with `endpoint_not_supported_for_model`." },
   { name: "input", type: "string", required: true, description: "The text to speak, up to 4096 characters. Longer text is refused with `input_too_long`. Split it and send several calls." },
   { name: "voice", type: "string", required: false, default: "the model's default", description: "A voice name: letters, digits, `_`, `.` and `-`, up to 64 characters. Leave it out to use the model's default voice. A model that lists its voices accepts only those." },
-  { name: "response_format", type: "string", required: false, default: "mp3", description: "`mp3`, `opus`, `aac`, `flac`, `wav` or `pcm`. The gateway asks the provider for this format and does not convert it. A format the provider cannot make is refused with the provider's own 400." },
+  { name: "response_format", type: "string", required: false, default: "mp3", description: "`mp3`, `opus`, `aac`, `flac`, `wav` or `pcm`. The gateway asks the model for this format and does not convert it. A format the provider cannot make is refused with the provider's own 400." },
   { name: "speed", type: "number", required: false, description: "From 0.25 to 4. Out of range is refused with `invalid_parameter`." },
 ]}/>
 
@@ -38,7 +38,7 @@ The same call as a JSON body:
 
 ## Response
 
-The body is the audio, not JSON. Save it to a file, or play it as it arrives: the gateway forwards the audio as the provider makes it, so playback can start before the whole text is spoken.
+The body is the audio, not JSON. Save it to a file, or play it as it arrives: the gateway forwards the audio as the model makes it, so playback can start before the whole text is spoken.
 
 | `response_format` | `content-type` |
 |---|---|
@@ -53,7 +53,7 @@ The `x-billing-id` header carries the id the call is billed under. It is left ou
 
 <Sample id="speech-headers"/>
 
-The gateway waits for the first chunk of audio before it answers. If the provider sends nothing, or sends something that is not audio, the answer is `502` `provider_unavailable`. After the first chunk the status is already `200`. If the provider then breaks off, or the call hits a limit below, the connection is closed with an error instead of ending cleanly. Treat a broken connection as a failed call, and never play a cut audio as if it were whole.
+The gateway waits for the first chunk of audio before it answers. If the model sends nothing, or sends something that is not audio, the answer is `502` `provider_unavailable`. After the first chunk the status is already `200`. If the provider then breaks off, or the call hits a limit below, the connection is closed with an error instead of ending cleanly. Treat a broken connection as a failed call, and never play a cut audio as if it were whole.
 
 ## Errors
 
@@ -72,16 +72,16 @@ The gateway waits for the first chunk of audio before it answers. If the provide
   { status: 404, code: "model_not_found", when: "No such model." },
   { status: 413, code: "request_too_large", when: "The body is far over what 4096 characters can need." },
   { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
-  { status: 502, code: "provider_unavailable", when: "The provider could not be reached, or sent no audio." },
+  { status: 502, code: "provider_unavailable", when: "The model could not be reached, or sent no audio." },
   { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
-  { status: 504, code: "provider_timeout", when: "The provider did not answer in time." },
+  { status: 504, code: "provider_timeout", when: "The model did not answer in time." },
 ]}/>
 
 The error object is OpenAI's, as on the other routes:
 
 <Sample id="speech-error"/>
 
-A refusal from the provider keeps its status and message. A call refused by the gateway, or by the provider, is not billed. See the [errors page](/en/docs/errors).
+A refusal from the model keeps its status and message. A call refused by the gateway, or by the model, is not billed. See the [errors page](/en/docs/errors).
 
 ## Limits
 

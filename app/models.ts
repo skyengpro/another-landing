@@ -13,7 +13,6 @@ export type Kind = 'text' | 'speech' | 'voice';
 export type Model = {
   id: string;
   name: string;
-  description: string;
   kind: Kind;
   contextLength: number;
   maxOutputTokens: number;
@@ -53,6 +52,12 @@ export const voicePrices: Record<string, string> = {
 
 type Raw = Record<string, unknown>;
 
+// The gateway may put where a model runs into its name, such as "(self-hosted)". The site never says who serves a model, so a
+// trailing parenthesis that does is dropped, and the one model that would then share a name with another gets its own.
+const hostingSuffix = /\s*\((?:self-hosted|self hosted|hosted|local|on-prem|on-premises?)[^)]*\)\s*$/i;
+const displayNames: Record<string, string> = {'whisper-large-v3-turbo-local': 'Whisper Large v3 Turbo (batch)'};
+export const displayName = (id: string, name: string): string => displayNames[id] ?? name.replace(hostingSuffix, '');
+
 const isString = (value: unknown): value is string => typeof value === 'string';
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter(isString) : []);
 const positive = (value: string | null): boolean => value !== null && new Decimal(value).gt(0);
@@ -87,8 +92,7 @@ export function normalise(raw: unknown): Model | null {
   const reasoning = entry.reasoning && typeof entry.reasoning === 'object' ? (entry.reasoning as Raw) : null;
   return {
     id,
-    name: entry.name,
-    description: isString(entry.description) ? entry.description : '',
+    name: displayName(id, entry.name),
     kind,
     contextLength: typeof entry.context_length === 'number' ? entry.context_length : 0,
     maxOutputTokens: typeof top.max_completion_tokens === 'number' ? top.max_completion_tokens : 0,
@@ -144,12 +148,10 @@ export async function getModel(id: string): Promise<Model | undefined> {
 }
 
 // ---- Formatting -------------------------------------------------------------------------------------------------------
-// XAF first: the main figure of every price is XAF (the rate and the rounding are in ./xaf.ts); the USD figure from
-// the gateway's list is shown smaller beside it. A price is a `{xaf, usd}` pair of ready strings.
+// Every price on the site is XAF (the rate and the rounding are in ./xaf.ts). The gateway's list is in another currency, so
+// these functions convert and return a ready string; no figure in the source currency reaches a page.
 
 const intl: Record<Locale, string> = {en: 'en-US', fr: 'fr-FR'};
-
-export type Price = {xaf: string; usd: string};
 
 function number(locale: Locale, value: Decimal, min: number, max: number): string {
   return new Intl.NumberFormat(intl[locale], {minimumFractionDigits: min, maximumFractionDigits: max}).format(value.toNumber());
@@ -157,21 +159,18 @@ function number(locale: Locale, value: Decimal, min: number, max: number): strin
 
 /** The XAF figure, two decimals: "255.82" in English, "255,82" in French. */
 export const xafFigure = (locale: Locale, usd: Decimal.Value): string => number(locale, toXaf(usd), 2, 2);
-/** The USD figure, as the gateway lists it: at least two decimals, up to six. */
-export const usdFigure = (locale: Locale, usd: Decimal.Value): string => number(locale, new Decimal(usd).toSignificantDigits(4), 2, 6);
 
 export const xafLabel = (locale: Locale, usd: Decimal.Value): string => `${xafFigure(locale, usd)} XAF`;
-export const usdLabel = (locale: Locale, usd: Decimal.Value): string => `${usdFigure(locale, usd)} USD`;
 
 const million = (perToken: Decimal.Value): Decimal => new Decimal(perToken).times(1_000_000);
 const hour = (perMillionSeconds: Decimal.Value): Decimal => new Decimal(perMillionSeconds).times(3600).dividedBy(1_000_000);
 
-/** USD per million tokens (from USD per token) as a pair of figures. */
-export const perMillionPrice = (locale: Locale, perToken: Decimal.Value): Price => ({xaf: xafFigure(locale, million(perToken)), usd: usdFigure(locale, million(perToken))});
-/** USD per hour of audio (from USD per million seconds) as a pair of figures. */
-export const perHourPrice = (locale: Locale, perMillionSeconds: Decimal.Value): Price => ({xaf: xafFigure(locale, hour(perMillionSeconds)), usd: usdFigure(locale, hour(perMillionSeconds))});
-/** USD per million characters as a pair of figures. */
-export const perMillionCharsPrice = (locale: Locale, usdPerMillion: Decimal.Value): Price => ({xaf: xafFigure(locale, usdPerMillion), usd: usdFigure(locale, usdPerMillion)});
+/** XAF per million tokens, from the gateway's per-token price. */
+export const perMillionPrice = (locale: Locale, perToken: Decimal.Value): string => xafFigure(locale, million(perToken));
+/** XAF per hour of audio, from the gateway's price per million seconds. */
+export const perHourPrice = (locale: Locale, perMillionSeconds: Decimal.Value): string => xafFigure(locale, hour(perMillionSeconds));
+/** XAF per million characters, from the gateway's price per million characters. */
+export const perMillionCharsPrice = (locale: Locale, perMillion: Decimal.Value): string => xafFigure(locale, perMillion);
 /** Cache writes cost 1.25 x the input price (owner decision; the gateway's price book). */
 export const cacheWriteUsd = (inputPerToken: Decimal.Value): Decimal => new Decimal(inputPerToken).times('1.25');
 

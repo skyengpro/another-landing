@@ -9,7 +9,7 @@ For anything larger than a typo or a small fix, open an issue first and agree th
 
 ## Run the site locally
 
-Use Node 22 or newer.
+Use Node 26 or newer.
 
 ```sh
 npm ci

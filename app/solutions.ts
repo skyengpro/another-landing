@@ -23,13 +23,13 @@ export const solutionsPage = {
   en: {
     path: '/solutions', title: 'Built for your needs', eyebrow: 'Solutions',
     lead: 'We adapt Another to what your team needs. We studied the whole networking stack, and our gateway answers the problems we found.',
-    description: 'Another adapts to your needs: less bandwidth on poor links, HTTP/3 and QUIC (planned), a security team for AI threats (planned), and hosting that fits you.',
+    description: 'Another adapts to your needs: less bandwidth on poor links, HTTP/3 and QUIC (planned), a security team for AI threats (planned), and a set-up that fits you.',
     read: 'Read more', ctaTitle: 'Start with your needs', ctaBody: 'Try the gateway and the app today, then tell us what your team needs.', label: 'Topics',
   },
   fr: {
     path: '/solutions', title: 'Pensé pour vos besoins', eyebrow: 'Solutions',
     lead: 'Nous adaptons Another aux besoins de votre équipe. Nous avons étudié toute la pile réseau, et notre passerelle répond aux problèmes que nous avons trouvés.',
-    description: 'Another s’adapte à vos besoins : moins de bande passante sur les liaisons faibles, HTTP/3 et QUIC (prévu), une équipe de sécurité pour les menaces liées à l’IA (prévu), et un hébergement sur mesure.',
+    description: 'Another s’adapte à vos besoins : moins de bande passante sur les liaisons faibles, HTTP/3 et QUIC (prévu), une équipe de sécurité pour les menaces liées à l’IA (prévu), et une mise en place sur mesure.',
     read: 'En savoir plus', ctaTitle: 'Partons de vos besoins', ctaBody: 'Essayez la passerelle et l’app dès aujourd’hui, puis dites-nous ce dont votre équipe a besoin.', label: 'Sujets',
   },
 } as const;
@@ -152,9 +152,9 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
       title: 'Adapting to your needs',
       short: 'Your needs',
       tag: 'On-prem and more',
-      card: 'We adapt to the client: which models, which tools, and which hardware serves them.',
+      card: 'We adapt to the client: which models, which tools, and which hardware.',
       lead: 'We adapt Another to what your team needs. You choose the models, the tools and where the models run. The gateway keeps one address for all of it.',
-      description: 'Another adapts to your needs: choose the models, connect your tools, and host models on your hardware or on ours behind one gateway.',
+      description: 'Another adapts to your needs: choose the models, connect your tools, and run models on your hardware behind one gateway.',
       sections: [
         {label: 'Models', title: 'The models you use', note: 'Start from the work, then pick the model.', items: [
           {title: 'The models in the gateway', body: 'Text, vision, speech-to-text and text-to-speech models, each with its limits and price on the models page.', status: 'alpha'},
@@ -164,9 +164,8 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'Any OpenAI or Anthropic SDK', body: 'Change one URL and your SDK talks to the gateway.', status: 'alpha'},
           {title: 'OpenCode and MCP clients', body: 'Guides show how to set them up with the same sign-in.', status: 'alpha'},
         ]},
-        {label: 'Hardware', title: 'The hardware that serves the models', note: 'Ours today. Yours is planned.', items: [
-          {title: 'Another’s servers', body: 'Some models already run on our own llama.cpp and whisper.cpp servers.', status: 'alpha'},
-          {title: 'A client’s servers', body: 'We plan to host models on a client’s own machines, behind the same gateway.', status: 'planned'},
+        {label: 'Hardware', title: 'Your hardware', note: 'Planned.', items: [
+          {title: 'A client’s servers', body: 'We plan to run models on a client’s own machines, behind the same gateway.', status: 'planned'},
         ]},
         {label: 'Network', title: 'The network you have', note: 'We designed for weak links.', items: [
           {title: 'Less data on poor links', body: 'The gateway sends compact streams and does not resend history. See the networking page.', status: 'alpha'},
@@ -178,7 +177,7 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
         ]},
       ],
       reading: [
-        {title: 'On-prem model hosting', body: 'The product for hosting models.', href: '/products/on-prem-models'},
+        {title: 'On-prem model hosting', body: 'The product for running models on your hardware.', href: '/products/on-prem-models'},
         {title: 'Networking and bandwidth', body: 'What we did for poor links.', href: '/solutions/networking-and-bandwidth'},
         {title: 'Integrations', body: 'OpenCode, MCP and the SDKs.', href: '/integrations'},
         {title: 'Models and prices', body: 'What the gateway serves today.', href: '/models'},
@@ -314,9 +313,8 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'Tout SDK OpenAI ou Anthropic', body: 'Changez une URL et votre SDK parle à la passerelle.', status: 'alpha'},
           {title: 'OpenCode et les clients MCP', body: 'Des guides montrent comment les configurer avec la même connexion.', status: 'alpha'},
         ]},
-        {label: 'Matériel', title: 'Le matériel qui sert les modèles', note: 'Le nôtre aujourd’hui. Le vôtre est prévu.', items: [
-          {title: 'Les serveurs d’Another', body: 'Certains modèles tournent déjà sur nos propres serveurs llama.cpp et whisper.cpp.', status: 'alpha'},
-          {title: 'Les serveurs d’un client', body: 'Nous prévoyons d’héberger des modèles sur les machines d’un client, derrière la même passerelle.', status: 'planned'},
+        {label: 'Matériel', title: 'Votre matériel', note: 'Prévu.', items: [
+          {title: 'Les serveurs d’un client', body: 'Nous prévoyons de faire tourner des modèles sur les machines d’un client, derrière la même passerelle.', status: 'planned'},
         ]},
         {label: 'Réseau', title: 'Le réseau que vous avez', note: 'Nous avons conçu pour les liaisons faibles.', items: [
           {title: 'Moins de données sur les liaisons faibles', body: 'La passerelle envoie des flux compacts et ne renvoie pas l’historique. Voir la page réseau.', status: 'alpha'},
@@ -328,7 +326,7 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
         ]},
       ],
       reading: [
-        {title: 'Hébergement de modèles sur site', body: 'Le produit pour héberger des modèles.', href: '/products/on-prem-models'},
+        {title: 'Hébergement de modèles sur site', body: 'Le produit pour faire tourner des modèles sur votre matériel.', href: '/products/on-prem-models'},
         {title: 'Réseau et bande passante', body: 'Ce que nous avons fait pour les liaisons faibles.', href: '/solutions/networking-and-bandwidth'},
         {title: 'Intégrations', body: 'OpenCode, MCP et les SDK.', href: '/integrations'},
         {title: 'Modèles et prix', body: 'Ce que sert la passerelle aujourd’hui.', href: '/models'},

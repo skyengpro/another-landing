@@ -35,9 +35,8 @@ Agents that run in our cloud. In the app they are called Kombis.
 
 Run models on machines you control, and use them through the gateway.
 
-- **Now:** we serve some models from our own machines, behind the same gateway.
 - **Next (planned):** a clear scope for hosting models on your own premises.
-- **Later (planned):** more choice over where your data is hosted.
+- **Later (planned):** more choice over where your data is kept.
 
 ## The platform
 

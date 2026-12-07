@@ -1,17 +1,15 @@
 import Link from 'next/link';
 import {ui} from '../i18n';
 import {lowest, perHourPrice, perMillionCharsPrice, perMillionPrice, tokens, type Model} from '../models';
-import {providerName} from '../providers';
-import {modelNotes} from '../model-notes';
 import type {Locale} from '../site';
 
 const pad = (index: number) => String(index + 1).padStart(2, '0');
 
-/** The XAF figure first and big, the USD figure after it and small. */
-function Figure({label, price, unit, min, minLabel, className}: {className: string; label: string; price: {xaf: string; usd: string}; unit: string; min?: boolean; minLabel: string}) {
+/** The XAF figure, big. */
+function Figure({label, price, unit, min, minLabel, className}: {className: string; label: string; price: string; unit: string; min?: boolean; minLabel: string}) {
   return <div className={`${className} val-wrap${min ? ' min' : ''}`} role="cell">
     <span className="mono lab" aria-hidden="true">{label}</span>
-    <div className="val num">{price.xaf}<span className="alt mono">{price.usd} USD</span><span className="u">XAF {unit}</span></div>
+    <div className="val num">{price}<span className="u">XAF {unit}</span></div>
     {min && <span className="sr">, {minLabel}</span>}
   </div>;
 }
@@ -29,7 +27,6 @@ export default function ModelTable({locale, models}: {locale: Locale; models: Mo
     <span className="mono idx" aria-hidden="true">{pad(index)}</span>
     <h3><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link></h3>
     <div className="mono nocase tag">{model.id}</div>
-    {modelNotes[model.id] && <div className="mono prov">{t.provider}: {providerName(modelNotes[model.id][locale].provider, locale)}</div>}
   </div>;
   const isMin = (value: string, floor?: {toString(): string}) => floor !== undefined && Number(value) === Number(floor.toString());
   return <div>

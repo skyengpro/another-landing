@@ -48,13 +48,13 @@ The gateway reads the length of the audio from the WAV header and counts the byt
 
 ### `verbose_json`
 
-It has the fields of `json`, and these. It needs a model whose provider returns segments.
+It has the fields of `json`, and these. It needs a model that returns segments.
 
 <Params rows={[
   { name: "task", type: "string", description: "`transcribe`." },
-  { name: "language", type: "string", description: "The language the provider found, else the one you named, else an empty string." },
+  { name: "language", type: "string", description: "The language the model found, else the one you named, else an empty string." },
   { name: "duration", type: "number", description: "The length of the audio in seconds, as the gateway measured it." },
-  { name: "segments", type: "array", description: "`{id, start, end, text}` for each segment, with times in seconds. Empty when the provider gives none." },
+  { name: "segments", type: "array", description: "`{id, start, end, text}` for each segment, with times in seconds. Empty when the model gives none." },
 ]}/>
 
 <Sample id="transcribe-verbose-curl"/>
@@ -81,16 +81,16 @@ The body is the transcript as `text/plain`. There is no JSON, so the billing id 
   { status: 413, code: "audio_too_long", when: "The audio is longer than 120 seconds." },
   { status: 413, code: "request_too_large", when: "The upload is over 25 MiB." },
   { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
-  { status: 502, code: "provider_unavailable", when: "The transcription provider could not be reached." },
+  { status: 502, code: "provider_unavailable", when: "The transcription model could not be reached." },
   { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
-  { status: 504, code: "provider_timeout", when: "The transcription provider did not answer in time." },
+  { status: 504, code: "provider_timeout", when: "The transcription model did not answer in time." },
 ]}/>
 
 The error object is OpenAI's, as on the other routes:
 
 <Sample id="transcribe-error"/>
 
-A refusal from the provider keeps its status and message. A call refused by the gateway, or by the provider, is not billed. See the [errors page](/en/docs/errors).
+A refusal from the model keeps its status and message. A call refused by the gateway, or by the model, is not billed. See the [errors page](/en/docs/errors).
 
 ## Limits
 

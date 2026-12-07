@@ -16,7 +16,7 @@ Another is responsible for the data described on this page. [The legal name, reg
 ## In short
 
 - The website sets no cookies and has no analytics, no advertising and no third-party scripts.
-- Your prompts and audio go to the model provider that serves the model you chose. The [providers page](/en/providers) says who serves each model.
+- Your prompts and audio go to the model you chose, to get an answer.
 - Our logs and usage records hold counts, identifiers and costs. By default they hold no prompt and no answer.
 - The gateway's stored-responses feature keeps your prompts and answers for 60 days unless you turn it off or delete them.
 - Optional device telemetry is off until you opt in, and it is anonymous.
@@ -54,18 +54,18 @@ If a sign-in attempt is refused because of abuse limits, the address it came fro
 
 | Data | Why | Kept |
 |---|---|---|
-| The content of your request: your prompt, files and tools, or your audio | To get an answer from the model | Sent to the model provider (next section). The gateway keeps text content only in the stored-responses feature below |
+| The content of your request: your prompt, files and tools, or your audio | To get an answer from the model | Sent to the model (next section). The gateway keeps text content only in the stored-responses feature below |
 | A usage record per call: your account, the model, the tool you called from, the number of tokens or seconds, and the cost | To bill you and settle your balance | Raw copies expire after 90 days. [To be confirmed: how long billed usage is kept] |
 | Stored responses: the answer, your input and the instructions you sent, for requests where `store` is not `false` | So a later request can continue from an earlier one | 60 days. You can delete one with `DELETE /openai/v1/responses/{id}` |
 | Audio sent for transcription, and the text that comes back | To give you the transcript | Not kept. Both live in memory for the call and are not written to disk or to a log |
 | Text sent for text to speech, and the audio that comes back | To give you the speech | Not kept. Both live in memory for the call and are not written to disk or to a log |
 | Debits that did not land yet | To charge you once and exactly | Up to 7 days. They hold account identifiers and token counts, no prompt and no answer |
 
-Apart from stored responses, the gateway's own logs and usage records hold no prompt and no answer. To find the cause of a provider error, an operator can raise the log level for a short time, and the provider's error message may then quote part of a request. That level is off by default.
+Apart from stored responses, the gateway's own logs and usage records hold no prompt and no answer. To find the cause of a model error, an operator can raise the log level for a short time, and the error message may then quote part of a request. That level is off by default.
 
 ## Who receives request content
 
-To answer a request, the gateway sends its content to the model provider that serves the model you named. For text, that is your prompt and any files. For speech to text, it is your audio. For text to speech, it is your text. Some models run on a partner's GPU cloud and some on our own servers. The [providers page](/en/providers) lists each provider and what it receives, and each [model page](/en/models) says where the model runs. The provider's own terms apply to what it does with the content.
+To answer a request, the gateway sends its content to the model you named. For text, that is your prompt and any files. For speech to text, it is your audio. For text to speech, it is your text. Each [model page](/en/models) describes the model.
 
 ## Why we use it, and on what basis
 
