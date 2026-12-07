@@ -1,30 +1,17 @@
 import {NextResponse} from 'next/server';
+import {origin} from '../../downloads-origin';
 
 // Read per request, so the origin below can be set when the container starts.
 export const dynamic = 'force-dynamic';
 
 // The downloads service (another-releases): short links, presigned redirects and the signed update feeds. The landing never
 // reads the release bucket and never holds a bucket address; it asks this service for what to show and links to it.
-const defaultOrigin = 'https://downloads.another.camer.digital';
 const platforms = ['windows', 'mac', 'linux'] as const;
 
 type Platform = (typeof platforms)[number];
 // `unavailable`: the downloads service answered and has no release of this platform yet (the page says "coming soon").
 // `error`: kept in the type for the picker's own lookup failure; this route no longer returns it.
 type Release = {platform: Platform; status: 'available' | 'unavailable' | 'error'; version?: string; downloadUrl?: string; versions: string[]};
-
-// The origin is `https://host[:port]` and nothing else: the links this route returns start with it, and a bad value falls
-// back to the default rather than to a link the visitor could be sent to.
-function origin(): string {
-  const value = process.env.DOWNLOADS_ORIGIN?.trim();
-  if (!value) return defaultOrigin;
-  try {
-    const url = new URL(value);
-    return url.protocol === 'https:' && url.origin === value.replace(/\/$/, '') ? url.origin : defaultOrigin;
-  } catch {
-    return defaultOrigin;
-  }
-}
 
 function unavailable(platform: Platform): Release {
   return {platform, status: 'unavailable', versions: []};

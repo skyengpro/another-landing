@@ -27,6 +27,10 @@ The origin comes from the environment variable `DOWNLOADS_ORIGIN` (`https://host
 recent full versions, and the newest one labels the button
 ([route.ts](../app/api/releases/route.ts)).
 
+## The shareable link
+
+`/<locale>/download/<platform>` (`linux`, `mac` or `windows`) answers a 307 to the service's short link, `https://downloads.<domain>/download/<platform>`, built from the same `DOWNLOADS_ORIGIN` ([route.ts](../app/[locale]/download/[platform]/route.ts)). Any other platform is a 404. It is a 307 because the target changes with each release.
+
 ## The visitor's device
 
 The browser component reads the user agent and marks the matching button "Your device"
