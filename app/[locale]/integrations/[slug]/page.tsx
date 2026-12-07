@@ -1,9 +1,8 @@
 import type {Metadata} from 'next';
-import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {CodeBlock, openCodeConfig} from '../../../components/code';
 import Shell from '../../../components/shell';
-import {Breadcrumbs, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../../components/ui';
+import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../../components/ui';
 import {ui} from '../../../i18n';
 import type {Meta} from '../../../mdx-meta';
 import {getModels} from '../../../models';
@@ -39,14 +38,14 @@ export default async function Page({params}: {params: Promise<{locale: string; s
   if (!isLocale(locale) || !pages[slug]) notFound();
   const {Body, meta} = pages[slug][locale];
   const models = await getModels();
-  const OpenCodeConfig = () => <CodeBlock code={openCodeConfig(models)} label="opencode.json"/>;
+  const OpenCodeConfig = () => <CodeBlock code={openCodeConfig(models)} label="opencode.json" locale={locale}/>;
   return <Shell locale={locale} path={`/integrations/${slug}`}>
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.integrations, path: '/integrations'}, {name: meta.title, path: `/integrations/${slug}`}]}/>
     <PageIntro eyebrow={meta.eyebrow} title={meta.title} lead={meta.lead}>
       <OpenAppButton locale={locale}/>
-      <Link className={secondaryButton} href={`/${locale}/integrations`}>{more[locale]}</Link>
+      <ButtonLink {...secondaryButton} href={`/${locale}/integrations`}>{more[locale]}</ButtonLink>
     </PageIntro>
-    <article className="mx-auto mt-10 max-w-[860px]"><Body components={{OpenCodeConfig}}/></article>
+    <article className="prose"><Body components={{OpenCodeConfig}}/></article>
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'TechArticle', headline: meta.title, description: meta.description, inLanguage: locale, url: `${siteUrl}/${locale}/integrations/${slug}`, publisher: {'@type': 'Organization', name: 'Another', url: siteUrl}}}/>
   </Shell>;
 }

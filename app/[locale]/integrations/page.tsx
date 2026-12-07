@@ -1,8 +1,7 @@
 import type {Metadata} from 'next';
-import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import Shell from '../../components/shell';
-import {Breadcrumbs, JsonLd, OpenAppButton, PageIntro, card, ink, muted} from '../../components/ui';
+import {Breadcrumbs, JsonLd, OpenAppButton, PageIntro} from '../../components/ui';
 import {ui} from '../../i18n';
 import type {Meta} from '../../mdx-meta';
 import {anthropicBase, isLocale, locales, openaiBase, pageMetadata, siteUrl, type Locale} from '../../site';
@@ -34,13 +33,13 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
   const cards = [
     {title: metas[locale].opencode.cardTitle ?? metas[locale].opencode.title, body: <>{metas[locale].opencode.cardBody ?? metas[locale].opencode.description}</>, href: `/${locale}/integrations/opencode`},
     {title: metas[locale].mcp.cardTitle ?? metas[locale].mcp.title, body: <>{metas[locale].mcp.cardBody ?? metas[locale].mcp.description}</>, href: `/${locale}/integrations/mcp`},
-    {title: t.openai, body: <>{t.openaiBody} <code className="break-all font-mono text-[.86em]">{openaiBase}</code></>, href: `/${locale}/gateway#make-a-call`},
-    {title: t.anthropic, body: <>{t.anthropicBody} <code className="break-all font-mono text-[.86em]">{anthropicBase}</code></>, href: `/${locale}/gateway#make-a-call`},
+    {title: t.openai, body: <>{t.openaiBody} <code className="mono nocase">{openaiBase}</code></>, href: `/${locale}/gateway#make-a-call`},
+    {title: t.anthropic, body: <>{t.anthropicBody} <code className="mono nocase">{anthropicBase}</code></>, href: `/${locale}/gateway#make-a-call`},
   ];
   return <Shell locale={locale} path="/integrations">
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.integrations, path: '/integrations'}]}/>
     <PageIntro eyebrow={t.eyebrow} title={t.title} lead={t.lead}><OpenAppButton locale={locale}/></PageIntro>
-    <ul className="m-0 mt-10 grid list-none grid-cols-1 gap-3.5 p-0 sm:grid-cols-2">{cards.map(item => <li key={item.title}><Link href={item.href} className={`${card} block h-full p-7 no-underline transition hover:-translate-y-0.5`}><h2 className={`m-0 text-[1.35rem] font-bold tracking-[-.035em] ${ink}`}>{item.title}</h2><p className={`mb-0 mt-2 leading-[1.55] ${muted}`}>{item.body}</p><span className="mt-5 inline-block text-[.88rem] font-extrabold text-[#345f36] dark:text-[#9fd59c]">{t.more} →</span></Link></li>)}</ul>
+    <div className="sec-body"><div className="g cards four">{cards.map((item, index) => <a key={item.title} href={item.href} className="card"><span className="mono muted">0{index + 1}</span><h3>{item.title}</h3><p>{item.body}</p><span className="push"/><span className="split"><span>{t.more}</span><span className="btn-cell" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square"><path d="M4 12L12 4M5 4h7v7"/></svg></span></span></a>)}</div></div>
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'CollectionPage', name: t.title, url: `${siteUrl}/${locale}/integrations`, inLanguage: locale}}/>
   </Shell>;
 }

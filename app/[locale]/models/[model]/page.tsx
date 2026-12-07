@@ -4,10 +4,10 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import {CodeBlock, responsesCurl, transcriptionCurl} from '../../../components/code';
 import Shell from '../../../components/shell';
-import {Breadcrumbs, JsonLd, OpenAppButton, PageIntro, card, ink, muted, secondaryButton} from '../../../components/ui';
+import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, secondaryButton} from '../../../components/ui';
 import {ui} from '../../../i18n';
 import {modelNotes} from '../../../model-notes';
-import {getModel, getModels, perHour, perMillion, tokens, type Model} from '../../../models';
+import {getModel, getModels, perHour, perHourFigure, perMillion, perMillionFigure, tokens, usd, workedExample, type Model} from '../../../models';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../../site';
 
 export const revalidate = 3600;
@@ -39,8 +39,10 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
 }
 
 function Fact({term, children}: {term: string; children: React.ReactNode}) {
-  return <div className="grid gap-1 border-b border-[#e6ecdf] px-5 py-3.5 last:border-0 dark:border-[#243024] sm:grid-cols-[200px_1fr] sm:gap-4"><dt className={`text-[.84rem] font-bold ${muted}`}>{term}</dt><dd className={`m-0 font-semibold ${ink}`}>{children}</dd></div>;
+  return <><dt className="mono">{term}</dt><dd>{children}</dd></>;
 }
+
+type Fig = {label: string; text?: string; figure?: string; unit: string};
 
 export default async function Page({params}: {params: Promise<{locale: string; model: string}>}) {
   const {locale, model: id} = await params;
@@ -56,46 +58,60 @@ export default async function Page({params}: {params: Promise<{locale: string; m
   const voice = model.kind === 'voice';
   const kindLabel = voice ? t.voice : speech ? t.speech : t.text;
   const related = models.filter(other => other.id !== model.id && other.kind === model.kind).slice(0, 4);
-  const price = (label: string, perToken: string) => <div className="rounded-2xl bg-[#e6ecdf] p-4 dark:bg-[#202b20]"><dt className={`text-[.78rem] font-bold ${muted}`}>{label}</dt><dd className={`m-0 mt-1 text-[1.5rem] font-extrabold tracking-[-.04em] ${ink}`}>{perMillion(locale, perToken)}</dd></div>;
+  const example = !speech && !voice && model.pricing ? workedExample(model.pricing) : null;
   const million = (perToken: string) => new Decimal(perToken).times(1_000_000).toSignificantDigits(6).toString();
   const offers: {unitText: string; price: string}[] = voice ? [] : speech
     ? model.audioPerMillionSeconds ? [{unitText: t.unitAudio, price: new Decimal(model.audioPerMillionSeconds).times(3600).dividedBy(1_000_000).toSignificantDigits(6).toString()}] : []
     : model.pricing ? [{unitText: t.unitIn, price: million(model.pricing.input)}, {unitText: t.unitCached, price: million(model.pricing.cachedInput)}, {unitText: t.unitOut, price: million(model.pricing.output)}] : [];
+  const figs: Fig[] = voice ? [{label: ui[locale].table.price, text: ui[locale].table.noPrice, unit: kindLabel}]
+    : speech ? [model.audioPerMillionSeconds ? {label: ui[locale].table.audio, figure: perHourFigure(locale, model.audioPerMillionSeconds), unit: `USD ${t.perHour}`} : {label: ui[locale].table.audio, text: ui[locale].table.noPrice, unit: kindLabel}]
+    : model.pricing ? [
+      {label: ui[locale].table.context, text: tokens(locale, model.contextLength), unit: ui[locale].table.tokensUnit},
+      {label: ui[locale].table.input, figure: perMillionFigure(locale, model.pricing.input), unit: `USD ${t.perMillion}`},
+      {label: ui[locale].table.cached, figure: perMillionFigure(locale, model.pricing.cachedInput), unit: `USD ${t.perMillion}`},
+      {label: ui[locale].table.output, figure: perMillionFigure(locale, model.pricing.output), unit: `USD ${t.perMillion}`},
+    ] : [{label: ui[locale].table.context, text: tokens(locale, model.contextLength), unit: ui[locale].table.tokensUnit}, {label: ui[locale].table.price, text: ui[locale].table.noPrice, unit: kindLabel}];
   return <Shell locale={locale} path={`/models/${model.id}`}>
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.models, path: '/models'}, {name: model.name, path: `/models/${model.id}`}]}/>
-    <PageIntro eyebrow={kindLabel} title={model.name} lead={summary(model, locale)}>
-      <OpenAppButton locale={locale}/>
-      <Link className={secondaryButton} href={`/${locale}/models`}>{m.back}</Link>
-    </PageIntro>
-    <div className="mx-auto mt-10 grid max-w-[860px] grid-cols-[minmax(0,1fr)] gap-12">
-      <section aria-labelledby="facts"><h2 id="facts" className={`mb-4 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{t.facts}</h2>
-        <dl className={`${card} m-0 overflow-hidden`}>
-          <Fact term={m.id}><code className="font-mono text-[.92em]">{model.id}</code></Fact>
-          {!speech && !voice && <Fact term={m.context}>{tokens(locale, model.contextLength)}</Fact>}
-          {!speech && !voice && model.maxOutputTokens > 0 && <Fact term={m.maxOutput}>{tokens(locale, model.maxOutputTokens)}</Fact>}
-          {model.inputModalities.length > 0 && <Fact term={m.inputs}>{model.inputModalities.map(x => ui[locale].modalities[x] ?? x).join(', ')}</Fact>}
-          {voice && model.outputModalities.length > 0 && <Fact term={m.outputs}>{model.outputModalities.map(x => ui[locale].modalities[x] ?? x).join(', ')}</Fact>}
-          {!speech && !voice && <Fact term={m.reasoning}>{model.reasoning ? (model.reasoning.mandatory ? m.reasoningAlways : `${m.reasoningOptional}: ${model.reasoning.efforts.join(', ')}`) : m.reasoningNone}</Fact>}
-          {model.parameters.length > 0 && <Fact term={m.parameters}>{model.parameters.join(', ')}</Fact>}
-          <Fact term={m.license}>{model.openWeight ? m.openWeight : m.closedWeight}{model.huggingFaceId && <> · <a className="text-[#345f36] underline dark:text-[#9fd59c]" href={`https://huggingface.co/${model.huggingFaceId}`} rel="noopener">{t.hf}</a></>}</Fact>
-          {hosting && <Fact term={m.hosting}>{hosting === 'partner' ? m.partner : m.another}</Fact>}
-        </dl>
-      </section>
-      <section aria-labelledby="pricing"><h2 id="pricing" className={`mb-4 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{m.pricing}</h2>
-        {voice ? <p className={muted}>{ui[locale].table.noPrice}</p> : speech
-          ? model.audioPerMillionSeconds ? <dl className="m-0 grid gap-3 sm:grid-cols-3"><div className="rounded-2xl bg-[#e6ecdf] p-4 dark:bg-[#202b20]"><dt className={`text-[.78rem] font-bold ${muted}`}>{ui[locale].table.audio} · {t.perHour}</dt><dd className={`m-0 mt-1 text-[1.5rem] font-extrabold tracking-[-.04em] ${ink}`}>{perHour(locale, model.audioPerMillionSeconds)}</dd></div></dl> : <p className={muted}>{ui[locale].table.noPrice}</p>
-          : model.pricing ? <dl className="m-0 grid gap-3 sm:grid-cols-3">{price(`${ui[locale].table.input} · ${t.perMillion}`, model.pricing.input)}{price(`${ui[locale].table.cached} · ${t.perMillion}`, model.pricing.cachedInput)}{price(`${ui[locale].table.output} · ${t.perMillion}`, model.pricing.output)}</dl> : <p className={muted}>{ui[locale].table.noPrice}</p>}
-        {!voice && <p className={`mb-0 mt-3 text-[.84rem] ${muted}`}>{ui[locale].updated}</p>}
-      </section>
-      {note && <section aria-labelledby="best-for"><h2 id="best-for" className={`mb-4 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{m.bestFor}</h2><ul className={`m-0 grid list-disc gap-2 pl-6 leading-[1.6] ${muted}`}>{note.bestFor.map(item => <li key={item}>{item}</li>)}</ul></section>}
-      <section aria-labelledby="call-it"><h2 id="call-it" className={`mb-3 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{m.tryIt}</h2>
-        <p className={`mt-0 leading-[1.6] ${muted}`}>{voice ? m.voiceBody : speech ? m.speechBody : m.tryItBody} {!voice && <Link className="font-bold text-[#345f36] underline dark:text-[#9fd59c]" href={`/${locale}/gateway#sign-in`}>{t.gateway}</Link>}</p>
-        {!voice && <CodeBlock code={speech ? transcriptionCurl(model.id) : responsesCurl(model.id)} label={speech ? 'POST /audio/transcriptions' : 'POST /responses'}/>}
-        {model.reasoning && model.reasoning.efforts.length > 0 && <p className={`leading-[1.6] ${muted}`}>{t.effort(model.reasoning.efforts.join(', '))} <code className="rounded-md bg-[#e6ecdf] px-1.5 py-0.5 font-mono text-[.88em] dark:bg-[#202b20]">{`"reasoning": {"effort": "${model.reasoning.defaultEffort ?? model.reasoning.efforts[0]}"}`}</code> {t.effortTail}</p>}
-        <div className="mt-6"><OpenAppButton locale={locale}/></div>
-      </section>
-      {related.length > 0 && <section aria-labelledby="related"><h2 id="related" className={`mb-4 mt-0 text-[1.7rem] font-extrabold tracking-[-.045em] ${ink}`}>{m.related}</h2><ul className="m-0 flex list-none flex-wrap gap-2.5 p-0">{related.map(other => <li key={other.id}><Link className={`${card} inline-block px-4 py-2.5 font-bold no-underline hover:underline ${ink}`} href={`/${locale}/models/${other.id}`}>{other.name}</Link></li>)}</ul></section>}
-    </div>
+    <div className="sec-body"><article className="ds" aria-labelledby="ds-title">
+      <div className="ds-top mono"><span>{m.datasheet} · {kindLabel}</span><span>{ui[locale].nav.gateway} · {ui[locale].alpha}</span></div>
+      <div className="g ds-hero">
+        <h1 id="ds-title">{model.name}</h1>
+        <p className="abs">{summary(model, locale)}</p>
+        <div className="acts"><OpenAppButton locale={locale}/><ButtonLink {...secondaryButton} icon="index" index={String(models.length).padStart(2, '0')} href={`/${locale}/models`}>{m.back}</ButtonLink></div>
+      </div>
+      <div className="figs" data-count={figs.length} role="list">{figs.map(fig => <div key={fig.label} role="listitem" className={figs.length === 1 ? 'only' : undefined}>
+        <span className="mono muted">{fig.label}</span>
+        {fig.figure ? <div className="fig num"><span className="d">$</span>{fig.figure}</div> : <div className={`fig num${fig.text === ui[locale].table.noPrice ? ' txt' : ''}`}>{fig.text}</div>}
+        <span className="mono unit">{fig.unit}</span>
+      </div>)}</div>
+      {!voice && <p className="mt-note">{ui[locale].updated}</p>}
+      <div className="g ds-cols">
+        <div className="facts">
+          <h2 className="mono">{m.specification}</h2>
+          <dl>
+            <Fact term={m.id}><code className="mono nocase">{model.id}</code></Fact>
+            {!speech && !voice && <Fact term={m.context}>{tokens(locale, model.contextLength)}</Fact>}
+            {!speech && !voice && model.maxOutputTokens > 0 && <Fact term={m.maxOutput}>{tokens(locale, model.maxOutputTokens)}</Fact>}
+            {model.inputModalities.length > 0 && <Fact term={m.inputs}>{model.inputModalities.map(x => ui[locale].modalities[x] ?? x).join(', ')}</Fact>}
+            {voice && model.outputModalities.length > 0 && <Fact term={m.outputs}>{model.outputModalities.map(x => ui[locale].modalities[x] ?? x).join(', ')}</Fact>}
+            {!speech && !voice && <Fact term={m.reasoning}>{model.reasoning ? (model.reasoning.mandatory ? m.reasoningAlways : `${m.reasoningOptional}: ${model.reasoning.efforts.join(', ')}`) : m.reasoningNone}</Fact>}
+            {model.parameters.length > 0 && <Fact term={m.parameters}>{model.parameters.join(', ')}</Fact>}
+            <Fact term={m.license}>{model.openWeight ? m.openWeight : m.closedWeight}{model.huggingFaceId && <> · <a href={`https://huggingface.co/${model.huggingFaceId}`} rel="noopener">{t.hf}</a></>}</Fact>
+            {hosting && <Fact term={m.hosting}>{hosting === 'partner' ? m.partner : m.another}</Fact>}
+          </dl>
+        </div>
+        <div className="ds-call">
+          <h2 className="mono">{m.tryIt}</h2>
+          <p>{voice ? m.voiceBody : speech ? m.speechBody : m.tryItBody} {!voice && <Link href={`/${locale}/gateway#sign-in`}>{t.gateway}</Link>}</p>
+          {!voice && <CodeBlock code={speech ? transcriptionCurl(model.id) : responsesCurl(model.id)} label={speech ? 'curl · POST /audio/transcriptions' : 'curl · POST /responses'} locale={locale}/>}
+          {model.reasoning && model.reasoning.efforts.length > 0 && <p className="eff">{t.effort(model.reasoning.efforts.join(', '))} <code className="mono nocase">{`"reasoning": {"effort": "${model.reasoning.defaultEffort ?? model.reasoning.efforts[0]}"}`}</code> {t.effortTail}</p>}
+        </div>
+        {example && <div className="calc"><span className="mono muted">{m.example}</span><span className="what num">{m.exampleBody}</span><b className="num">{usd(locale, example)}</b></div>}
+      </div>
+    </article></div>
+    {note && <section className="sec" aria-labelledby="best-for"><h2 id="best-for" className="h2">{m.bestFor}</h2><ul className="bar-list">{note.bestFor.map(item => <li key={item}>{item}</li>)}</ul></section>}
+    {related.length > 0 && <section className="sec" aria-labelledby="related"><h2 id="related" className="h2">{m.related}</h2><ul className="chips">{related.map(other => <li key={other.id}><Link href={`/${locale}/models/${other.id}`}>{other.name}</Link></li>)}</ul></section>}
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'Product', name: model.name, description: summary(model, locale), sku: model.id, category: kindLabel, brand: {'@type': 'Brand', name: 'Another'}, url: `${siteUrl}/${locale}/models/${model.id}`,
       ...(offers.length > 0 && {offers: offers.map(offer => ({'@type': 'Offer', priceCurrency: 'USD', price: offer.price, url: `${siteUrl}/${locale}/models/${model.id}`, priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'USD', price: offer.price, unitText: offer.unitText}}))})}}/>
   </Shell>;

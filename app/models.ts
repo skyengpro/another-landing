@@ -159,3 +159,27 @@ export function tokens(locale: Locale, count: number): string {
 export function cheapestOutput(models: Model[]): string | undefined {
   return models.filter(m => m.pricing).map(m => m.pricing!.output).sort((a, b) => new Decimal(a).comparedTo(new Decimal(b)))[0];
 }
+
+// ---- Figures: the number without its currency sign, for the big tabular figures of the design ------------------------------
+
+/** The amount as a figure ("0.0117"), without the currency sign: the page sets the "$" in its own small type. */
+export function figure(locale: Locale, value: Decimal.Value): string {
+  const amount = new Decimal(value).toSignificantDigits(4).toNumber();
+  return new Intl.NumberFormat(intl[locale], {minimumFractionDigits: 2, maximumFractionDigits: 6}).format(amount);
+}
+
+export const perMillionFigure = (locale: Locale, perToken: string): string => figure(locale, new Decimal(perToken).times(1_000_000));
+export const perHourFigure = (locale: Locale, perMillionSeconds: string): string => figure(locale, new Decimal(perMillionSeconds).times(3600).dividedBy(1_000_000));
+
+/** The datasheet's worked example: 1M fresh input tokens and 100k output tokens, in USD, from the model's own live prices. */
+export function workedExample(pricing: {input: string; output: string}): Decimal {
+  return new Decimal(pricing.input).times(1_000_000).plus(new Decimal(pricing.output).times(100_000));
+}
+
+/** The text models' lowest price in each column, for the 4px mark; a column with one priced model marks nothing. */
+export function lowest(models: Model[]): {input?: Decimal; cachedInput?: Decimal; output?: Decimal} {
+  const priced = models.filter(model => model.pricing);
+  if (priced.length < 2) return {};
+  const min = (pick: (p: NonNullable<Model['pricing']>) => string) => Decimal.min(...priced.map(model => new Decimal(pick(model.pricing!))));
+  return {input: min(p => p.input), cachedInput: min(p => p.cachedInput), output: min(p => p.output)};
+}

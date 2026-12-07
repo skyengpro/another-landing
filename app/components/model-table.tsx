@@ -1,54 +1,70 @@
 import Link from 'next/link';
 import {ui} from '../i18n';
-import {perHour, perMillion, tokens, type Model} from '../models';
+import {lowest, perHourFigure, perMillionFigure, tokens, type Model} from '../models';
 import type {Locale} from '../site';
-import {card, ink, muted} from './ui';
 
-const th = 'px-4 py-3 text-left text-[.72rem] font-extrabold uppercase tracking-[.1em] text-[#617062] dark:text-[#b5c0b2]';
-// Context and cached input are left out below the `sm` breakpoint, so the prices stay in view without sideways scrolling.
-const HIDE = ' max-sm:hidden';
-const td = 'px-4 py-3.5 align-top';
+const pad = (index: number) => String(index + 1).padStart(2, '0');
 
-/** The price list: one table for the language models (per million tokens) and one for speech to text (per hour of audio) and one for
- * text to speech, which has no price yet. */
+function Figure({label, figure, unit, min, minLabel, className}: {className: string; label: string; figure: string; unit: string; min?: boolean; minLabel: string}) {
+  return <div className={`${className} val-wrap${min ? ' min' : ''}`} role="cell">
+    <span className="mono lab" aria-hidden="true">{label}</span>
+    <div className="val num"><span className="d">$</span>{figure}<span className="u">{unit}</span></div>
+    {min && <span className="sr">, {minLabel}</span>}
+  </div>;
+}
+
+/** The price list as a datasheet: one 12-column row per model with big tabular figures. The lowest price of each column carries the
+ * 4px bar. Below 900px a row becomes a name and a 2-up block of figures. Language models are priced per million tokens, speech to
+ * text per hour of audio, and text to speech has no price yet. */
 export default function ModelTable({locale, models}: {locale: Locale; models: Model[]}) {
   const t = ui[locale].table;
   const text = models.filter(model => model.kind === 'text');
   const speech = models.filter(model => model.kind === 'speech');
   const voice = models.filter(model => model.kind === 'voice');
-  const name = (model: Model) => <Link className={`font-extrabold no-underline hover:underline ${ink}`} href={`/${locale}/models/${model.id}`}>{model.name}<span className={`mt-1 block font-mono text-[.76rem] font-normal ${muted}`}>{model.id}</span></Link>;
-  return <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
-    <div className={`${card} overflow-x-auto`}>
-      <table className="w-full border-collapse text-[.94rem]">
-        <caption className={`px-4 pb-1 pt-4 text-left text-[1.05rem] font-extrabold ${ink}`}>{t.textModels} <span className={`text-[.84rem] font-bold ${muted}`}>· USD {t.perMillion}</span></caption>
-        <thead><tr className="border-b border-[#cfdbca] dark:border-[#344436]"><th scope="col" className={th}>{t.model}</th><th scope="col" className={`${th}${HIDE}`}>{t.context}</th><th scope="col" className={th}>{t.input}</th><th scope="col" className={`${th}${HIDE}`}>{t.cached}</th><th scope="col" className={th}>{t.output}</th></tr></thead>
-        <tbody>{text.map(model => <tr key={model.id} className="border-b border-[#e6ecdf] last:border-0 dark:border-[#243024]">
-          <th scope="row" className={`${td} text-left`}>{name(model)}</th>
-          <td className={`${td} ${muted}${HIDE}`}>{tokens(locale, model.contextLength)}</td>
-          {model.pricing ? <><td className={`${td} font-bold ${ink}`}>{perMillion(locale, model.pricing.input)}</td><td className={`${td} ${muted}${HIDE}`}>{perMillion(locale, model.pricing.cachedInput)}</td><td className={`${td} font-bold ${ink}`}>{perMillion(locale, model.pricing.output)}</td></> : <td colSpan={3} className={`${td} ${muted}`}>{t.noPrice}</td>}
-        </tr>)}</tbody>
-      </table>
+  const low = lowest(text);
+  const name = (model: Model, index: number, wide?: boolean) => <div className={wide ? 'c-name c-wide' : 'c-name'} role="rowheader">
+    <span className="mono idx" aria-hidden="true">{pad(index)}</span>
+    <h3><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link></h3>
+    <div className="mono nocase tag">{model.id}</div>
+  </div>;
+  const isMin = (value: string, floor?: {toString(): string}) => floor !== undefined && Number(value) === Number(floor.toString());
+  return <div>
+    <div className="mt" role="table" aria-label={`${t.textModels}, USD ${t.perMillion}`}>
+      <div className="mt-title mono"><span>{t.textModels}</span><span>USD {t.perMillion}</span></div>
+      <div className="g mrow head mono" role="row">
+        <span className="c-name" role="columnheader">{t.model}</span>
+        <span className="c-ctx" role="columnheader">{t.context}</span>
+        <span className="c-in" role="columnheader">{t.input}</span>
+        <span className="c-cache" role="columnheader">{t.cached}</span>
+        <span className="c-out" role="columnheader">{t.output}</span>
+      </div>
+      {text.map((model, index) => <div key={model.id} className="g mrow" role="row">
+        {name(model, index)}
+        <div className="c-ctx val-wrap" role="cell"><span className="mono lab" aria-hidden="true">{t.context}</span><div className="val num">{tokens(locale, model.contextLength)}<span className="u">{t.tokensUnit}</span></div></div>
+        {model.pricing ? <>
+          <Figure className="c-in" label={t.input} figure={perMillionFigure(locale, model.pricing.input)} unit={t.perMillionShort} min={isMin(model.pricing.input, low.input)} minLabel={t.lowestHint}/>
+          <Figure className="c-cache" label={t.cached} figure={perMillionFigure(locale, model.pricing.cachedInput)} unit={t.perMillionShort} min={isMin(model.pricing.cachedInput, low.cachedInput)} minLabel={t.lowestHint}/>
+          <Figure className="c-out" label={t.output} figure={perMillionFigure(locale, model.pricing.output)} unit={t.perMillionShort} min={isMin(model.pricing.output, low.output)} minLabel={t.lowestHint}/>
+        </> : <div className="c-in val-wrap" role="cell"><div className="val txt">{t.noPrice}</div></div>}
+      </div>)}
     </div>
-    {speech.length > 0 && <div className={`${card} overflow-x-auto`}>
-      <table className="w-full border-collapse text-[.94rem]">
-        <caption className={`px-4 pb-1 pt-4 text-left text-[1.05rem] font-extrabold ${ink}`}>{t.speechModels} <span className={`text-[.84rem] font-bold ${muted}`}>· USD {t.perHour}</span></caption>
-        <thead><tr className="border-b border-[#cfdbca] dark:border-[#344436]"><th scope="col" className={th}>{t.model}</th><th scope="col" className={th}>{t.audio}</th></tr></thead>
-        <tbody>{speech.map(model => <tr key={model.id} className="border-b border-[#e6ecdf] last:border-0 dark:border-[#243024]">
-          <th scope="row" className={`${td} text-left`}>{name(model)}</th>
-          <td className={`${td} font-bold ${ink}`}>{model.audioPerMillionSeconds ? perHour(locale, model.audioPerMillionSeconds) : t.noPrice}</td>
-        </tr>)}</tbody>
-      </table>
+    {low.input && <div className="g tfoot"><span className="legend mono"><i aria-hidden="true"/>{t.lowest}</span></div>}
+    {speech.length > 0 && <div className="mt again" role="table" aria-label={`${t.speechModels}, USD ${t.perHour}`}>
+      <div className="mt-title mono"><span>{t.speechModels}</span><span>USD {t.perHour}</span></div>
+      {speech.map((model, index) => <div key={model.id} className="g mrow" role="row">
+        {name(model, index, true)}
+        {model.audioPerMillionSeconds
+          ? <Figure className="c-one" label={t.audio} figure={perHourFigure(locale, model.audioPerMillionSeconds)} unit={t.perHourShort} minLabel=""/>
+          : <div className="c-one val-wrap" role="cell"><div className="val txt">{t.noPrice}</div></div>}
+      </div>)}
     </div>}
-    {voice.length > 0 && <div className={`${card} overflow-x-auto`}>
-      <table className="w-full border-collapse text-[.94rem]">
-        <caption className={`px-4 pb-1 pt-4 text-left text-[1.05rem] font-extrabold ${ink}`}>{t.voiceModels}</caption>
-        <thead><tr className="border-b border-[#cfdbca] dark:border-[#344436]"><th scope="col" className={th}>{t.model}</th><th scope="col" className={th}>{t.price}</th></tr></thead>
-        <tbody>{voice.map(model => <tr key={model.id} className="border-b border-[#e6ecdf] last:border-0 dark:border-[#243024]">
-          <th scope="row" className={`${td} text-left`}>{name(model)}</th>
-          <td className={`${td} ${muted}`}>{t.noPrice}</td>
-        </tr>)}</tbody>
-      </table>
+    {voice.length > 0 && <div className="mt again" role="table" aria-label={t.voiceModels}>
+      <div className="mt-title mono"><span>{t.voiceModels}</span><span>{t.price}</span></div>
+      {voice.map((model, index) => <div key={model.id} className="g mrow" role="row">
+        {name(model, index, true)}
+        <div className="c-one val-wrap" role="cell"><div className="val txt">{t.noPrice}</div></div>
+      </div>)}
     </div>}
-    <p className={`m-0 text-[.84rem] ${muted}`}>{ui[locale].updated}</p>
+    <p className="mt-note">{ui[locale].updated}</p>
   </div>;
 }
