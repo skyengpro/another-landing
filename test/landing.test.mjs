@@ -23,12 +23,21 @@ test('a platform with no release yet, or a failed lookup of the index, says comi
   const releases = await readFile(new URL('../app/api/releases/route.ts', import.meta.url), 'utf8');
   const picker = await readFile(new URL('../app/download-picker.tsx', import.meta.url), 'utf8');
   const page = await readFile(new URL('../app/[locale]/page.tsx', import.meta.url), 'utf8');
-  assert.match(releases, /unavailable\(platform\)\)/, 'a failed lookup shows coming soon for every platform');
+  assert.match(releases, /platforms\.map\(unavailable\)/, 'a failed lookup shows coming soon for every platform');
   assert.doesNotMatch(releases, /failed\(platform\)/);
   assert.match(releases, /No platform list|no platform list/);
   assert.match(picker, /release\?\.status === 'error' \? labels\.unavailable : labels\.comingSoon/);
   assert.match(picker, /isError/);
   assert.doesNotMatch(page, /available now/);
+});
+
+test('the releases route never answers 500: a lookup or a client that fails shows coming soon', async () => {
+  const releases = await readFile(new URL('../app/api/releases/route.ts', import.meta.url), 'utf8');
+  assert.doesNotMatch(releases, /^import .*generated\/downloads/m, 'the client loads inside the guarded call, not at module load');
+  assert.match(releases, /await import\('\.\.\/\.\.\/\.\.\/generated\/downloads\/src\/index'\)/);
+  const get = releases.slice(releases.indexOf('export async function GET'));
+  assert.match(get, /try \{[\s\S]*await index\(base\)[\s\S]*releaseFor[\s\S]*\} catch/, 'index lookup and the mapping of its answer are both inside the try');
+  assert.match(get, /console\.error\('downloads index failed'/);
 });
 
 test('the root route chooses a supported locale', async () => {

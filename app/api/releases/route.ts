@@ -1,5 +1,4 @@
 import {NextResponse} from 'next/server';
-import {AnotherDownloadsClientClient} from '../../../generated/downloads/src/index';
 
 // Read per request, so the origin below can be set when the container starts.
 export const dynamic = 'force-dynamic';
@@ -47,6 +46,9 @@ let kept: {origin: string; at: number; entries: unknown[]} | undefined;
 
 async function index(base: string): Promise<unknown[]> {
   if (kept && kept.origin === base && Date.now() - kept.at < fiveMinutes) return kept.entries;
+  // Loaded here, not at the top of the file: a client that fails to load is then one more failed lookup ("coming soon"),
+  // not a route that answers 500.
+  const {AnotherDownloadsClientClient} = await import('../../../generated/downloads/src/index');
   const client = new AnotherDownloadsClientClient(base, {compactKeys: true});
   const answer = await client.procedures.downloadIndex({});
   if (!Array.isArray(answer.platforms)) throw new Error('The downloads service answered with no platform list');
@@ -56,10 +58,17 @@ async function index(base: string): Promise<unknown[]> {
 
 export async function GET() {
   const base = origin();
-  const entries = await index(base).then(list => list, () => undefined);
-  // A failed call (a 404 on the old 0.2.1 service, a timeout, a bad answer) shows "coming soon" for every platform: a link is shown
-  // only when the index lists it, and the index is the 2.0.x one (POST /public/rpc/procedure.downloadIndex).
-  const releases = platforms.map(platform => entries ? releaseFor(platform, entries, base) : unavailable(platform));
+  let releases: Release[];
+  try {
+    const entries = await index(base);
+    releases = platforms.map(platform => releaseFor(platform, entries, base));
+  } catch (error) {
+    // A failed call (a 404 on the old 0.2.1 service, a timeout, a bad answer, a client that does not load) shows "coming soon" for
+    // every platform, and the cause goes to the log: a link is shown only when the index lists it, and the index is the 2.0.x one
+    // (POST /public/rpc/procedure.downloadIndex). The route never answers 500.
+    console.error('downloads index failed', error);
+    releases = platforms.map(unavailable);
+  }
   return NextResponse.json({releases}, {
     headers: {'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600'},
   });
