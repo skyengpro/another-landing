@@ -216,3 +216,58 @@ test('the model sync script writes a fixed path, only from an https origin, unde
   const allowed = ['architecture', 'context_length', 'description', 'hugging_face_id', 'id', 'is_open_weight', 'name', 'pricing', 'reasoning', 'supported_parameters', 'top_provider'];
   for (const model of snapshot.data) assert.deepEqual(Object.keys(model).sort(), allowed, `${model.id} holds only allowlisted fields`);
 });
+
+// ---- The Swiss spec ---------------------------------------------------------------------------------------------------
+
+test('the button is segmented: a label cell, a rule and a 48px cell, with every state in CSS', async () => {
+  const ui = await read('app/components/ui.tsx');
+  const css = await read('app/styles.css');
+  assert.match(ui, /className="btn-label"/);
+  assert.match(ui, /className="btn-cell" aria-hidden="true"/);
+  assert.match(ui, /aria-busy=\{loading \|\| undefined\}/);
+  assert.match(ui, /aria-disabled/);
+  assert.match(css, /\.btn \{ --h:48px; --cell:48px;/);
+  assert.match(css, /\.btn\.sm \{ --h:40px; --cell:40px;/);
+  for (const state of [':hover', ':active', ':focus-visible', '[disabled]', '[aria-busy="true"]']) assert.ok(css.includes(state), state);
+  assert.doesNotMatch(css, /\.kbd|aria-keyshortcuts/, 'no keyboard-hint chip');
+  for (const file of ['app/components/ui.tsx', 'app/components/site-header.tsx', 'app/[locale]/page.tsx']) assert.doesNotMatch(await read(file), /aria-keyshortcuts|accessKey|addEventListener\(.keydown/, file);
+});
+
+test('fonts are self-hosted: next/font/local, woff2 in the repository, no font host', async () => {
+  const fonts = await read('app/fonts.ts');
+  assert.match(fonts, /from 'next\/font\/local'/);
+  for (const file of ['inter-tight-latin-wght-normal', 'ibm-plex-mono-latin-400-normal', 'ibm-plex-mono-latin-500-normal']) assert.ok(existsSync(new URL(`../app/fonts/${file}.woff2`, import.meta.url)), file);
+  for (const file of await walkFiles(new URL('../app/', import.meta.url), ['.tsx', '.ts', '.css'])) assert.doesNotMatch(await readFile(file, 'utf8'), /fonts\.googleapis\.com|fonts\.gstatic\.com|@import url\(/, file.pathname);
+});
+
+test('the tokens are in the Tailwind config and the stylesheet, with no radius and no shadow', async () => {
+  const config = await read('tailwind.config.js');
+  const css = await read('app/styles.css');
+  for (const role of ['page:', 'panel:', 'ink:', 'muted:', 'hair:', 'block:', 'cyan:', 'mark:']) assert.ok(config.includes(role), role);
+  assert.match(config, /borderRadius: \{DEFAULT: '0'/);
+  assert.match(config, /fontFamily: \{sans: \['var\(--font-sans\)'/);
+  assert.match(css, /--block:#345f36/);
+  assert.match(css, /--block:#3f7542/);
+  assert.match(css, /\* \{ border-radius: 0; \}/);
+  assert.doesNotMatch(css, /box-shadow: *0|linear-gradient\(|backdrop-filter|filter: *blur/);
+});
+
+test('no inline style outside the social image, and one h1 per page file', async () => {
+  for (const file of await walkFiles(new URL('../app/', import.meta.url), ['.tsx'])) {
+    if (file.pathname.endsWith('opengraph-image.tsx')) continue;
+    assert.doesNotMatch(await readFile(file, 'utf8'), /\sstyle=\{?["{]/, file.pathname);
+  }
+  const pages = ['app/[locale]/page.tsx', 'app/[locale]/models/[model]/page.tsx', 'app/[locale]/not-found.tsx'];
+  for (const page of pages) assert.equal((await read(page)).match(/<h1[ >]/g)?.length, 1, page);
+  assert.match(await read('app/components/ui.tsx'), /<h1>\{title\}<\/h1>/);
+});
+
+test('the lowest price of a column is marked, and the worked example is computed from the live prices', async () => {
+  const models = await read('app/models.ts');
+  assert.match(models, /export function workedExample/);
+  assert.match(models, /times\(1_000_000\)\.plus\(.*times\(100_000\)\)/);
+  const page = await read('app/[locale]/models/[model]/page.tsx');
+  assert.match(page, /workedExample\(model\.pricing\)/);
+  assert.doesNotMatch(page, /0\.507/);
+  assert.match(await read('app/components/model-table.tsx'), /val-wrap\$\{min \? ' min' : ''\}/);
+});
