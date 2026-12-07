@@ -157,7 +157,7 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
       description: 'Another adapts to your needs: choose the models, connect your tools, and host models on your hardware or on ours behind one gateway.',
       sections: [
         {label: 'Models', title: 'The models you use', note: 'Start from the work, then pick the model.', items: [
-          {title: 'The models in the gateway', body: 'Text, vision and speech models, each with its limits and price on the models page.', status: 'alpha'},
+          {title: 'The models in the gateway', body: 'Text, vision, speech-to-text and text-to-speech models, each with its limits and price on the models page.', status: 'alpha'},
           {title: 'Your own models', body: 'Host a model yourself and have the gateway serve it next to the others.', status: 'planned'},
         ]},
         {label: 'Tools', title: 'The tools you use', note: 'The gateway follows open APIs.', items: [

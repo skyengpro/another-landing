@@ -28,6 +28,8 @@ export type Model = {
   pricing: null | {input: string; cachedInput: string; output: string};
   // USD per million seconds of audio, for a speech model.
   audioPerMillionSeconds: string | null;
+  // USD per million characters of input text, for a voice (text to speech) model.
+  charactersPerMillion: string | null;
 };
 
 // The gateway's list prices a speech model at zero, since it counts no tokens. Its charged price per second is in the gateway's
@@ -38,6 +40,15 @@ export const audioPrices: Record<string, string> = {
   'qwen3-asr-1.7b': '9.75',
   'voxtral-mini-3b': '21.66671',
   'whisper-large-v3-turbo-local': '2.1645',
+};
+
+// Text to speech is charged per character of input text (meter `tts.characters` of the gateway's price book,
+// USD rows): USD per million characters, read 2026-12-07. The gateway's list prices a voice model at zero. A voice model missing
+// here shows no price rather than a wrong one.
+export const voicePrices: Record<string, string> = {
+  'chatterbox-multilingual': '1.3',
+  'kokoro-82m': '1.287',
+  'qwen3-tts': '26',
 };
 
 type Raw = Record<string, unknown>;
@@ -96,15 +107,16 @@ export function normalise(raw: unknown): Model | null {
     huggingFaceId: isString(entry.hugging_face_id) ? entry.hugging_face_id : null,
     pricing: priced && input && output && cachedInput ? {input, cachedInput, output} : null,
     audioPerMillionSeconds: kind === 'speech' ? audioPrices[id] ?? null : null,
+    charactersPerMillion: kind === 'voice' ? voicePrices[id] ?? null : null,
   };
 }
 
 const kindOrder: Record<Kind, number> = {text: 0, speech: 1, voice: 2};
 
-/** Text models first, cheapest output first; then speech to text, cheapest first; then voices, by name (none is priced yet). */
+/** Text models first, cheapest output first; then speech to text, cheapest first; then voices, cheapest first. */
 function order(a: Model, b: Model): number {
   if (a.kind !== b.kind) return kindOrder[a.kind] - kindOrder[b.kind];
-  const price = (model: Model) => new Decimal(model.pricing?.output ?? model.audioPerMillionSeconds ?? '1e9');
+  const price = (model: Model) => new Decimal(model.pricing?.output ?? model.audioPerMillionSeconds ?? model.charactersPerMillion ?? '1e9');
   return price(a).comparedTo(price(b)) || a.name.localeCompare(b.name);
 }
 
@@ -158,6 +170,8 @@ const hour = (perMillionSeconds: Decimal.Value): Decimal => new Decimal(perMilli
 export const perMillionPrice = (locale: Locale, perToken: Decimal.Value): Price => ({xaf: xafFigure(locale, million(perToken)), usd: usdFigure(locale, million(perToken))});
 /** USD per hour of audio (from USD per million seconds) as a pair of figures. */
 export const perHourPrice = (locale: Locale, perMillionSeconds: Decimal.Value): Price => ({xaf: xafFigure(locale, hour(perMillionSeconds)), usd: usdFigure(locale, hour(perMillionSeconds))});
+/** USD per million characters as a pair of figures. */
+export const perMillionCharsPrice = (locale: Locale, usdPerMillion: Decimal.Value): Price => ({xaf: xafFigure(locale, usdPerMillion), usd: usdFigure(locale, usdPerMillion)});
 /** Cache writes cost 1.25 x the input price (owner decision; the gateway's price book). */
 export const cacheWriteUsd = (inputPerToken: Decimal.Value): Decimal => new Decimal(inputPerToken).times('1.25');
 

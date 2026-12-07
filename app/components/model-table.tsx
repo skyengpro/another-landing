@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {ui} from '../i18n';
-import {lowest, perHourPrice, perMillionPrice, tokens, type Model} from '../models';
+import {lowest, perHourPrice, perMillionCharsPrice, perMillionPrice, tokens, type Model} from '../models';
 import {providerName} from '../providers';
 import {modelNotes} from '../model-notes';
 import type {Locale} from '../site';
@@ -18,7 +18,7 @@ function Figure({label, price, unit, min, minLabel, className}: {className: stri
 
 /** The price list as a datasheet: one 12-column row per model with big tabular figures. The lowest price of each column carries the
  * 4px bar. Below 900px a row becomes a name and a 2-up block of figures. Language models are priced per million tokens, speech to
- * text per hour of audio, and text to speech has no price yet. */
+ * text per hour of audio, and text to speech per million characters. */
 export default function ModelTable({locale, models}: {locale: Locale; models: Model[]}) {
   const t = ui[locale].table;
   const text = models.filter(model => model.kind === 'text');
@@ -62,11 +62,13 @@ export default function ModelTable({locale, models}: {locale: Locale; models: Mo
           : <div className="c-one val-wrap" role="cell"><div className="val txt">{t.noPrice}</div></div>}
       </div>)}
     </div>}
-    {voice.length > 0 && <div className="mt again" role="table" aria-label={t.voiceModels}>
-      <div className="mt-title mono"><span>{t.voiceModels}</span><span>{t.price}</span></div>
+    {voice.length > 0 && <div className="mt again" role="table" aria-label={`${t.voiceModels}, XAF ${t.perMillionChars}`}>
+      <div className="mt-title mono"><span>{t.voiceModels}</span><span>XAF {t.perMillionChars}</span></div>
       {voice.map((model, index) => <div key={model.id} className="g mrow" role="row">
         {name(model, index, true)}
-        <div className="c-one val-wrap" role="cell"><div className="val txt">{t.noPrice}</div></div>
+        {model.charactersPerMillion
+          ? <Figure className="c-one" label={t.price} price={perMillionCharsPrice(locale, model.charactersPerMillion)} unit={t.perMillionCharsShort} minLabel=""/>
+          : <div className="c-one val-wrap" role="cell"><div className="val txt">{t.noPrice}</div></div>}
       </div>)}
     </div>}
     <p className="mt-note">{ui[locale].updated}</p>

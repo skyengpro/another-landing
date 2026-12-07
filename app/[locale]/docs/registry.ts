@@ -23,6 +23,8 @@ import ApiAnthropicMessagesEn, {meta as ApiAnthropicMessagesEnMeta} from '@/cont
 import ApiAnthropicMessagesFr, {meta as ApiAnthropicMessagesFrMeta} from '@/content/docs/api/anthropic-messages.fr.mdx';
 import ApiAnthropicModelsEn, {meta as ApiAnthropicModelsEnMeta} from '@/content/docs/api/anthropic-models.en.mdx';
 import ApiAnthropicModelsFr, {meta as ApiAnthropicModelsFrMeta} from '@/content/docs/api/anthropic-models.fr.mdx';
+import ApiAudioSpeechEn, {meta as ApiAudioSpeechEnMeta} from '@/content/docs/api/audio-speech.en.mdx';
+import ApiAudioSpeechFr, {meta as ApiAudioSpeechFrMeta} from '@/content/docs/api/audio-speech.fr.mdx';
 import ApiSpeechStreamEn, {meta as ApiSpeechStreamEnMeta} from '@/content/docs/api/speech-stream.en.mdx';
 import ApiSpeechStreamFr, {meta as ApiSpeechStreamFrMeta} from '@/content/docs/api/speech-stream.fr.mdx';
 
@@ -37,6 +39,7 @@ export const pages: Record<DocSlug, Record<Locale, Page>> = {
   'api/responses': {en: {Body: ApiResponsesEn, meta: ApiResponsesEnMeta}, fr: {Body: ApiResponsesFr, meta: ApiResponsesFrMeta}},
   'api/models': {en: {Body: ApiModelsEn, meta: ApiModelsEnMeta}, fr: {Body: ApiModelsFr, meta: ApiModelsFrMeta}},
   'api/audio-transcriptions': {en: {Body: ApiAudioTranscriptionsEn, meta: ApiAudioTranscriptionsEnMeta}, fr: {Body: ApiAudioTranscriptionsFr, meta: ApiAudioTranscriptionsFrMeta}},
+  'api/audio-speech': {en: {Body: ApiAudioSpeechEn, meta: ApiAudioSpeechEnMeta}, fr: {Body: ApiAudioSpeechFr, meta: ApiAudioSpeechFrMeta}},
   'api/chat-completions': {en: {Body: ApiChatCompletionsEn, meta: ApiChatCompletionsEnMeta}, fr: {Body: ApiChatCompletionsFr, meta: ApiChatCompletionsFrMeta}},
   'api/anthropic-messages': {en: {Body: ApiAnthropicMessagesEn, meta: ApiAnthropicMessagesEnMeta}, fr: {Body: ApiAnthropicMessagesFr, meta: ApiAnthropicMessagesFrMeta}},
   'api/anthropic-models': {en: {Body: ApiAnthropicModelsEn, meta: ApiAnthropicModelsEnMeta}, fr: {Body: ApiAnthropicModelsFr, meta: ApiAnthropicModelsFrMeta}},

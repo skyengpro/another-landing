@@ -2,7 +2,7 @@
 // Agreed between the pages that use it; change it in one commit with every page it names.
 export const docSlugs = [
   'quickstart', 'authentication', 'errors', 'rate-limits', 'streaming',
-  'api/responses', 'api/models', 'api/audio-transcriptions', 'api/chat-completions',
+  'api/responses', 'api/models', 'api/audio-transcriptions', 'api/audio-speech', 'api/chat-completions',
   'api/anthropic-messages', 'api/anthropic-models', 'api/speech-stream',
 ] as const;
 export const resourceSlugs = ['branding', 'assets', 'privacy', 'security'] as const;

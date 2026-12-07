@@ -1,0 +1,97 @@
+export const meta = {
+  title: "Audio speech",
+  description: "POST /audio/speech: send text and get spoken audio back. Request fields, audio formats, errors, limits and billing per character.",
+  eyebrow: "POST /audio/speech",
+  lead: "Turns text into speech. You send JSON, and the answer is the audio itself. It follows OpenAI's speech API, with fewer options.",
+};
+
+<Endpoint method="POST" path="/audio/speech" base="openai" auth="required" request="application/json" response="audio bytes (audio/mpeg by default)"/>
+
+## Request
+
+### Headers
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <access token>`. See [authentication](/en/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+]}/>
+
+### Body
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "A text-to-speech model of the [model list](/en/docs/api/models), such as `kokoro-82m`. A text or transcription model is refused with `endpoint_not_supported_for_model`." },
+  { name: "input", type: "string", required: true, description: "The text to speak, up to 4096 characters. Longer text is refused with `input_too_long`. Split it and send several calls." },
+  { name: "voice", type: "string", required: false, default: "the model's default", description: "A voice name: letters, digits, `_`, `.` and `-`, up to 64 characters. Leave it out to use the model's default voice. A model that lists its voices accepts only those." },
+  { name: "response_format", type: "string", required: false, default: "mp3", description: "`mp3`, `opus`, `aac`, `flac`, `wav` or `pcm`. The gateway asks the provider for this format and does not convert it. A format the provider cannot make is refused with the provider's own 400." },
+  { name: "speed", type: "number", required: false, description: "From 0.25 to 4. Out of range is refused with `invalid_parameter`." },
+]}/>
+
+Any other field is refused with `400` `unsupported_parameter`. That includes OpenAI's `instructions` and `stream_format`: the gateway does not ignore them, because that would answer a different question.
+
+### Example
+
+<Sample id="speech-curl"/>
+
+The same call as a JSON body:
+
+<Sample id="speech-body"/>
+
+## Response
+
+The body is the audio, not JSON. Save it to a file, or play it as it arrives: the gateway forwards the audio as the provider makes it, so playback can start before the whole text is spoken.
+
+| `response_format` | `content-type` |
+|---|---|
+| `mp3` | `audio/mpeg` |
+| `opus` | `audio/opus` |
+| `aac` | `audio/aac` |
+| `flac` | `audio/flac` |
+| `wav` | `audio/wav` |
+| `pcm` | `audio/pcm` |
+
+The `x-billing-id` header carries the id the call is billed under. It is left out when the call is not billed.
+
+<Sample id="speech-headers"/>
+
+The gateway waits for the first chunk of audio before it answers. If the provider sends nothing, or sends something that is not audio, the answer is `502` `provider_unavailable`. After the first chunk the status is already `200`. If the provider then breaks off, or the call hits a limit below, the connection is closed with an error instead of ending cleanly. Treat a broken connection as a failed call, and never play a cut audio as if it were whole.
+
+## Errors
+
+<Statuses rows={[
+  { status: 400, code: "invalid_json", when: "The body is not valid JSON." },
+  { status: 400, code: "missing_field", when: "`model` or `input` is missing." },
+  { status: 400, code: "empty_input", when: "`input` is empty." },
+  { status: 400, code: "invalid_parameter", when: "A field has the wrong type, or `speed` is out of range." },
+  { status: 400, code: "unsupported_parameter", when: "A field other than the five above." },
+  { status: 400, code: "unsupported_response_format", when: "`response_format` is not one of the six formats." },
+  { status: 400, code: "invalid_voice", when: "`voice` is not a valid name, or is not one the model offers." },
+  { status: 400, code: "input_too_long", when: "`input` has more than 4096 characters." },
+  { status: 400, code: "endpoint_not_supported_for_model", when: "The model is not a text-to-speech model." },
+  { status: 401, when: "No token, or an expired or wrong one. The body is `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "The balance is spent." },
+  { status: 404, code: "model_not_found", when: "No such model." },
+  { status: 413, code: "request_too_large", when: "The body is far over what 4096 characters can need." },
+  { status: 429, when: "More than 30 requests a minute. Read `Retry-After`." },
+  { status: 502, code: "provider_unavailable", when: "The provider could not be reached, or sent no audio." },
+  { status: 503, code: "budget_unavailable", when: "The balance could not be read." },
+  { status: 504, code: "provider_timeout", when: "The provider did not answer in time." },
+]}/>
+
+The error object is OpenAI's, as on the other routes:
+
+<Sample id="speech-error"/>
+
+A refusal from the provider keeps its status and message. A call refused by the gateway, or by the provider, is not billed. See the [errors page](/en/docs/errors).
+
+## Limits
+
+<Limits rows={[
+  { name: "Text length", value: "4096 characters", over: "`400` `input_too_long`" },
+  { name: "Audio size", value: "32 MiB", over: "the connection is closed" },
+  { name: "Call duration", value: "120 seconds", over: "the connection is closed" },
+  { name: "Requests", value: "30 per minute per person", over: "`429`, `Retry-After`" },
+]}/>
+
+## Billing and privacy
+
+A call is billed by the character of `input`, counted once as Unicode characters: `é` is one, and so is an emoji. The price per million characters is on the [pricing page](/en/pricing). A call is billed when its audio has been sent to the end, or when you leave early, since the provider did the work. A call that is refused, or that breaks off, is not billed. The gateway keeps neither the text nor the audio: both stay in memory for the call.

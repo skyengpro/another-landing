@@ -26,7 +26,7 @@ Les interfaces OpenAI et Anthropic ont chacune leur propre compte de 30 requête
 
 - Le compte est par personne, pas par jeton. Deux outils connectés au nom de la même personne le partagent.
 - Il utilise des fenêtres fixes de 60 secondes. Quand une fenêtre se termine, le compte repart de zéro. Une rafale à la fin d’une fenêtre et au début de la suivante peut dépasser 30 en peu de temps.
-- Tous les appels comptent : Responses, Messages, Chat Completions, transcription audio, et un flux compte une fois, à son début.
+- Tous les appels comptent : Responses, Messages, Chat Completions, transcription audio, synthèse vocale, et un flux compte une fois, à son début.
 - Le refus est un `429` avec un en-tête `Retry-After` en secondes. C’est le temps avant l’ouverture de la fenêtre suivante. Le corps de ce refus est le même corps court qu’un jeton refusé, `{"error": "unauthorized"}`. Ne le lisez pas : appuyez-vous sur le statut et l’en-tête.
 
 <Sample id="error-edge"/>

@@ -44,7 +44,7 @@ Another is our own harness. It is currently in alpha. The desktop, mobile and we
 
 <PriceList />
 
-`deepseek-v4.1-flash` has a 1M-token context and optional thinking. `qwen3-235b-a22b-instruct-2507` has a 262k context and no thinking. `qwen3-vl-2b-thinking` accepts images and video. The speech models are `whisper-large-v3-turbo`, `whisper-large-v3-turbo-local`, `qwen3-asr-1.7b` and `voxtral-mini-3b`. The text-to-speech models `kokoro-82m`, `chatterbox-multilingual` and `qwen3-tts` are listed too, with no price and no endpoint yet.
+`deepseek-v4.1-flash` has a 1M-token context and optional thinking. `qwen3-235b-a22b-instruct-2507` has a 262k context and no thinking. `qwen3-vl-2b-thinking` accepts images and video. The speech models are `whisper-large-v3-turbo`, `whisper-large-v3-turbo-local`, `qwen3-asr-1.7b` and `voxtral-mini-3b`. The text-to-speech models `kokoro-82m`, `chatterbox-multilingual` and `qwen3-tts` turn text into audio through `POST /openai/v1/audio/speech`, priced per character of input text.
 
 <a id="sign-in" />
 
@@ -129,6 +129,18 @@ curl -s https://api.another.camer.digital/openai/v1/audio/transcriptions \
   -F file=@speech.wav
 ```
 
+### Text to speech
+
+Send JSON and get audio bytes back. `input` can be up to 4,096 characters. See the [speech API reference](/en/docs/api/audio-speech).
+
+```sh
+curl -s https://api.another.camer.digital/openai/v1/audio/speech \
+  -H "Authorization: Bearer $ANOTHER_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"model": "kokoro-82m", "input": "Hello from Another."}' \
+  --output hello.mp3
+```
+
 <a id="limits" />
 
 ## Limits
@@ -148,7 +160,8 @@ You pay per use. Each call is charged to your Another account balance. Prices ar
 - **Cached input tokens**: prompt tokens the gateway has seen recently. They cost less.
 - **Cache writes**: billed at 1.25 times the input price.
 - **Output tokens**: the answer. Thinking tokens count as output.
-- **Speech**: billed per second of audio, rounded up.
+- **Speech to text**: billed per second of audio, rounded up.
+- **Text to speech**: billed per character of input text.
 
 ## Further reading
 

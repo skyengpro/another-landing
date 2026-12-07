@@ -66,13 +66,13 @@ Each model has a kind, set in `normalise` in [app/models.ts](../app/models.ts):
 |---|---|---|---|
 | `text` | the default | Language models | XAF per million tokens (USD beside it), from the live list |
 | `speech` | the modality starts with `audio` (audio in, text out) | Speech to text | XAF per hour (USD beside it), from `audioPrices` |
-| `voice` | `output_modalities` holds `audio` (text in, audio out) | Text to speech | none yet: the page says "Not priced yet" |
+| `voice` | `output_modalities` holds `audio` (text in, audio out) | Text to speech | XAF per 1M characters (USD beside it), from `voicePrices` |
 
-The order is text, speech to text, then voice. The `voice` check comes first, because the modality `text->audio` also contains audio.
+The order is text, speech to text, then voice; within a kind, cheapest first. The `voice` check comes first, because the modality `text->audio` also contains audio.
 
 A zero price is never shown as free. The gateway lists a model that counts no tokens at zero. `normalise` treats an all-zero token price as "not priced" for every kind, and the page then says "Not priced yet".
 
-The gateway's price book has no meter for text to speech yet, and the gateway has no audio-out route. So a voice page shows its facts and no request to copy, and says that the API for voices is coming. When both exist, add a table of voice prices beside `audioPrices`, with its unit and its read date, and show the example request.
+Text to speech is live: `POST /openai/v1/audio/speech`, billed per character of input (meter `tts.characters` in the gateway's price book). A voice page shows its price per million characters and a curl example, and links to the [speech API reference](../content/docs/api/audio-speech.en.mdx). A voice model with no entry in `voicePrices` shows "Not priced yet".
 
 The site asks the gateway for the list with no credential. It keeps the answer for one hour. When the gateway does not answer in time, or answers with an error, the site uses the snapshot instead. A build never fails for want of the network.
 
@@ -193,6 +193,10 @@ A model with no note still gets a page. It shows the gateway's own description.
 
 For a speech-to-text model, add the model's `id` and its USD price per million seconds to `audioPrices` in [app/models.ts](../app/models.ts). Take the price from the gateway's price book. Use only the US dollar rows.
 
+### Add a voice price
+
+For a text-to-speech model, add the model's `id` and its USD price per million characters to `voicePrices` in [app/models.ts](../app/models.ts). Take it from the `tts.characters` rows of the gateway's price book, USD only.
+
 ### Refresh the snapshot
 
 Run this from the repository root, with Node 22 or newer:
@@ -209,7 +213,7 @@ Run the script when a model is added or removed, or before a release. The site d
 
 - The snapshot is only as new as its last refresh. The site shows the live list first, so the snapshot matters only when the gateway does not answer.
 - A cache write costs 1.25 times the input price. The pricing page computes it; the gateway's list does not carry it.
-- A new speech-to-text model shows no price until its entry is in `audioPrices`.
+- A new speech-to-text model shows no price until its entry is in `audioPrices`, and a new voice until its entry is in `voicePrices`.
 - A model page for an unknown `id` is a 404.
 
 ## Related

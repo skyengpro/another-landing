@@ -26,7 +26,7 @@ The two OpenAI and Anthropic surfaces each have their own count of 30 requests p
 
 - The count is per person, not per token. Two tools signed in as the same person share it.
 - It uses fixed windows of 60 seconds. When a window ends, the count starts again from zero. A burst at the end of one window and the start of the next can pass 30 in a short time.
-- Every kind of call counts: Responses, Messages, Chat Completions, audio transcriptions, and a stream counts once when it starts.
+- Every kind of call counts: Responses, Messages, Chat Completions, audio transcriptions, audio speech, and a stream counts once when it starts.
 - The refusal is a `429` with a `Retry-After` header in seconds. It is the time until the next window opens. The body of this refusal is the same short body as a refused token, `{"error": "unauthorized"}`. Do not read it: use the status and the header.
 
 <Sample id="error-edge"/>
