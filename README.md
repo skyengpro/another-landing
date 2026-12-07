@@ -1,7 +1,17 @@
 # Another landing
 
-The fast, bilingual download page for Another. It shows the app's download for each
-platform, in English and French.
+The bilingual website for Another, in English and French. It has the download page for the
+desktop apps, and pages for the LLM gateway, the models and their prices, and the integrations.
+
+## Pages
+
+- **Downloads**: the home page (`/en`, `/fr`) shows the app for each platform. The links come from
+  the downloads service.
+- **LLM gateway** (`/en/gateway`): how to use the gateway's OpenAI and Anthropic surfaces, how to
+  sign in, and the limits and billing.
+- **Models and prices** (`/en/models`): a price table for every model the gateway serves, and one
+  page per model (`/en/models/<id>`).
+- **Integrations** (`/en/integrations`): guides for OpenCode and MCP.
 
 ## Install
 
@@ -17,13 +27,24 @@ npm ci
 npm run dev
 ```
 
-`npm run verify` type-checks, runs the content smoke test, and makes the production build. The site pre-renders `/en` and `/fr`. One small browser component
-highlights the visitor's operating system. It also asks `/api/releases`, which asks the downloads service, for the newest desktop installers.
+`npm run verify` type-checks, runs the content smoke test, and makes the production build.
+The site pre-renders the pages in `/en` and `/fr`. One small browser component highlights the
+visitor's operating system. It also asks `/api/releases`, which asks the downloads service, for the
+newest desktop installers.
+
+To refresh the model list the site uses as a fallback, run:
+
+```sh
+npm run models:sync
+```
 
 ## How it works
 
-- [Architecture](docs/architecture/README.md): the goals, the context, the building blocks and
-  the glossary (arc42).
+- [Content](docs/content.md): the pages, the MDX text, the model list and prices, the settings
+  from the environment and the search metadata. It also says how to add a page, an integration or
+  a model note.
+- [Architecture](docs/architecture/README.md): the goals, the context, the building blocks and the
+  glossary (arc42).
 - [Downloads](docs/downloads.md): how each download button gets its link.
 - [Deployment](docs/deployment.md): how a merge to `main` becomes a container image.
 

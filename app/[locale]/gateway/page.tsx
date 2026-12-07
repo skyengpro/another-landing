@@ -6,13 +6,12 @@ import ModelTable from '../../components/model-table';
 import {Breadcrumbs, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../components/ui';
 import {ui} from '../../i18n';
 import type {Meta} from '../../mdx-meta';
-import {getModels, revalidateSeconds} from '../../models';
+import {getModels} from '../../models';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../site';
 import EnBody, {meta as enMeta} from '@/content/gateway/gateway.en.mdx';
 import FrBody, {meta as frMeta} from '@/content/gateway/gateway.fr.mdx';
 
-export const revalidate = 3600; // = revalidateSeconds; a segment option must be a literal.
-void revalidateSeconds;
+export const revalidate = 3600;
 
 const content: Record<Locale, {Body: typeof EnBody; meta: Meta}> = {en: {Body: EnBody, meta: enMeta}, fr: {Body: FrBody, meta: frMeta}};
 const words = {en: {models: 'See the models and prices', home: 'Home'}, fr: {models: 'Voir les modèles et les prix', home: 'Accueil'}};
