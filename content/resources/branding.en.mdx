@@ -1,0 +1,64 @@
+export const meta = {
+  title: "Branding",
+  description: "The Another logo with its clear space and minimum size, the colour roles with their values, the type, the button and how to write the name.",
+  eyebrow: "Resources",
+  lead: "How the Another logo, colours, type and buttons look, and how to write about the product. Every example on this page is built from the site's own styles, so it matches what you see on the rest of the site.",
+  cardTitle: "Branding",
+  cardBody: "The logo, the colours, the type, the button, and how to write the name.",
+};
+
+## The logo
+
+The logo is a mark and a name. The mark is a near-black square with rounded corners and two bars: a long light bar above a shorter cyan one. The name is "Another", set in Inter Tight Bold. The mark may stand alone. Files for both are on the [assets page](/en/resources/assets).
+
+<LogoShowcase/>
+
+## Clear space and minimum size
+
+Keep a margin around the logo equal to x, where x is half the height of the mark. Nothing else enters that margin: no text, no edge of the page, no other logo.
+
+<ClearSpace/>
+
+Do not set the mark smaller than 16 px, or the mark and name smaller than 72 px wide. Below that the two bars merge.
+
+## Do and don't
+
+<DoDont/>
+
+## Colour
+
+The site names its colours by role, not by hue. Each role has a light and a dark value, and the site follows the visitor's system setting. A role that has no dark value keeps its light value. Use the role, not the hex value, whenever you can: the role changes with the theme.
+
+The values below are read from the site's stylesheet (`app/styles.css`) when this page is built.
+
+<ColourRoles/>
+
+The design is flush-left type on a visible grid, with one solid green block, 1 px rules, square corners, no shadow and no gradient. Cyan marks the hover cell of a button and the text selection.
+
+## Type
+
+Two families, both under the SIL Open Font License 1.1 and both served from this site.
+
+- **Inter Tight** (variable, weights 100 to 900) for everything you read. Weight 400 for body text, 500 for headings and large figures, 600 for buttons and strong text, 700 for the name "Another" next to the mark. Headings are tight: letter spacing is about minus 4 per cent at large sizes.
+- **IBM Plex Mono** (weights 400 and 500) for labels, code and numbers in a datasheet. Labels are small capitals: 12 on 16, with 6 per cent of letter spacing.
+
+<TypeSpecimen/>
+
+The scale is: display 152 on 144, second-level heading 72 on 72, third-level heading 40 on 40, lead 20 on 28, body 16 on 24, small 14 on 20, label 12 on 16 and figures 48 on 48. The sizes step down at 1200 px and again at 720 px.
+
+## The button
+
+A button is one row of cells: the label, a 1 px rule, and an arrow cell. The arrow cell is a 48 px square, or 40 px for the small size used in the header. There are two variants: primary, a solid green block, and secondary, a 1 px frame in the ink colour. The arrow cell may hold an arrow, a download arrow or an index number. Corners are square and there is no shadow.
+
+<div id="button-anatomy"/>
+
+<ButtonAnatomy/>
+
+A button has these states: default, hover, pressed, keyboard focus (a 2 px outline with a 2 px offset), disabled and loading. A button never shows a keyboard shortcut.
+
+## Name and tone
+
+- Write the product name as **Another**, with a capital A and no other capitals. Not "ANOTHER", not "another".
+- In text a person reads in an app, a cloud agent is called a **Kombi**. In code, in APIs, on backends and in documentation, call it a **cloud agent**.
+- Refer to the product by what it is: "the Another web app", "the Another desktop app", "the Another LLM gateway".
+- Write plainly. Short sentences, active voice, the answer first. Prices are in US dollars.

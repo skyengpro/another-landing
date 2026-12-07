@@ -1,0 +1,109 @@
+export const meta = {
+  title: "Privacy policy",
+  description: "What data Another collects on its website, in its apps and through its LLM gateway, why, who receives it, how long it is kept and what rights you have.",
+  eyebrow: "Resources",
+  lead: "What Another collects on the website, in the apps and through the gateway, why we collect it, who receives it, how long we keep it and what you can do about it.",
+  cardTitle: "Privacy policy",
+  cardBody: "What we collect on each surface, who receives it, how long we keep it, and your rights.",
+};
+
+## Who is responsible
+
+Another is responsible for the data described on this page. [The legal name, registered address and registration number of the company behind Another are to be added after legal review.]
+
+[A contact address for privacy requests is to be added.]
+
+## In short
+
+- The website sets no cookies and has no analytics, no advertising and no third-party scripts.
+- Your prompts and audio go to the model provider that serves the model you chose. The [providers page](/en/providers) says who serves each model.
+- Our logs and usage records hold counts, identifiers and costs. By default they hold no prompt and no answer.
+- The gateway's stored-responses feature keeps your prompts and answers for 60 days unless you turn it off or delete them.
+- Optional device telemetry is off until you opt in, and it is anonymous.
+
+## What we collect, by surface
+
+### The website
+
+| Data | Why | Kept |
+|---|---|---|
+| Nothing stored in your browser: no cookie, no local storage | Not applicable | Not applicable |
+| Your browser's language, read once to send the home address to English or French | To show the right language | Not kept |
+| A request to the website's own `/api/releases` address, which asks our downloads service for the newest installers | To show working download links | Not kept by the page |
+| [Ordinary server request logs of the website, such as address, time and page: to be confirmed] | To run and protect the site | [To be confirmed] |
+
+The site's fonts are served from the site itself, so your browser asks no font host for anything. The site's build and server switch the framework's own telemetry off. The model list on the website is read by our server from the gateway, with no credential and no information about you.
+
+### The apps (web, desktop and mobile)
+
+| Data | Why | Kept |
+|---|---|---|
+| Your email address, and a one-time sign-in code or link | To sign you in. Your first sign-in creates your account | The code for a short time. The address as long as the account exists |
+| Your conversations, the files you attach and your settings | To give you the service | Until you delete the conversation |
+| Credits you buy and spend, and the record of each | To bill you and show your balance | [To be confirmed: how long billing records are kept] |
+| Device telemetry: the page you opened as a template, a named unit of work, the kind and outcome of a sign-in event, the kind of request and its status, and the network type | To find slow or broken parts of the app | Only if you opt in. Raw copies expire after 90 days |
+
+Device telemetry is opt-in. It carries no IP address, no device identifier and no person identifier. A log line's free text is emptied before anything is stored.
+
+If a sign-in attempt is refused because of abuse limits, the address it came from may be logged. An ordinary request records no address.
+
+### The gateway (API requests from your own tools)
+
+| Data | Why | Kept |
+|---|---|---|
+| The content of your request: your prompt, files and tools, or your audio | To get an answer from the model | Sent to the model provider (next section). The gateway keeps text content only in the stored-responses feature below |
+| A usage record per call: your account, the model, the tool you called from, the number of tokens or seconds, and the cost | To bill you and settle your balance | Raw copies expire after 90 days. [To be confirmed: how long billed usage is kept] |
+| Stored responses: the answer, your input and the instructions you sent, for requests where `store` is not `false` | So a later request can continue from an earlier one | 60 days. You can delete one with `DELETE /openai/v1/responses/{id}` |
+| Audio sent for transcription, and the text that comes back | To give you the transcript | Not kept. Both live in memory for the call and are not written to disk or to a log |
+| Debits that did not land yet | To charge you once and exactly | Up to 7 days. They hold account identifiers and token counts, no prompt and no answer |
+
+Apart from stored responses, the gateway's own logs and usage records hold no prompt and no answer. To find the cause of a provider error, an operator can raise the log level for a short time, and the provider's error message may then quote part of a request. That level is off by default.
+
+## Who receives request content
+
+To answer a request, the gateway sends its content to the model provider that serves the model you named. For text, that is your prompt and any files. For speech to text, it is your audio. Some models run on a partner's GPU cloud and some on our own servers. The [providers page](/en/providers) lists each provider and what it receives, and each [model page](/en/models) says where the model runs. The provider's own terms apply to what it does with the content.
+
+## Why we use it, and on what basis
+
+- **To give you the service you ask for:** sign-in, conversations, answers from models, credits and billing. This is the performance of our agreement with you.
+- **To keep the service secure and reliable:** limits against abuse, checks on tokens, finding faults. This is our legitimate interest.
+- **To meet legal duties,** such as accounting rules.
+- **With your consent:** optional device telemetry. You can withdraw consent at any time.
+
+This text uses general wording and is under legal review.
+
+## Where the data is, and how it is protected
+
+Our servers are in Germany at the time of writing. Traffic to the site, the apps and the API uses HTTPS. Tokens are short-lived, and logs and traces record only a reviewed list of fields. The [security page](/en/resources/security) describes access in more detail.
+
+## How long we keep it
+
+| Data | Kept |
+|---|---|
+| Conversations in the apps | Until you delete them |
+| Stored gateway responses | 60 days |
+| Raw telemetry and usage copies | 90 days |
+| Audio and transcripts | Not kept |
+| Sign-in codes | A short time |
+| Account, credits and billing records | [To be confirmed] |
+| Logs of the website | [To be confirmed] |
+
+## Your rights
+
+You can ask us to give you a copy of your data, correct it, delete it, limit or object to how we use it, or move it. You can withdraw consent to telemetry at any time. You can also complain to the data protection authority where you live.
+
+What you can do yourself today:
+
+- Delete a conversation in the app. This erases its messages, its files and its sharing link.
+- Delete a stored response through the API.
+- Opt out of device telemetry.
+
+Deleting a whole account from the app is not available yet. [Until it is, send the request to the privacy contact above: to be confirmed.]
+
+## Changes
+
+When we change this page, we change the date at the top. We will say what changed when the change matters to you.
+
+## Contact
+
+[A privacy contact address is to be added after legal review.]
