@@ -1,6 +1,40 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss' source(none);
+/* Tailwind v4 reads only these files, as the v3 `content` list did. Paths are relative to this file. */
+@source './**/*.{js,ts,jsx,tsx,mdx}';
+@source '../content/**/*.mdx';
+@source '../mdx-components.tsx';
+
+/* The tokens by role (the former tailwind.config.js). Colours are CSS variables, so light and dark share one class name.
+   Spacing is the 4px baseline (1 = 4px). Nothing is rounded and nothing has a shadow. */
+@theme {
+  --color-page: var(--page); --color-panel: var(--panel); --color-ink: var(--ink); --color-muted: var(--muted); --color-hair: var(--hair); --color-link: var(--link);
+  --color-block: var(--block); --color-block-hover: var(--block-hover); --color-block-active: var(--block-active); --color-block-on: var(--on-block);
+  --color-cyan: var(--cyan); --color-cyan-active: var(--cyan-active); --color-cyan-on: var(--on-cyan);
+  --color-mark: var(--mark); --color-focus: var(--focus); --color-night: var(--night);
+  --color-off-bg: var(--off-bg); --color-off-fg: var(--off-fg); --color-off-line: var(--off-line);
+
+  --font-sans: var(--font-inter-tight), Helvetica, Arial, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, Menlo, Consolas, monospace;
+
+  --text-display: 152px; --text-display--line-height: 144px; --text-display--letter-spacing: -.04em; --text-display--font-weight: 500;
+  --text-h2: 72px; --text-h2--line-height: 72px; --text-h2--letter-spacing: -.04em; --text-h2--font-weight: 500;
+  --text-h3: 40px; --text-h3--line-height: 40px; --text-h3--letter-spacing: -.035em; --text-h3--font-weight: 500;
+  --text-figure: 48px; --text-figure--line-height: 48px; --text-figure--letter-spacing: -.045em; --text-figure--font-weight: 500;
+  --text-lead: 20px; --text-lead--line-height: 28px;
+  --text-body: 16px; --text-body--line-height: 24px;
+  --text-small: 14px; --text-small--line-height: 20px;
+  --text-label: 12px; --text-label--line-height: 16px; --text-label--letter-spacing: .06em;
+
+  --spacing-gutter: var(--gut);
+  --spacing-margin: var(--m);
+  --container-grid: 1440px;
+
+  --radius-xs: 0; --radius-sm: 0; --radius-md: 0; --radius-lg: 0; --radius-xl: 0; --radius-2xl: 0; --radius-3xl: 0; --radius-4xl: 0;
+  --radius-mark: 7px;
+
+  --ease-swiss: cubic-bezier(.2, 0, 0, 1);
+}
+@utility duration-swiss { transition-duration: 120ms; }
 
 /* The Swiss spec: tokens by role, one 12-column grid on a 4px baseline, 1px rules, no radius, no shadow, no gradient.
    Light is the default; dark follows prefers-color-scheme. The brand values (--page, --night, --cyan) are the app's. */
@@ -12,8 +46,8 @@
   --night-ink:#edf3e9; --night-muted:#a7b6a5; --night-rule:#2f3b2f;
   --code-bg:#111710; --code-ink:#edf3e9; --code-dim:#8fa08d; --code-hl:#a9e2e5; --code-fn:#d6e6d3;
   --m:32px; --gut:16px; --max:1440px;
-  --sans:var(--font-sans),"Inter Tight",Helvetica,Arial,system-ui,sans-serif;
-  --mono:var(--font-mono),"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+  --sans:var(--font-inter-tight),"Inter Tight",Helvetica,Arial,system-ui,sans-serif;
+  --mono:var(--font-plex-mono),"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
   --ease:cubic-bezier(.2,0,0,1);
 }
 @media (prefers-color-scheme:dark) {

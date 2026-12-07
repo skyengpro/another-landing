@@ -41,7 +41,7 @@ flowchart TB
 | Download picker | [app/download-picker.tsx](../../app/download-picker.tsx) | Calls the release route and shows each button's state |
 | Query client | [app/query-provider.tsx](../../app/query-provider.tsx) | Keeps a release answer for five minutes and retries once |
 | Release route | [app/api/releases/route.ts](../../app/api/releases/route.ts) | Returns the short link and the five newest versions per desktop platform |
-| Styles | [app/styles.css](../../app/styles.css) | Tailwind, and the light and dark theme tokens |
+| Styles | [app/styles.css](../../app/styles.css) | Tailwind v4 (`@theme`), and the light and dark theme tokens |
 
 How the download links work: [downloads](../downloads.md). How the content and the model list work:
 [content](../content.md).

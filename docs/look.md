@@ -1,6 +1,6 @@
 # The look
 
-The site follows the "Swiss spec" design: flush-left type on a visible grid, one solid green block, 1px rules, no radius, no shadow, no gradient. The tokens are in [tailwind.config.js](../tailwind.config.js) (class names by role) and [app/styles.css](../app/styles.css) (the CSS variables, light and dark). Dark follows `prefers-color-scheme`. There is no manual toggle.
+The site follows the "Swiss spec" design: flush-left type on a visible grid, one solid green block, 1px rules, no radius, no shadow, no gradient. The tokens are in [app/styles.css](../app/styles.css): the `@theme` block (Tailwind v4, class names by role) and the CSS variables, light and dark. Dark follows `prefers-color-scheme`. There is no manual toggle.
 
 | Token | Light | Dark |
 |---|---|---|
