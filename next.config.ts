@@ -8,13 +8,6 @@ const nextConfig: NextConfig = {
   experimental: {useTypeScriptCli: false},
   // The generated downloads client (`npm run generate`) imports its own files as `./runtime.js`, which is TypeScript source
   // (`runtime.ts`). TypeScript resolves that; webpack needs the alias.
-  // Two short names people guess: the pricing page is the model list, and the providers are the hosting product.
-  async redirects() {
-    return [
-      {source: '/:locale(en|fr)/pricing', destination: '/:locale/models', permanent: true},
-      {source: '/:locale(en|fr)/providers', destination: '/:locale/products/on-prem-models', permanent: true},
-    ];
-  },
   webpack(config) {
     config.resolve.extensionAlias = {...config.resolve.extensionAlias, '.js': ['.ts', '.tsx', '.js']};
     return config;

@@ -11,7 +11,7 @@ const platforms = ['windows', 'mac', 'linux'] as const;
 
 type Platform = (typeof platforms)[number];
 // `unavailable`: the downloads service answered and has no release of this platform yet (the page says "coming soon").
-// `error`: the service did not answer or answered nonsense (the page says "temporarily unavailable").
+// `error`: kept in the type for the picker's own lookup failure; this route no longer returns it.
 type Release = {platform: Platform; status: 'available' | 'unavailable' | 'error'; version?: string; downloadUrl?: string; versions: string[]};
 
 // The origin is `https://host[:port]` and nothing else: the links this route returns start with it, and a bad value falls
@@ -29,10 +29,6 @@ function origin(): string {
 
 function unavailable(platform: Platform): Release {
   return {platform, status: 'unavailable', versions: []};
-}
-
-function failed(platform: Platform): Release {
-  return {platform, status: 'error', versions: []};
 }
 
 function releaseFor(platform: Platform, entries: unknown[], base: string): Release {
@@ -61,7 +57,9 @@ async function index(base: string): Promise<unknown[]> {
 export async function GET() {
   const base = origin();
   const entries = await index(base).then(list => list, () => undefined);
-  const releases = platforms.map(platform => entries ? releaseFor(platform, entries, base) : failed(platform));
+  // A failed call (a 404 on the old 0.2.1 service, a timeout, a bad answer) shows "coming soon" for every platform: a link is shown
+  // only when the index lists it, and the index is the 2.0.x one (POST /public/rpc/procedure.downloadIndex).
+  const releases = platforms.map(platform => entries ? releaseFor(platform, entries, base) : unavailable(platform));
   return NextResponse.json({releases}, {
     headers: {'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600'},
   });

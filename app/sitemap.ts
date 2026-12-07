@@ -1,10 +1,13 @@
 import type {MetadataRoute} from 'next';
 import {getModels} from './models';
-import {docPaths, productSlugs} from './products';
+import {productSlugs} from './products';
+import {docSlugs, resourceSlugs} from './sections';
 import {solutionSlugs} from './solutions';
 import {locales, siteUrl} from './site';
 
 export const revalidate = 3600;
+
+const draftPaths = new Set(['/resources/privacy']);
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const models = await getModels();
@@ -15,16 +18,23 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {path: '/gateway', changeFrequency: 'weekly', priority: 0.9},
     {path: '/solutions', changeFrequency: 'monthly', priority: 0.8},
     ...solutionSlugs.map(slug => ({path: `/solutions/${slug}`, changeFrequency: 'monthly' as const, priority: 0.7})),
-    {path: '/docs', changeFrequency: 'weekly', priority: 0.8},
-    ...docPaths.map(path => ({path: `/docs/${path}`, changeFrequency: 'weekly' as const, priority: 0.7})),
     {path: '/models', changeFrequency: 'daily', priority: 0.9},
     ...models.map(model => ({path: `/models/${model.id}`, changeFrequency: 'weekly' as const, priority: 0.7})),
+    {path: '/pricing', changeFrequency: 'weekly', priority: 0.9},
+    {path: '/providers', changeFrequency: 'monthly', priority: 0.6},
+    {path: '/download', changeFrequency: 'weekly', priority: 0.8},
+    {path: '/docs', changeFrequency: 'weekly', priority: 0.8},
+    ...docSlugs.map(slug => ({path: `/docs/${slug}`, changeFrequency: 'monthly' as const, priority: 0.7})),
+    {path: '/resources', changeFrequency: 'monthly', priority: 0.5},
+    ...resourceSlugs.map(slug => ({path: `/resources/${slug}`, changeFrequency: 'monthly' as const, priority: 0.5})),
     {path: '/integrations', changeFrequency: 'monthly', priority: 0.7},
     {path: '/integrations/opencode', changeFrequency: 'monthly', priority: 0.6},
     {path: '/integrations/mcp', changeFrequency: 'monthly', priority: 0.6},
   ];
   const lastModified = new Date();
-  return pages.flatMap(page => locales.map(locale => ({
+  // The privacy page is noindex while it is a draft: keep it out of the sitemap. Remove this line when the owner fills in its placeholders.
+  const listed = pages.filter(page => !draftPaths.has(page.path));
+  return listed.flatMap(page => locales.map(locale => ({
     url: `${siteUrl}/${locale}${page.path}`,
     lastModified,
     changeFrequency: page.changeFrequency,

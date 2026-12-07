@@ -136,13 +136,13 @@ curl -s https://api.another.camer.digital/openai/v1/audio/transcriptions \
 - 30 requêtes par minute et par personne sur `/openai/v1`.
 - Séparément, 30 requêtes par minute et par personne sur `/anthropic/v1`.
 - Au-delà, la passerelle répond HTTP 429 avec un en-tête `Retry-After`. Attendez ce nombre de secondes, puis réessayez.
-- Les jetons d’accès durent 15 minutes. Rafraîchissez-les comme indiqué dans la section de connexion.
+- Les jetons d’accès durent 5 minutes. Rafraîchissez-les comme indiqué dans la section de connexion.
 
 <a id="billing" />
 
 ## Facturation
 
-Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les prix sont en USD par million de jetons, comme le montre le tableau ci-dessus.
+Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les prix sont en XAF (CEMAC) par million de jetons, avec l’USD à côté, comme le montre le tableau ci-dessus. Voir les [tarifs](/fr/pricing) et [nos fournisseurs](/fr/providers).
 
 - **Jetons d’entrée** : le prompt que vous envoyez.
 - **Jetons d’entrée en cache** : les jetons de prompt déjà vus récemment. Ils coûtent moins cher.
@@ -154,8 +154,8 @@ Vous payez à l’usage. Chaque appel est débité de votre solde Another. Les p
 
 - [Authentification](/fr/docs/authentication) : se connecter avec le flux d’appareil.
 - [API Responses](/fr/docs/api/responses) : créer, enchaîner les tours, travailler en arrière-plan.
-- [API Messages](/fr/docs/api/messages) : l’API d’Anthropic.
-- [Flux](/fr/docs/streaming) : événements serveur, flux compact, WebSocket.
+- [API Messages](/fr/docs/api/anthropic-messages) : l’API d’Anthropic.
+- [Flux](/fr/docs/streaming) : événements serveur, et ce qui n’est pas encore disponible.
 - [Modèles et prix](/fr/models) et [intégrations](/fr/integrations).
 - [Réseau et bande passante](/fr/solutions/networking-and-bandwidth) : pourquoi le flux compact existe.
 - [Hébergement de modèles sur site](/fr/products/on-prem-models) : des modèles servis depuis notre matériel ou le vôtre.

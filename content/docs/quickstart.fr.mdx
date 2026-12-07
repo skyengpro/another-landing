@@ -1,0 +1,70 @@
+export const meta = {
+  title: "Démarrage rapide",
+  description: "Connectez-vous, listez les modèles et faites votre premier appel à la passerelle LLM d’Another, avec curl et le SDK OpenAI ou Anthropic.",
+  eyebrow: "Pour commencer",
+  lead: "De zéro à une première réponse : se connecter, choisir un modèle, envoyer une requête, recevoir la réponse en flux et traiter les premières erreurs.",
+};
+
+## Avant de commencer
+
+Il vous faut un compte Another, un terminal avec `curl` et `jq`, et l’identifiant d’un modèle. La passerelle n’a pas de clé d’API : vous vous connectez en votre nom, et chaque appel est facturé sur votre solde Another.
+
+La passerelle offre deux interfaces compatibles. Prenez celle d’OpenAI si vous hésitez, et celle d’Anthropic si votre outil repose sur un SDK Anthropic. Leurs URL de base sont sur l’[index de la documentation](/fr/docs).
+
+## 1. Se connecter
+
+La connexion suit le flux OAuth « device grant ». Vous demandez un code, vous ouvrez un lien, vous approuvez, puis vous récupérez un jeton valable 5 minutes. La [page d’authentification](/fr/docs/authentication) explique chaque champ. Dans un shell, tout le flux tient en ceci :
+
+<Sample id="quickstart-signin"/>
+
+Lancez la première commande, ouvrez le lien affiché, approuvez la demande dans le navigateur, puis lancez la seconde. `ANOTHER_TOKEN` contient alors le jeton d’accès.
+
+## 2. Lister les modèles
+
+La liste des modèles est publique. Elle n’exige aucun jeton.
+
+<Sample id="models-curl"/>
+
+Chaque entrée a un `id`, par exemple `deepseek-v4.1-flash`. Utilisez cet identifiant comme `model` dans tous les appels. La [référence des modèles](/fr/docs/api/models) décrit chaque champ, et les [pages de modèles](/fr/models) donnent la fenêtre de contexte et le prix de chacun.
+
+## 3. Envoyer une requête
+
+Envoyez le modèle et le texte à `POST /responses`.
+
+<Sample id="responses-curl"/>
+
+La réponse est un objet JSON. Le texte se trouve dans `output`, dans l’élément de type `message`, sous `content[0].text`. La [référence Responses](/fr/docs/api/responses) liste tous les champs et montre une réponse complète.
+
+Avec le SDK Python d’OpenAI, le même appel s’écrit :
+
+<Sample id="python-openai"/>
+
+Avec un SDK Anthropic, utilisez l’[API Messages](/fr/docs/api/anthropic-messages) de la passerelle :
+
+<Sample id="python-anthropic"/>
+
+## 4. Recevoir la réponse en flux
+
+Ajoutez `"stream": true` et la passerelle envoie des événements serveur au fil de l’écriture du modèle. Utilisez `curl -N` pour que curl ne retienne pas la sortie.
+
+<Sample id="responses-stream-curl"/>
+
+La [page sur les flux](/fr/docs/streaming) liste les événements dans l’ordre.
+
+## 5. Traiter les erreurs
+
+Chaque refus a un statut HTTP. Lisez d’abord le statut, puis `error.code` dans le corps.
+
+- `401` : le jeton manque, est faux ou a plus de 5 minutes. [Renouvelez-le](/fr/docs/authentication) et réessayez une fois.
+- `402` : votre solde est épuisé. Ajoutez du crédit dans l’app.
+- `429` : vous avez envoyé plus de 30 requêtes en une minute. Attendez le nombre de secondes de l’en-tête `Retry-After`.
+- `502`, `503`, `504` : le fournisseur du modèle ou la passerelle a eu un problème. Réessayez après une courte attente.
+
+La [page des erreurs](/fr/docs/errors) liste tous les codes, et la [page des limites](/fr/docs/rate-limits) montre une boucle de nouvel essai.
+
+## Pour aller plus loin
+
+- Choisissez un modèle sur la [page des modèles](/fr/models) et vérifiez son [prix](/fr/pricing).
+- Lisez la [référence Responses](/fr/docs/api/responses), le point d’entrée principal.
+- Envoyez de l’audio avec la [transcription audio](/fr/docs/api/audio-transcriptions).
+- Migrez un client qui utilise encore Chat Completions : voir l’[avis d’obsolescence](/fr/docs/api/chat-completions).

@@ -21,9 +21,6 @@ export type ProductSlug = (typeof productSlugs)[number];
 export type ProductId = ProductSlug | 'gateway';
 export const productIds: ProductId[] = ['another-app', 'gateway', 'cloud-agents', 'on-prem-models'];
 
-/** The doc pages under `/docs`, besides the index. The page file, the sitemap and the footer read this list. */
-export const docPaths = ['authentication', 'api/responses', 'api/messages', 'streaming'] as const;
-
 export type Product = {
   /** The path without its locale. The gateway keeps its old address. */
   path: string;
@@ -52,7 +49,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {label: 'What it is', title: 'A harness we build ourselves', note: 'A harness is the software that connects a model to a person, their tools and their files.', items: [
           {title: 'One codebase, three kinds of app', body: 'The app is written in Flutter, with a Rust core that holds the logic. One codebase builds the web app, the desktop apps and the phone apps.'},
           {title: 'Models only through our gateway', body: 'Every model call goes through the Another LLM Gateway. You get the same models and the same prices in the app as in your own tools.'},
-          {title: 'Yours, not ours, to sign', body: 'Each device keeps a signing key in its secure keystore, and the key never leaves the device. In the browser the key is non-extractable.'},
+          {title: 'Your device holds your key', body: 'Each device keeps a signing key in its secure keystore, and the key never leaves the device. In the browser the key is non-extractable.'},
         ]},
         {label: 'Who it is for', title: 'People who work with models and agents', note: 'The alpha is open to people willing to try an unfinished product.', items: [
           {title: 'People who want one place to work with AI', body: 'You sign in, see your balance, buy credit and read your usage in one app, on the device you have.'},
@@ -82,7 +79,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {title: 'The LLM Gateway', body: 'The product behind every model call in the app.', href: '/gateway'},
         {title: 'Kombi cloud agents', body: 'The agents that answer in the web and phone apps.', href: '/products/cloud-agents'},
         {title: 'Models and prices', body: 'Every model the app can use, with its price.', href: '/models'},
-        {title: 'Download', body: 'Choose the build for your device.', href: '/#downloads'},
+        {title: 'Download', body: 'Choose the build for your device.', href: '/download'},
       ],
     },
     gateway: {
@@ -171,7 +168,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {title: 'Adapting to your needs', body: 'How we work with a client on hosting and tools.', href: '/solutions/adapting-to-your-needs'},
         {title: 'Responses API reference', body: 'How to call any model in the gateway.', href: '/docs/api/responses'},
       ],
-      more: {label: 'See which models run on our servers', href: '/models'},
+      more: {label: 'Models on our servers', href: '/models'},
     },
   },
   fr: {
@@ -187,7 +184,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {label: 'Ce que c’est', title: 'Un harnais que nous construisons nous-mêmes', note: 'Un harnais est le logiciel qui relie un modèle à une personne, à ses outils et à ses fichiers.', items: [
           {title: 'Un seul code, trois sortes d’app', body: 'L’app est écrite en Flutter, avec un cœur en Rust qui porte la logique. Un seul code produit l’app web, les apps pour ordinateur et les apps pour téléphone.'},
           {title: 'Les modèles passent uniquement par notre passerelle', body: 'Chaque appel de modèle passe par la passerelle LLM d’Another. Vous retrouvez dans l’app les mêmes modèles et les mêmes prix que dans vos propres outils.'},
-          {title: 'Vous seul signez', body: 'Chaque appareil garde une clé de signature dans son coffre sécurisé, et la clé ne quitte jamais l’appareil. Dans le navigateur, la clé n’est pas exportable.'},
+          {title: 'Votre appareil garde votre clé', body: 'Chaque appareil garde une clé de signature dans son coffre sécurisé, et la clé ne quitte jamais l’appareil. Dans le navigateur, la clé n’est pas exportable.'},
         ]},
         {label: 'Pour qui', title: 'Les personnes qui travaillent avec des modèles et des agents', note: 'L’alpha est ouverte à qui accepte d’essayer un produit inachevé.', items: [
           {title: 'Qui veut un seul endroit pour travailler avec l’IA', body: 'Vous vous connectez, voyez votre solde, achetez du crédit et lisez votre consommation dans une seule app, sur l’appareil que vous avez.'},
@@ -217,7 +214,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {title: 'La passerelle LLM', body: 'Le produit derrière chaque appel de modèle de l’app.', href: '/gateway'},
         {title: 'Les agents cloud Kombi', body: 'Les agents qui répondent dans les apps web et téléphone.', href: '/products/cloud-agents'},
         {title: 'Modèles et prix', body: 'Chaque modèle que l’app peut utiliser, avec son prix.', href: '/models'},
-        {title: 'Télécharger', body: 'Choisissez la version pour votre appareil.', href: '/#downloads'},
+        {title: 'Télécharger', body: 'Choisissez la version pour votre appareil.', href: '/download'},
       ],
     },
     gateway: {
@@ -306,7 +303,7 @@ export const products: Record<Locale, Record<ProductId, Product>> = {
         {title: 'S’adapter à vos besoins', body: 'Comment nous travaillons avec un client sur l’hébergement et les outils.', href: '/solutions/adapting-to-your-needs'},
         {title: 'Référence de l’API Responses', body: 'Comment appeler n’importe quel modèle de la passerelle.', href: '/docs/api/responses'},
       ],
-      more: {label: 'Voir quels modèles tournent sur nos serveurs', href: '/models'},
+      more: {label: 'Modèles sur nos serveurs', href: '/models'},
     },
   },
 };
@@ -315,38 +312,11 @@ export const productsPage = {
   en: {
     title: 'Products', eyebrow: 'Products', lead: 'Another is four products that work together: the Another app, the LLM Gateway, Kombi cloud agents and on-prem model hosting.',
     description: 'The Another app, the LLM Gateway, Kombi cloud agents and on-prem model hosting. Each product shows its real state: alpha, in development or planned.',
-    read: 'Read more', itemList: 'The Another products', solutions: 'See how we adapt to your needs', openProduct: 'All products', reading: 'Further reading', readingNote: 'Go deeper: the docs, the reference and the lists.',
+    read: 'Read more', itemList: 'The Another products', solutions: 'Built for your needs', openProduct: 'All products', reading: 'Further reading', readingNote: 'Go deeper: the docs, the reference and the lists.',
   },
   fr: {
     title: 'Produits', eyebrow: 'Produits', lead: 'Another, ce sont quatre produits qui fonctionnent ensemble : l’app Another, la passerelle LLM, les agents cloud Kombi et l’hébergement de modèles sur site.',
     description: 'L’app Another, la passerelle LLM, les agents cloud Kombi et l’hébergement de modèles sur site. Chaque produit indique son état réel : alpha, en développement ou prévu.',
-    read: 'En savoir plus', itemList: 'Les produits Another', solutions: 'Voir comment nous nous adaptons à vos besoins', openProduct: 'Tous les produits', reading: 'Pour aller plus loin', readingNote: 'Allez plus loin : les docs, la référence et les listes.',
-  },
-} as const;
-
-export const docsPage = {
-  en: {
-    title: 'Docs', eyebrow: 'Developers', lead: 'Everything you need to call Another’s models from your own tools: sign in, make a call, stream an answer, pick a model and connect your tools.',
-    description: 'Documentation for the Another LLM Gateway: authentication, the Responses and Messages APIs, streaming, models and prices, and guides for OpenCode and MCP.', more: 'Read more',
-    cards: [
-      {title: 'Authentication', body: 'Get a token with the device grant. No API key to leak.', href: '/docs/authentication'},
-      {title: 'Responses API', body: 'Create a response, chain turns, run in the background.', href: '/docs/api/responses'},
-      {title: 'Messages API', body: 'The Anthropic Messages API, with the Anthropic SDK.', href: '/docs/api/messages'},
-      {title: 'Streaming', body: 'Server-sent events, the compact stream and the WebSocket mode.', href: '/docs/streaming'},
-      {title: 'Models and prices', body: 'Every model in the gateway, with its limits and its price.', href: '/models'},
-      {title: 'Integrations', body: 'Guides for OpenCode and MCP clients.', href: '/integrations'},
-    ],
-  },
-  fr: {
-    title: 'Docs', eyebrow: 'Développeurs', lead: 'Tout pour appeler les modèles d’Another depuis vos propres outils : se connecter, faire un appel, recevoir une réponse en flux, choisir un modèle et brancher vos outils.',
-    description: 'Documentation de la passerelle LLM d’Another : authentification, API Responses et Messages, flux, modèles et prix, et guides pour OpenCode et MCP.', more: 'En savoir plus',
-    cards: [
-      {title: 'Authentification', body: 'Obtenez un jeton avec le flux d’appareil. Pas de clé d’API à laisser fuiter.', href: '/docs/authentication'},
-      {title: 'API Responses', body: 'Créer une réponse, enchaîner les tours, travailler en arrière-plan.', href: '/docs/api/responses'},
-      {title: 'API Messages', body: 'L’API Messages d’Anthropic, avec le SDK d’Anthropic.', href: '/docs/api/messages'},
-      {title: 'Flux', body: 'Événements serveur, flux compact et mode WebSocket.', href: '/docs/streaming'},
-      {title: 'Modèles et prix', body: 'Chaque modèle de la passerelle, avec ses limites et son prix.', href: '/models'},
-      {title: 'Intégrations', body: 'Des guides pour OpenCode et les clients MCP.', href: '/integrations'},
-    ],
+    read: 'En savoir plus', itemList: 'Les produits Another', solutions: 'Pensé pour vos besoins', openProduct: 'Tous les produits', reading: 'Pour aller plus loin', readingNote: 'Allez plus loin : les docs, la référence et les listes.',
   },
 } as const;

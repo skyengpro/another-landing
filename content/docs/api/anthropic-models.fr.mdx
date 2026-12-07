@@ -1,0 +1,79 @@
+export const meta = {
+  title: "Modèles Anthropic",
+  description: "GET /models et GET /models/{id} sur l’URL de base compatible Anthropic : la liste des modèles au format Anthropic, avec pagination. Sans connexion.",
+  eyebrow: "GET /anthropic/v1/models",
+  lead: "Les mêmes modèles que la [liste OpenAI](/fr/docs/api/models), au format d’Anthropic, pour les SDK qui le lisent. Public : pas de jeton.",
+};
+
+## Lister les modèles
+
+<Endpoint method="GET" path="/models" base="anthropic" auth="none" response="application/json"/>
+
+Les modèles les plus récents viennent d’abord. À date égale, ils gardent l’ordre de leurs identifiants.
+
+### Paramètres
+
+<Params rows={[
+  { name: "limit", type: "integer", required: false, default: "20", description: "Combien de modèles renvoyer, de 1 à 1000. Une valeur hors de cet intervalle est ramenée à la borne la plus proche." },
+  { name: "after_id", type: "string", required: false, description: "Un identifiant de modèle. Renvoie les modèles qui le suivent dans la liste : la page suivante. Un identifiant inexistant donne `404`." },
+  { name: "before_id", type: "string", required: false, description: "Un identifiant de modèle. Renvoie les modèles qui le précèdent : la page précédente. Un identifiant inexistant donne `404`. Si vous envoyez `after_id` et `before_id`, `after_id` est utilisé." },
+]}/>
+
+<Sample id="anthropic-models-curl"/>
+
+### Réponse
+
+<Params rows={[
+  { name: "data", type: "array", description: "Les modèles de cette page, sous forme d’objets d’information (voir plus bas)." },
+  { name: "has_more", type: "boolean", description: "`true` quand il reste des modèles dans le sens où vous paginez." },
+  { name: "first_id", type: "string | null", description: "L’identifiant du premier modèle de `data`, ou `null` quand `data` est vide." },
+  { name: "last_id", type: "string | null", description: "L’identifiant du dernier modèle de `data`, ou `null` quand `data` est vide." },
+]}/>
+
+### L’objet d’information d’un modèle
+
+<Params rows={[
+  { name: "type", type: "string", description: "Toujours `model`." },
+  { name: "id", type: "string", description: "L’identifiant à envoyer dans `model`." },
+  { name: "display_name", type: "string", description: "Le nom à montrer aux gens." },
+  { name: "created_at", type: "string", description: "La date et l’heure de l’ajout du modèle, au format RFC 3339." },
+  { name: "lifecycle", type: "string", description: "Toujours `active`." },
+  { name: "max_input_tokens", type: "integer", description: "La fenêtre de contexte, en tokens." },
+  { name: "max_tokens", type: "integer", description: "Le plus grand nombre de tokens de sortie d’une réponse." },
+  { name: "allowed_fallback_models", type: "string[]", description: "Toujours vide." },
+  { name: "capabilities, deprecated_at, retires_at, line", type: "null", description: "Toujours `null` : la passerelle ne les connaît pas." },
+]}/>
+
+### Exemple
+
+<Sample id="anthropic-models-response"/>
+
+Pour avancer de page en page, envoyez `after_id` avec le `last_id` de la page que vous tenez, jusqu’à ce que `has_more` vaille `false`.
+
+## Lire un modèle
+
+<Endpoint method="GET" path="/models/{id}" base="anthropic" auth="none" response="application/json"/>
+
+<Params rows={[
+  { name: "id", type: "string", required: true, description: "Un identifiant de modèle, dans le chemin." },
+]}/>
+
+La réponse est un seul objet d’information, comme dans la liste. Un identifiant inexistant donne `404`.
+
+## Erreurs
+
+Le corps est l’objet d’erreur d’Anthropic, comme sur [Messages](/fr/docs/api/anthropic-messages).
+
+<Statuses rows={[
+  { status: 400, type: "invalid_request_error", code: "invalid_request", when: "Les paramètres sont illisibles, par exemple `limit=abc`." },
+  { status: 404, type: "not_found_error", code: "model_not_found", when: "L’identifiant du chemin, `after_id` ou `before_id` désigne un modèle qui n’existe pas." },
+]}/>
+
+## Limites
+
+<Limits rows={[
+  { name: "Connexion", value: "Aucune" },
+  { name: "Taille de page", value: "1 à 1000", over: "Ramenée à la borne la plus proche" },
+]}/>
+
+Pour les prix, le détail du contexte et les paramètres pris en charge d’un modèle, utilisez la [liste OpenAI](/fr/docs/api/models) : ce format n’en contient aucun.

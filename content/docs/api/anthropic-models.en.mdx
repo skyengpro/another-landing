@@ -1,0 +1,79 @@
+export const meta = {
+  title: "Anthropic models",
+  description: "GET /models and GET /models/{id} on the Anthropic-compatible base URL: the model list in Anthropic's shape, with paging. No sign-in needed.",
+  eyebrow: "GET /anthropic/v1/models",
+  lead: "The same models as the [OpenAI model list](/en/docs/api/models), in Anthropic's shape, for SDKs that read it. Public: no token needed.",
+};
+
+## List the models
+
+<Endpoint method="GET" path="/models" base="anthropic" auth="none" response="application/json"/>
+
+The newest models come first. When two have the same date, they keep the order of their ids.
+
+### Query
+
+<Params rows={[
+  { name: "limit", type: "integer", required: false, default: "20", description: "How many models to return, from 1 to 1000. A value outside this range is brought to the nearest bound." },
+  { name: "after_id", type: "string", required: false, description: "A model id. Returns the models after it in the list: the next page. An id that does not exist is `404`." },
+  { name: "before_id", type: "string", required: false, description: "A model id. Returns the models before it: the previous page. An id that does not exist is `404`. If you send both `after_id` and `before_id`, `after_id` is used." },
+]}/>
+
+<Sample id="anthropic-models-curl"/>
+
+### Response
+
+<Params rows={[
+  { name: "data", type: "array", description: "The models of this page, as model info objects (below)." },
+  { name: "has_more", type: "boolean", description: "`true` when there are more models in the direction you are paging." },
+  { name: "first_id", type: "string | null", description: "The id of the first model of `data`, or `null` when `data` is empty." },
+  { name: "last_id", type: "string | null", description: "The id of the last model of `data`, or `null` when `data` is empty." },
+]}/>
+
+### The model info object
+
+<Params rows={[
+  { name: "type", type: "string", description: "Always `model`." },
+  { name: "id", type: "string", description: "The id to send as `model`." },
+  { name: "display_name", type: "string", description: "The name to show to people." },
+  { name: "created_at", type: "string", description: "When the model was added, as an RFC 3339 date and time." },
+  { name: "lifecycle", type: "string", description: "Always `active`." },
+  { name: "max_input_tokens", type: "integer", description: "The context window, in tokens." },
+  { name: "max_tokens", type: "integer", description: "The most output tokens of one answer." },
+  { name: "allowed_fallback_models", type: "string[]", description: "Always empty." },
+  { name: "capabilities, deprecated_at, retires_at, line", type: "null", description: "Always `null`: the gateway does not hold them." },
+]}/>
+
+### Example
+
+<Sample id="anthropic-models-response"/>
+
+To page forward, send `after_id` with the `last_id` of the page you hold, until `has_more` is `false`.
+
+## Read one model
+
+<Endpoint method="GET" path="/models/{id}" base="anthropic" auth="none" response="application/json"/>
+
+<Params rows={[
+  { name: "id", type: "string", required: true, description: "A model id, in the path." },
+]}/>
+
+The answer is one model info object, as in the list. An id that does not exist is `404`.
+
+## Errors
+
+The body is Anthropic's error object, as on [Messages](/en/docs/api/anthropic-messages).
+
+<Statuses rows={[
+  { status: 400, type: "invalid_request_error", code: "invalid_request", when: "The query cannot be read, for example `limit=abc`." },
+  { status: 404, type: "not_found_error", code: "model_not_found", when: "The path id, `after_id` or `before_id` names a model that does not exist." },
+]}/>
+
+## Limits
+
+<Limits rows={[
+  { name: "Sign-in", value: "None" },
+  { name: "Page size", value: "1 to 1000", over: "Brought to the nearest bound" },
+]}/>
+
+For prices, context details and the supported parameters of a model, use the [OpenAI model list](/en/docs/api/models): this shape holds none of them.

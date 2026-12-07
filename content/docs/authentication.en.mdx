@@ -1,28 +1,145 @@
-import SignIn from "../shared/sign-in.en.mdx";
-
 export const meta = {
   title: "Authentication",
-  description: "Sign in to the Another LLM Gateway with the OAuth device grant. There are no API keys: a tool signs in as you and sends a bearer token.",
-  eyebrow: "Docs",
-  lead: "Another has no API keys. A tool signs in as you with the OAuth device grant, then sends the access token as a bearer token.",
+  description: "Sign in to the Another LLM Gateway with the OAuth 2.0 device authorization grant: request a code, approve it, collect an access token and refresh it.",
+  eyebrow: "Getting started",
+  lead: "There are no API keys. A tool signs in as a person with the OAuth device grant (RFC 8628) and sends the access token it gets as a bearer token.",
 };
 
-## How it works
+## How sign-in works
 
-1. Your tool asks the sign-in service for a code and a link.
-2. You open the link and approve.
-3. The tool exchanges the code for an access token and a refresh token.
-4. The tool sends the access token as `Authorization: Bearer <token>` on every call.
+A tool asks the identity provider for a short code. The person opens a link, signs in if needed, sees which tool is asking and approves it. The tool then trades its device code for an access token and a refresh token. The person's account pays for every call the tool makes.
 
-You never copy a long-lived secret into a config file. When a token leaks, it stops working after 15 minutes.
+<Table head={["Setting", "Value", "Notes"]} rows={[
+  ["Client id", "`another-tools`", ""],
+  ["Scope", "`offline_access`", "The only scope this client may ask for. It allows a refresh token."],
+  ["Device code lifetime", "600 seconds", "The code expires. Start again."],
+  ["Polling interval", "5 seconds", "Polling faster gives `slow_down`."],
+  ["Access token lifetime", "5 minutes (300 seconds)", "The gateway answers 401. Refresh the token."],
+  ["Refresh token lifetime", "30 days, renewed at each refresh", "Sign in again."],
+  ["Token audience", "the gateway only", "Other Another services refuse the token."],
+]}/>
 
-## Sign in from a shell
+The identity provider publishes its endpoints at `/.well-known/openid-configuration`, so a tool can read them instead of hard-coding them:
 
-<SignIn />
+<Sample id="discovery"/>
 
-## Next
+## Step 1: ask for a code
 
-- [Make a call with the Responses API](/en/docs/api/responses)
-- [Call the Anthropic Messages API](/en/docs/api/messages)
-- [Limits and billing](/en/gateway#limits)
-- [Use OpenCode or an MCP client](/en/integrations)
+<Endpoint method="POST" path="/device_authorization" base="idp" auth="client" request="application/x-www-form-urlencoded" response="application/json"/>
+
+Ask for a device code and a user code. The request has no secret: the client id is public.
+
+<Params rows={[
+  { name: "client_id", type: "string", required: true, description: "Always `another-tools`." },
+  { name: "scope", type: "string", required: false, description: "`offline_access`. Send it, or you get no refresh token." },
+]}/>
+
+<Sample id="device-start"/>
+
+The answer carries the fields of RFC 8628, section 3.2:
+
+<Params rows={[
+  { name: "device_code", type: "string", description: "The secret your tool keeps and sends to `/token`. Never show it to the person." },
+  { name: "user_code", type: "string", description: "The code the person types, in the form `ABCD-1234`." },
+  { name: "verification_uri", type: "string", description: "The page where the person enters the code." },
+  { name: "verification_uri_complete", type: "string", description: "The same page with the code filled in. Print it as a link or draw it as a QR code." },
+  { name: "expires_in", type: "integer", description: "Seconds until the code expires: 600." },
+  { name: "interval", type: "integer", description: "The least number of seconds between two polls: 5." },
+]}/>
+
+<Sample id="device-start-response"/>
+
+The values above are examples. Use the ones in the answer, and never build the link yourself.
+
+Errors of this step:
+
+<Statuses rows={[
+  { status: 400, code: "invalid_request", when: "The form could not be read, or a field is wrong." },
+  { status: 401, code: "invalid_client", when: "The client id is not known." },
+  { status: 429, when: "More than 20 codes asked from one address in 10 minutes. Wait for the `Retry-After` seconds. A tool needs one code per sign-in, so do not ask again at every start." },
+  { status: 503, when: "The service could not issue a code. Retry shortly." },
+]}/>
+
+## Step 2: the person approves
+
+The person opens `verification_uri_complete`, or `verification_uri` and types the user code. If they have not signed in within the last hour, the page asks for a sign-in first. The page shows the tool's name and where the code was requested from, so the person can tell a code they started from one somebody sent them. Then they approve or deny. A code can be answered once.
+
+Your tool shows the link and waits. Do not ask the person for their password or an email code: they type those only on the identity provider's own page.
+
+## Step 3: collect the token
+
+<Endpoint method="POST" path="/token" base="idp" auth="client" request="application/x-www-form-urlencoded" response="application/json"/>
+
+Poll `/token` every `interval` seconds until the answer is no longer `authorization_pending`.
+
+<Params rows={[
+  { name: "grant_type", type: "string", required: true, description: "`urn:ietf:params:oauth:grant-type:device_code`." },
+  { name: "client_id", type: "string", required: true, description: "`another-tools`." },
+  { name: "device_code", type: "string", required: true, description: "The `device_code` of step 1." },
+]}/>
+
+<Sample id="device-poll"/>
+
+While the person has not answered, the status is 400 and the body names the reason:
+
+<Sample id="device-pending"/>
+
+<Statuses rows={[
+  { status: 200, when: "The person approved. The body holds the tokens (below). The code is now spent." },
+  { status: 400, code: "authorization_pending", when: "The person has not answered yet. Poll again after `interval` seconds." },
+  { status: 400, code: "slow_down", when: "You polled before `interval` had passed. Wait longer, and add 5 seconds to your interval as RFC 8628 says." },
+  { status: 400, code: "access_denied", when: "The person refused. Stop and tell them." },
+  { status: 400, code: "expired_token", when: "The code expired after 600 seconds. Start again at step 1." },
+  { status: 400, when: "Any other error: the code is unknown or was already used. Start again at step 1." },
+]}/>
+
+The tokens:
+
+<Params rows={[
+  { name: "access_token", type: "string", description: "A signed token. Send it as a bearer token to the gateway. It lasts 5 minutes." },
+  { name: "token_type", type: "string", description: "`Bearer`." },
+  { name: "expires_in", type: "integer", description: "Seconds until the access token expires: 300." },
+  { name: "refresh_token", type: "string", description: "Trade it for a new access token. It lasts 30 days. Keep it secret." },
+]}/>
+
+<Sample id="token-response"/>
+
+## Use the token
+
+Send the access token in the `Authorization` header of every call, except the model lists, which are public:
+
+```http
+Authorization: Bearer <access_token>
+```
+
+The same token works on the OpenAI and the Anthropic surface. An SDK that wants an API key takes the access token in its place, and an Anthropic SDK takes it as `auth_token`.
+
+A call with a missing, malformed or expired token is answered `401` with the body `{"error": "unauthorized"}`. It does not say which of the three it is. Refresh the token and retry once. If the refresh fails, sign in again.
+
+## Refresh the token
+
+<Endpoint method="POST" path="/token" base="idp" auth="client" request="application/x-www-form-urlencoded" response="application/json"/>
+
+Refresh before the access token ends, or after a `401`. You do not need the person.
+
+<Params rows={[
+  { name: "grant_type", type: "string", required: true, description: "`refresh_token`." },
+  { name: "client_id", type: "string", required: true, description: "`another-tools`." },
+  { name: "refresh_token", type: "string", required: true, description: "The latest refresh token you hold." },
+]}/>
+
+<Sample id="refresh"/>
+
+The answer has the same fields as step 3, with a new access token and a new refresh token. **A refresh token works once.** Replace the old one with the new one at every refresh. Using the old one again is refused:
+
+<Sample id="refresh-spent"/>
+
+If two copies of your tool refresh at the same time with the same token, one of them loses and must sign in again. Keep the tokens in one place and refresh from one process.
+
+A refresh is also refused when the person's account is no longer active.
+
+## Keep tokens safe
+
+- Treat both tokens as passwords. Do not write them in a repository, a log, a screenshot or a URL.
+- The access token is a signed token that names the person's account and the gateway as its audience. It does not contain the person's email address.
+- To stop a tool, throw away its refresh token. The access token still works until it expires, within 5 minutes.

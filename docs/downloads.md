@@ -1,6 +1,6 @@
 # How downloads work
 
-Each download button takes its link from one of two places. Mobile buttons read a fixed list
+The buttons sit on the `/download` page. Each download button takes its link from one of two places. Mobile buttons read a fixed list
 in `app/downloads.ts`. Desktop buttons ask the `/api/releases` route, which asks the downloads service
 (another-releases) what to show. Both are building blocks in the [building block view](architecture/05-building-block-view.md).
 
@@ -45,8 +45,8 @@ at 1280 by 2600 pixels: `chrome --headless=new --window-size=1280,2600 --virtual
 ## Limits and gotchas
 
 - A button without a link says "Coming soon". That is a platform the downloads service answered for and has no release of yet. It is
-  never a link, so a visitor never reaches a 404. When the service does not answer, or answers nonsense, the desktop buttons say
-  "Temporarily unavailable" instead.
+  never a link, so a visitor never reaches a 404. The same goes when the call fails: the 2.0.x index is `POST /public/rpc/procedure.downloadIndex`,
+  and an older service answers 404 there, so every platform says "Coming soon". Only the browser's own lookup of `/api/releases` can say "Temporarily unavailable".
 - The hero no longer claims that a platform is available: the buttons say so, from the service's answer.
 - The tests in [landing.test.mjs](../test/landing.test.mjs) check that the route reads the downloads
   service only, and that no file of the site names an object storage address.

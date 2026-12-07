@@ -13,7 +13,7 @@ TOKENS="$(curl -s -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
 export ANOTHER_TOKEN="$(echo "$TOKENS" | jq -r .access_token)"
 ```
 
-Le jeton d’accès dure 15 minutes. Obtenez-en un nouveau avec le jeton de rafraîchissement, sans vous reconnecter :
+Le jeton d’accès dure 5 minutes. Obtenez-en un nouveau avec le jeton de rafraîchissement, sans vous reconnecter :
 
 ```sh
 TOKENS="$(curl -s -d grant_type=refresh_token -d client_id=another-tools \

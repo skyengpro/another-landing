@@ -13,7 +13,7 @@ TOKENS="$(curl -s -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
 export ANOTHER_TOKEN="$(echo "$TOKENS" | jq -r .access_token)"
 ```
 
-The access token lasts 15 minutes. Get a new one with the refresh token, without signing in again:
+The access token lasts 5 minutes. Get a new one with the refresh token, without signing in again:
 
 ```sh
 TOKENS="$(curl -s -d grant_type=refresh_token -d client_id=another-tools \

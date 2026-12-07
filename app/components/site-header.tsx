@@ -8,15 +8,15 @@ import {Mark, OpenAppButton} from './ui';
 export default function SiteHeader({locale, path}: {locale: Locale; path: string}) {
   const t = ui[locale];
   const other: Locale = locale === 'en' ? 'fr' : 'en';
-  // Products also owns the gateway page, which is one of its products. The models page is the pricing page.
+  // The header leads with Products. The gateway page is one of the products, so Products stays lit there. The footer lists the rest.
   const links = [
     {href: '/products', label: t.nav.products, owns: ['/products', '/gateway']},
     {href: '/solutions', label: t.nav.solutions, owns: ['/solutions']},
     {href: '/docs', label: t.nav.docs, owns: ['/docs', '/integrations']},
-    {href: '/models', label: t.nav.pricing, owns: ['/models']},
-    {href: '/#downloads', label: t.nav.download, owns: []},
+    {href: '/pricing', label: t.nav.pricing, owns: ['/pricing', '/models']},
+    {href: '/download', label: t.nav.download, owns: ['/download']},
   ];
-  const href = (target: string) => `/${locale}${target.replace(/^\/#/, '#')}`;
+  const href = (target: string) => `/${locale}${target}`;
   const active = (owns: string[]) => owns.some(target => path === target || path.startsWith(`${target}/`));
   return <header className="hdr"><div className="wrap">
     <Link className="brand" href={`/${locale}`} aria-label={t.home}><Mark/>Another</Link>

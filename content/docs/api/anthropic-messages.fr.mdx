@@ -1,0 +1,155 @@
+export const meta = {
+  title: "Anthropic Messages",
+  description: "POST /messages sur l’URL de base compatible Anthropic : champs, blocs de contenu, réponse, événements du flux, erreurs et limites.",
+  eyebrow: "POST /anthropic/v1/messages",
+  lead: "L’API Messages d’Anthropic, pour qu’un client bâti sur un SDK Anthropic puisse appeler n’importe quel modèle de la passerelle. Réglez l’URL de base du SDK, et envoyez un jeton porteur.",
+};
+
+<Endpoint method="POST" path="/messages" base="anthropic" auth="required" request="application/json" response="application/json, ou text/event-stream avec stream: true"/>
+
+## Comment ça marche
+
+La passerelle transforme une requête Messages en sa requête interne unique, la même qu’un appel [Responses](/fr/docs/api/responses). Les modèles, les limites, le contrôle du solde et la facturation sont donc les mêmes sur les deux routes. La réponse est retransformée dans les formes d’Anthropic.
+
+La passerelle ne lit aucun en-tête `x-api-key`, `anthropic-version` ou `anthropic-beta`. Avec un SDK Anthropic, passez le jeton d’accès comme jeton d’authentification du SDK, pour qu’il envoie `Authorization: Bearer` :
+
+<Sample id="python-anthropic"/>
+
+## Requête
+
+### En-têtes
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <jeton d’accès>`. Voir [authentification](/fr/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`application/json`." },
+]}/>
+
+### Corps
+
+<Params rows={[
+  { name: "model", type: "string", required: true, description: "Un identifiant de la [liste des modèles](/fr/docs/api/models). Un modèle inconnu donne `404` `not_found_error`." },
+  { name: "max_tokens", type: "integer", required: true, description: "Le plus grand nombre de tokens de sortie, réflexion comprise. `0` est refusé." },
+  { name: "messages", type: "array", required: true, description: "La conversation : des éléments `{role, content}`. `content` est une chaîne ou une liste de blocs de contenu (voir plus bas)." },
+  { name: "system", type: "string | array", required: false, description: "Un prompt système : une chaîne, ou une liste de blocs texte, réunis par une ligne vide." },
+  { name: "stream", type: "boolean", required: false, default: "false", description: "`true` répond par des événements serveur." },
+  { name: "temperature", type: "number", required: false, description: "Transmis tel quel." },
+  { name: "top_p", type: "number", required: false, description: "Transmis tel quel." },
+  { name: "stop_sequences", type: "string[]", required: false, description: "Jusqu’à 16 séquences de 1 à 256 octets. La passerelle coupe la réponse à la première et met `stop_reason` à `stop_sequence`." },
+  { name: "tools", type: "array", required: false, description: "Des outils personnalisés : `{name, description, input_schema}`. `input_schema` est un JSON Schema." },
+  { name: "tool_choice", type: "object", required: false, description: "`{type: \"auto\"}`, `{type: \"any\"}`, `{type: \"none\"}`, ou `{type: \"tool\", name}`. `disable_parallel_tool_use: true` empêche le modèle de faire plusieurs appels dans un tour." },
+  { name: "thinking", type: "object", required: false, description: "`{type: \"enabled\"}` ou `{type: \"adaptive\"}` demande au modèle son texte de réflexion. `display: \"omitted\"` le cache. `disabled` n’en demande aucun. `budget_tokens` n’est pas utilisé." },
+  { name: "output_config.effort", type: "string", required: false, description: "À quel point le modèle réfléchit : une valeur de `reasoning.supported_efforts` dans la liste des modèles. Une autre valeur donne `400` `reasoning_effort_not_supported`." },
+]}/>
+
+Ces champs sont acceptés puis écartés : `metadata`, `top_k`, `service_tier`, `speed`, `cache_control`, `inference_geo`, `diagnostics`. Ceux-ci sont refusés avec `400` `invalid_request_error` : `output_config.format`, `container`, `mcp_servers`, `context_management`.
+
+### Blocs de contenu
+
+<Params rows={[
+  { name: "text", type: "object", description: "`{type: \"text\", text}`. Dans un message utilisateur ou assistant." },
+  { name: "image", type: "object", description: "`{type: \"image\", source}`, dans un message utilisateur. `source` est du base64 ou une URL. Seulement pour un modèle dont `input_modalities` contient `image`." },
+  { name: "tool_use", type: "object", description: "`{type: \"tool_use\", id, name, input}`, dans un message assistant : un appel d’une réponse précédente, renvoyé." },
+  { name: "tool_result", type: "object", description: "`{type: \"tool_result\", tool_use_id, content}`, dans un message utilisateur : le résultat d’un appel. Contenu texte seulement. `is_error` n’est pas transmis : le modèle ne voit que le texte." },
+  { name: "thinking, redacted_thinking", type: "object", description: "Acceptés dans un message assistant, puis écartés." },
+]}/>
+
+`document`, `search_result`, les blocs d’outils serveur et une image dans un `tool_result` sont refusés. Un message de rôle `system` ajoute son texte au prompt système.
+
+### Exemple
+
+<Sample id="messages-body"/>
+
+<Sample id="messages-curl"/>
+
+## Réponse
+
+Un appel sans `stream` répond `200` avec un message.
+
+<Params rows={[
+  { name: "id", type: "string", description: "`msg_` suivi d’un identifiant aléatoire." },
+  { name: "type", type: "string", description: "Toujours `message`." },
+  { name: "role", type: "string", description: "Toujours `assistant`." },
+  { name: "model", type: "string", description: "L’identifiant de modèle que vous avez envoyé." },
+  { name: "content", type: "array", description: "Des blocs dans l’ordre où le modèle les a écrits : `text` et `tool_use`. Un bloc `thinking` vient en premier quand vous avez demandé la réflexion et que le modèle l’a partagée ; sa `signature` est vide. L’`input` d’un bloc `tool_use` est un objet." },
+  { name: "stop_reason", type: "string", description: "`end_turn`, `tool_use` (la réponse fait un appel), `max_tokens` (plus de tokens de sortie ou de contexte), `refusal` (un filtre de contenu), ou `stop_sequence`." },
+  { name: "stop_sequence", type: "string | null", description: "La séquence qui a arrêté la réponse, quand `stop_reason` vaut `stop_sequence`." },
+  { name: "usage", type: "object", description: "Le décompte des tokens (voir plus bas)." },
+]}/>
+
+### Usage
+
+<Params rows={[
+  { name: "input_tokens", type: "integer", description: "Les tokens d’entrée, sans ceux lus dans le cache ni ceux écrits dans le cache." },
+  { name: "cache_read_input_tokens", type: "integer", description: "Les tokens d’entrée lus dans le cache du fournisseur." },
+  { name: "cache_creation_input_tokens", type: "integer", description: "Les tokens d’entrée écrits dans le cache." },
+  { name: "output_tokens", type: "integer", description: "Les tokens de sortie, réflexion comprise." },
+  { name: "output_tokens_details.thinking_tokens", type: "integer", description: "Les tokens de réflexion. Présent seulement quand le fournisseur les indique." },
+  { name: "billing_id", type: "string", description: "L’identifiant sous lequel l’appel est facturé. Absent quand l’appel n’est pas facturé, jamais `null`." },
+]}/>
+
+Un fournisseur qui ne donne aucun décompte donne des zéros.
+
+### Exemple
+
+<Sample id="messages-response"/>
+
+## Flux
+
+Avec `stream: true`, la réponse est du `text/event-stream`. Chaque événement a une ligne `event:` avec son type et une ligne `data:` avec du JSON. Les événements, dans l’ordre :
+
+<Events rows={[
+  { event: "message_start", when: "Une fois, en premier. Le message avec un `content` vide et des compteurs à zéro." },
+  { event: "ping", when: "Après `message_start`, puis après 15 secondes de silence." },
+  { event: "content_block_start", when: "Pour chaque bloc. `index` est sa place dans le `content` final." },
+  { event: "content_block_delta", when: "Le contenu du bloc : `text_delta`, `thinking_delta` ou `input_json_delta`. Un appel d’outil arrive entier, dans un seul `input_json_delta`." },
+  { event: "content_block_stop", when: "Termine le bloc." },
+  { event: "message_delta", when: "Une fois, avec `stop_reason`, `stop_sequence` et le `usage` complet, `billing_id` compris. Les compteurs sont ici, pas dans `message_start`." },
+  { event: "message_stop", when: "Termine le flux." },
+]}/>
+
+<Sample id="messages-stream"/>
+
+Si le fournisseur du modèle échoue après le début du flux, le dernier événement est `error`, et aucun `message_stop` ne suit :
+
+<Sample id="error-stream-messages"/>
+
+Voir [flux](/fr/docs/streaming) pour lire un flux.
+
+## Erreurs
+
+Chaque refus a le corps d’erreur d’Anthropic. `error.type` suit la table d’Anthropic, et le code propre à la passerelle est dans `error.details.error_code`.
+
+<Sample id="messages-error"/>
+
+<Statuses rows={[
+  { status: 400, type: "invalid_request_error", code: "invalid_request", when: "Le corps n’est pas une requête Messages, ou contient un champ que la passerelle refuse." },
+  { status: 400, type: "invalid_request_error", code: "reasoning_effort_not_supported", when: "Le modèle ne liste pas ce niveau d’effort." },
+  { status: 401, type: "authentication_error", when: "Pas de jeton, ou un jeton expiré ou faux. L’edge répond `{\"error\": \"unauthorized\"}` avant que la passerelle ne voie l’appel." },
+  { status: 402, type: "billing_error", code: "budget_exhausted", when: "Le solde est épuisé." },
+  { status: 404, type: "not_found_error", code: "model_not_found", when: "Ce modèle n’existe pas." },
+  { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
+  { status: 502, type: "api_error", code: "provider_unavailable", when: "Le fournisseur du modèle est injoignable." },
+  { status: 503, type: "api_error", code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
+  { status: 504, type: "timeout_error", code: "provider_timeout", when: "Le fournisseur du modèle n’a pas répondu à temps." },
+]}/>
+
+Un refus du fournisseur du modèle, comme son propre `429`, garde son statut et son message, et n’a pas de `error_code`. Un statut que la table d’Anthropic ne liste pas devient `invalid_request_error` sous 500 et `api_error` à partir de 500. Voir la [page des erreurs](/fr/docs/errors).
+
+## Limites
+
+<Limits rows={[
+  { name: "Requêtes", value: "30 par minute et par personne", over: "`429`, `Retry-After`" },
+  { name: "Séquences d’arrêt", value: "16, de 1 à 256 octets chacune", over: "`400` `invalid_request_error`" },
+  { name: "Fenêtre de contexte et sortie", value: "`context_length` et `max_completion_tokens` du modèle", over: "Le fournisseur refuse l’appel, ou `stop_reason` vaut `max_tokens`." },
+]}/>
+
+## Non pris en charge
+
+- Le cache de prompt : `cache_control` est écarté. Un fournisseur peut quand même mettre en cache de lui-même, et ses lectures et écritures sont indiquées.
+- Les lots de messages, le comptage de tokens et l’API Files.
+- Les outils serveur (recherche web, lecture de pages, exécution de code, usage de l’ordinateur), les serveurs MCP, les conteneurs et la gestion du contexte.
+- La sortie structurée (`output_config.format`), les citations, les documents et les résultats de recherche.
+- La réflexion telle qu’Anthropic la signe : le texte de réflexion revient dans un bloc `thinking` à signature vide, et un bloc de réflexion que vous renvoyez est écarté.
+- Le flux compact. Utilisez [Responses](/fr/docs/api/responses) pour cela.
+
+Aussi sur cette URL de base : [la liste des modèles](/fr/docs/api/anthropic-models).

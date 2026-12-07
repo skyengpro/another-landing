@@ -5,8 +5,8 @@ import {Section} from './rows';
 
 const arrow = <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="square"><path d="M4 12L12 4M5 4h7v7"/></svg>;
 
-/** The address of a link inside the site: `/#downloads` is the home page's downloads. */
-export const siteHref = (locale: Locale, href: string) => `/${locale}${href.replace(/^\/#/, '#')}`;
+/** The address of a link inside the site, with its language. */
+export const siteHref = (locale: Locale, href: string) => `/${locale}${href}`;
 
 /** Cards that lead to a deeper page. */
 export function ReadingCards({locale, items, label, title, note, index}: {locale: Locale; items: readonly Reading[]; label: string; title: string; note: string; index: number}) {

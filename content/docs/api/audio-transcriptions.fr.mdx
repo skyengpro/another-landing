@@ -1,0 +1,108 @@
+export const meta = {
+  title: "Transcription audio",
+  description: "POST /audio/transcriptions : envoyer un fichier WAV et recevoir son texte. Champs du formulaire, formats de réponse, erreurs, limites et facturation.",
+  eyebrow: "POST /audio/transcriptions",
+  lead: "Transforme un enregistrement en texte. Vous envoyez un fichier WAV dans un formulaire, et vous recevez du JSON ou du texte brut. Il suit l’API de transcription d’OpenAI, avec moins d’options.",
+};
+
+<Endpoint method="POST" path="/audio/transcriptions" base="openai" auth="required" request="multipart/form-data" response="application/json, ou text/plain"/>
+
+## Requête
+
+### En-têtes
+
+<Params rows={[
+  { name: "Authorization", type: "string", required: true, description: "`Bearer <jeton d’accès>`. Voir [authentification](/fr/docs/authentication)." },
+  { name: "Content-Type", type: "string", required: true, description: "`multipart/form-data` avec sa frontière (boundary). curl et toutes les bibliothèques HTTP le fixent pour vous." },
+]}/>
+
+### Champs du formulaire
+
+<Params rows={[
+  { name: "file", type: "file", required: true, description: "L’audio. Un fichier WAV avec des échantillons PCM ou en virgule flottante. Opus, OGG, MP3 et les autres formats ne sont pas encore lus." },
+  { name: "model", type: "string", required: true, description: "Un modèle de transcription de la [liste des modèles](/fr/docs/api/models), comme `whisper-large-v3-turbo`. Un modèle de texte est refusé avec `endpoint_not_supported_for_model`." },
+  { name: "language", type: "string", required: false, default: "détectée", description: "La langue de l’audio, en code ISO 639-1 en minuscules, comme `fr` ou `en`. Un code fixe la langue, ce qui est plus rapide et évite une mauvaise détection sur un clip court. Omettez le champ pour la faire détecter. `auto` est refusé avec `invalid_language`." },
+  { name: "response_format", type: "string", required: false, default: "json", description: "`json`, `text` ou `verbose_json`. `srt` et `vtt` sont refusés avec `unsupported_response_format`." },
+]}/>
+
+Tout autre champ est refusé avec `400` `unsupported_parameter`. Cela inclut `prompt` et `temperature` : la passerelle ne les ignore pas, car cela reviendrait à répondre à une autre question.
+
+La passerelle lit la durée de l’audio dans l’en-tête WAV et compte elle-même les octets. Elle ne se fie pas à une durée que vous auriez écrite. Un fichier qu’elle ne peut pas mesurer est refusé avec `unsupported_audio_format`.
+
+### Exemple
+
+<Sample id="transcribe-curl"/>
+
+## Réponse
+
+### `json`
+
+<Params rows={[
+  { name: "text", type: "string", description: "La transcription." },
+  { name: "usage.type", type: "string", description: "Toujours `duration`." },
+  { name: "usage.seconds", type: "integer", description: "Les secondes facturées : la durée de l’audio arrondie au-dessus, au moins 1." },
+  { name: "usage.billing_id", type: "string", description: "L’identifiant sous lequel l’appel est facturé. Absent quand l’appel n’est pas facturé, jamais `null`." },
+]}/>
+
+<Sample id="transcribe-json"/>
+
+### `verbose_json`
+
+Il a les champs de `json`, et ceux-ci. Il faut un modèle dont le fournisseur renvoie des segments.
+
+<Params rows={[
+  { name: "task", type: "string", description: "`transcribe`." },
+  { name: "language", type: "string", description: "La langue trouvée par le fournisseur, sinon celle que vous avez indiquée, sinon une chaîne vide." },
+  { name: "duration", type: "number", description: "La durée de l’audio en secondes, telle que la passerelle l’a mesurée." },
+  { name: "segments", type: "array", description: "`{id, start, end, text}` pour chaque segment, avec des temps en secondes. Vide quand le fournisseur n’en donne pas." },
+]}/>
+
+<Sample id="transcribe-verbose-curl"/>
+
+<Sample id="transcribe-verbose"/>
+
+### `text`
+
+Le corps est la transcription en `text/plain`. Il n’y a pas de JSON : l’identifiant de facturation est dans l’en-tête de réponse `x-billing-id`, quand l’appel est facturé.
+
+## Erreurs
+
+<Statuses rows={[
+  { status: 400, code: "missing_field", when: "`file` ou `model` manque." },
+  { status: 400, code: "invalid_form", when: "Le formulaire est illisible." },
+  { status: 400, code: "unsupported_parameter", when: "Un champ autre que les quatre ci-dessus." },
+  { status: 400, code: "invalid_language", when: "`language` n’est pas fait de deux ou trois lettres minuscules, ou vaut `auto`." },
+  { status: 400, code: "unsupported_response_format", when: "`response_format` vaut `srt`, `vtt` ou une valeur inconnue." },
+  { status: 400, code: "unsupported_audio_format", when: "La passerelle ne peut pas lire ou mesurer le fichier. Le message liste les formats acceptés." },
+  { status: 400, code: "endpoint_not_supported_for_model", when: "Le modèle n’est pas un modèle de transcription." },
+  { status: 401, when: "Pas de jeton, ou un jeton expiré ou faux. Le corps est `{\"error\": \"unauthorized\"}`." },
+  { status: 402, code: "budget_exhausted", when: "Le solde est épuisé." },
+  { status: 404, code: "model_not_found", when: "Ce modèle n’existe pas." },
+  { status: 413, code: "audio_too_long", when: "L’audio dure plus de 120 secondes." },
+  { status: 413, code: "request_too_large", when: "L’envoi dépasse 25 Mio." },
+  { status: 429, when: "Plus de 30 requêtes par minute. Lisez `Retry-After`." },
+  { status: 502, code: "provider_unavailable", when: "Le fournisseur de transcription est injoignable." },
+  { status: 503, code: "budget_unavailable", when: "Le solde n’a pas pu être lu." },
+  { status: 504, code: "provider_timeout", when: "Le fournisseur de transcription n’a pas répondu à temps." },
+]}/>
+
+L’objet d’erreur est celui d’OpenAI, comme sur les autres routes :
+
+<Sample id="transcribe-error"/>
+
+Un refus du fournisseur garde son statut et son message. Un appel refusé par la passerelle, ou par le fournisseur, n’est pas facturé. Voir la [page des erreurs](/fr/docs/errors).
+
+## Limites
+
+<Limits rows={[
+  { name: "Durée de l’audio", value: "120 secondes", over: "`413` `audio_too_long`" },
+  { name: "Taille de l’envoi", value: "25 Mio", over: "`413` `request_too_large`" },
+  { name: "Requêtes", value: "30 par minute et par personne", over: "`429`, `Retry-After`" },
+  { name: "Format", value: "WAV (PCM ou virgule flottante)", over: "`400` `unsupported_audio_format`" },
+]}/>
+
+Pour un audio plus long, ou pour du texte au fil de la parole, utilisez la [session de voix en direct](/fr/docs/api/speech-stream).
+
+## Facturation et confidentialité
+
+Un appel est facturé à la seconde d’audio, arrondie au-dessus, au moins une seconde. Le prix est sur la [page des tarifs](/fr/pricing). La passerelle ne garde ni l’audio ni le texte : les deux restent en mémoire le temps de l’appel.

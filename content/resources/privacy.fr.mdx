@@ -1,0 +1,109 @@
+export const meta = {
+  title: "Politique de confidentialité",
+  description: "Les données qu’Another collecte sur son site, dans ses apps et via sa passerelle LLM, pourquoi, qui les reçoit, leur durée de conservation et vos droits.",
+  eyebrow: "Ressources",
+  lead: "Ce qu’Another collecte sur le site, dans les apps et via la passerelle, pourquoi nous le collectons, qui le reçoit, combien de temps nous le conservons et ce que vous pouvez en faire.",
+  cardTitle: "Politique de confidentialité",
+  cardBody: "Ce que nous collectons sur chaque surface, qui le reçoit, combien de temps nous le gardons, et vos droits.",
+};
+
+## Qui est responsable
+
+Another est responsable des données décrites sur cette page. [La raison sociale, l’adresse du siège et le numéro d’immatriculation de la société derrière Another seront ajoutés après la revue juridique.]
+
+[Une adresse de contact pour les demandes relatives aux données personnelles sera ajoutée.]
+
+## En bref
+
+- Le site ne dépose aucun cookie et n’a ni outil d’analyse, ni publicité, ni script tiers.
+- Vos requêtes et votre audio vont au fournisseur qui sert le modèle que vous avez choisi. La [page des fournisseurs](/fr/providers) dit qui sert chaque modèle.
+- Nos journaux et nos relevés d’usage contiennent des compteurs, des identifiants et des coûts. Par défaut, ils ne contiennent ni requête ni réponse.
+- La fonction de réponses stockées de la passerelle garde vos requêtes et vos réponses 60 jours, sauf si vous la désactivez ou les supprimez.
+- La télémétrie facultative de l’appareil est désactivée tant que vous n’y consentez pas, et elle est anonyme.
+
+## Ce que nous collectons, par surface
+
+### Le site web
+
+| Donnée | Pourquoi | Conservée |
+|---|---|---|
+| Rien n’est stocké dans votre navigateur : ni cookie, ni stockage local | Sans objet | Sans objet |
+| La langue de votre navigateur, lue une fois pour envoyer l’adresse d’accueil vers l’anglais ou le français | Pour afficher la bonne langue | Non conservée |
+| Une requête vers l’adresse `/api/releases` du site, qui interroge notre service de téléchargements pour obtenir les derniers installateurs | Pour afficher des liens de téléchargement qui fonctionnent | Non conservée par la page |
+| [Les journaux de requêtes ordinaires du serveur du site, comme l’adresse, l’heure et la page : à confirmer] | Pour exploiter et protéger le site | [À confirmer] |
+
+Les polices du site sont servies par le site lui-même : votre navigateur ne demande rien à un hébergeur de polices. La construction et le serveur du site désactivent la télémétrie propre au framework. La liste des modèles du site est lue par notre serveur auprès de la passerelle, sans identifiant et sans information sur vous.
+
+### Les apps (web, bureau et mobile)
+
+| Donnée | Pourquoi | Conservée |
+|---|---|---|
+| Votre adresse e-mail, et un code ou un lien de connexion à usage unique | Pour vous connecter. Votre première connexion crée votre compte | Le code, peu de temps. L’adresse, tant que le compte existe |
+| Vos conversations, les fichiers que vous joignez et vos réglages | Pour vous fournir le service | Jusqu’à ce que vous supprimiez la conversation |
+| Les crédits que vous achetez et dépensez, et le relevé de chacun | Pour vous facturer et afficher votre solde | [À confirmer : durée de conservation des relevés de facturation] |
+| La télémétrie de l’appareil : la page ouverte sous forme de modèle, une unité de travail nommée, le type et le résultat d’un événement de connexion, le type de requête et son statut, et le type de réseau | Pour repérer les parties lentes ou défaillantes de l’app | Uniquement si vous y consentez. Les copies brutes expirent après 90 jours |
+
+La télémétrie de l’appareil est facultative et soumise à votre accord. Elle ne contient ni adresse IP, ni identifiant d’appareil, ni identifiant de personne. Le texte libre d’une ligne de journal est vidé avant tout stockage.
+
+Si une tentative de connexion est refusée à cause des limites contre les abus, l’adresse d’où elle vient peut être journalisée. Une requête ordinaire n’enregistre aucune adresse.
+
+### La passerelle (requêtes d’API depuis vos propres outils)
+
+| Donnée | Pourquoi | Conservée |
+|---|---|---|
+| Le contenu de votre requête : votre message, vos fichiers et vos outils, ou votre audio | Pour obtenir une réponse du modèle | Envoyé au fournisseur du modèle (section suivante). La passerelle ne garde du contenu texte que dans la fonction de réponses stockées ci-dessous |
+| Un relevé d’usage par appel : votre compte, le modèle, l’outil depuis lequel vous appelez, le nombre de jetons ou de secondes, et le coût | Pour vous facturer et régler votre solde | Les copies brutes expirent après 90 jours. [À confirmer : durée de conservation de l’usage facturé] |
+| Les réponses stockées : la réponse, votre entrée et les instructions envoyées, pour les requêtes où `store` n’est pas `false` | Pour qu’une requête ultérieure puisse reprendre une requête précédente | 60 jours. Vous pouvez en supprimer une avec `DELETE /openai/v1/responses/{id}` |
+| L’audio envoyé pour transcription, et le texte renvoyé | Pour vous donner la transcription | Non conservés. Les deux restent en mémoire le temps de l’appel et ne sont écrits ni sur disque ni dans un journal |
+| Les débits qui ne sont pas encore passés | Pour vous facturer une seule fois et exactement | Jusqu’à 7 jours. Ils contiennent des identifiants de compte et des nombres de jetons, ni requête ni réponse |
+
+En dehors des réponses stockées, les journaux et les relevés d’usage de la passerelle ne contiennent ni requête ni réponse. Pour trouver la cause d’une erreur d’un fournisseur, un opérateur peut augmenter brièvement le niveau de journalisation, et le message d’erreur du fournisseur peut alors citer une partie d’une requête. Ce niveau est désactivé par défaut.
+
+## Qui reçoit le contenu des requêtes
+
+Pour répondre à une requête, la passerelle envoie son contenu au fournisseur qui sert le modèle que vous avez nommé. Pour du texte, ce sont votre message et vos fichiers. Pour la transcription, c’est votre audio. Certains modèles tournent sur le cloud GPU d’un partenaire, d’autres sur nos propres serveurs. La [page des fournisseurs](/fr/providers) liste chaque fournisseur et ce qu’il reçoit, et chaque [page de modèle](/fr/models) indique où le modèle tourne. Les conditions du fournisseur s’appliquent à ce qu’il fait du contenu.
+
+## Pourquoi nous les utilisons, et sur quelle base
+
+- **Pour vous fournir le service que vous demandez :** connexion, conversations, réponses des modèles, crédits et facturation. C’est l’exécution de notre accord avec vous.
+- **Pour garder le service sûr et fiable :** limites contre les abus, vérification des jetons, recherche des pannes. C’est notre intérêt légitime.
+- **Pour respecter nos obligations légales,** comme les règles comptables.
+- **Avec votre consentement :** la télémétrie facultative de l’appareil. Vous pouvez retirer votre consentement à tout moment.
+
+Ce texte utilise des formulations générales et fait l’objet d’une revue juridique.
+
+## Où sont les données, et comment elles sont protégées
+
+Nos serveurs sont en Allemagne au moment de la rédaction. Le trafic vers le site, les apps et l’API passe en HTTPS. Les jetons sont de courte durée, et les journaux et les traces n’enregistrent qu’une liste de champs relue. La [page de sécurité](/fr/resources/security) décrit l’accès plus en détail.
+
+## Combien de temps nous les conservons
+
+| Donnée | Conservée |
+|---|---|
+| Conversations dans les apps | Jusqu’à ce que vous les supprimiez |
+| Réponses stockées de la passerelle | 60 jours |
+| Copies brutes de télémétrie et d’usage | 90 jours |
+| Audio et transcriptions | Non conservés |
+| Codes de connexion | Peu de temps |
+| Compte, crédits et relevés de facturation | [À confirmer] |
+| Journaux du site | [À confirmer] |
+
+## Vos droits
+
+Vous pouvez nous demander une copie de vos données, leur correction ou leur suppression, la limitation de leur usage ou votre opposition à cet usage, ou leur transfert. Vous pouvez retirer à tout moment votre consentement à la télémétrie. Vous pouvez aussi saisir l’autorité de protection des données de votre lieu de résidence.
+
+Ce que vous pouvez faire vous-même aujourd’hui :
+
+- Supprimer une conversation dans l’app. Cela efface ses messages, ses fichiers et son lien de partage.
+- Supprimer une réponse stockée via l’API.
+- Refuser la télémétrie de l’appareil.
+
+La suppression d’un compte entier depuis l’app n’est pas encore disponible. [D’ici là, envoyez la demande au contact de confidentialité ci-dessus : à confirmer.]
+
+## Modifications
+
+Quand nous modifions cette page, nous changeons la date en haut. Nous dirons ce qui a changé quand cela compte pour vous.
+
+## Contact
+
+[Une adresse de contact pour la confidentialité sera ajoutée après la revue juridique.]

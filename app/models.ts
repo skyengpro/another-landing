@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 import snapshot from '@/content/models.snapshot.json';
 import {apiOrigin, type Locale} from './site';
+import {toXaf} from './xaf';
 
 // The model list comes from the gateway's public `GET /openai/v1/models` (no credential), so the site shows what the gateway
 // serves now. A page asks again at most once an hour. When the gateway does not answer, the site uses the snapshot committed in
@@ -131,23 +132,37 @@ export async function getModel(id: string): Promise<Model | undefined> {
 }
 
 // ---- Formatting -------------------------------------------------------------------------------------------------------
+// XAF first: the main figure of every price is XAF (the rate and the rounding are in ./xaf.ts); the USD figure from
+// the gateway's list is shown smaller beside it. A price is a `{xaf, usd}` pair of ready strings.
 
 const intl: Record<Locale, string> = {en: 'en-US', fr: 'fr-FR'};
 
-export function usd(locale: Locale, value: Decimal.Value): string {
-  const amount = new Decimal(value).toSignificantDigits(4).toNumber();
-  return new Intl.NumberFormat(intl[locale], {style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 6}).format(amount);
+export type Price = {xaf: string; usd: string};
+
+function number(locale: Locale, value: Decimal, min: number, max: number): string {
+  return new Intl.NumberFormat(intl[locale], {minimumFractionDigits: min, maximumFractionDigits: max}).format(value.toNumber());
 }
 
-/** USD per million tokens, from the gateway's USD per token. */
-export function perMillion(locale: Locale, perToken: string): string {
-  return usd(locale, new Decimal(perToken).times(1_000_000));
-}
+/** The XAF figure, two decimals: "255.82" in English, "255,82" in French. */
+export const xafFigure = (locale: Locale, usd: Decimal.Value): string => number(locale, toXaf(usd), 2, 2);
+/** The USD figure, as the gateway lists it: at least two decimals, up to six. */
+export const usdFigure = (locale: Locale, usd: Decimal.Value): string => number(locale, new Decimal(usd).toSignificantDigits(4), 2, 6);
 
-/** USD per hour of audio, from USD per million seconds. */
-export function perHour(locale: Locale, perMillionSeconds: string): string {
-  return usd(locale, new Decimal(perMillionSeconds).times(3600).dividedBy(1_000_000));
-}
+export const xafLabel = (locale: Locale, usd: Decimal.Value): string => `${xafFigure(locale, usd)} XAF`;
+export const usdLabel = (locale: Locale, usd: Decimal.Value): string => `${usdFigure(locale, usd)} USD`;
+
+const million = (perToken: Decimal.Value): Decimal => new Decimal(perToken).times(1_000_000);
+const hour = (perMillionSeconds: Decimal.Value): Decimal => new Decimal(perMillionSeconds).times(3600).dividedBy(1_000_000);
+
+/** USD per million tokens (from USD per token) as a pair of figures. */
+export const perMillionPrice = (locale: Locale, perToken: Decimal.Value): Price => ({xaf: xafFigure(locale, million(perToken)), usd: usdFigure(locale, million(perToken))});
+/** USD per hour of audio (from USD per million seconds) as a pair of figures. */
+export const perHourPrice = (locale: Locale, perMillionSeconds: Decimal.Value): Price => ({xaf: xafFigure(locale, hour(perMillionSeconds)), usd: usdFigure(locale, hour(perMillionSeconds))});
+/** Cache writes cost 1.25 x the input price (owner decision; the gateway's price book). */
+export const cacheWriteUsd = (inputPerToken: Decimal.Value): Decimal => new Decimal(inputPerToken).times('1.25');
+
+export const perMillionUsd = (perToken: Decimal.Value): Decimal => million(perToken);
+export const perHourUsd = (perMillionSeconds: Decimal.Value): Decimal => hour(perMillionSeconds);
 
 export function tokens(locale: Locale, count: number): string {
   if (count >= 1_000_000 && count % 1_000_000 === 0) return `${count / 1_000_000}M`;
@@ -155,21 +170,10 @@ export function tokens(locale: Locale, count: number): string {
   return String(count);
 }
 
-/** The lowest output price among the text models, for the summary lines. */
+/** The lowest output price (USD per token) among the text models, for the summary lines. */
 export function cheapestOutput(models: Model[]): string | undefined {
   return models.filter(m => m.pricing).map(m => m.pricing!.output).sort((a, b) => new Decimal(a).comparedTo(new Decimal(b)))[0];
 }
-
-// ---- Figures: the number without its currency sign, for the big tabular figures of the design ------------------------------
-
-/** The amount as a figure ("0.0117"), without the currency sign: the page sets the "$" in its own small type. */
-export function figure(locale: Locale, value: Decimal.Value): string {
-  const amount = new Decimal(value).toSignificantDigits(4).toNumber();
-  return new Intl.NumberFormat(intl[locale], {minimumFractionDigits: 2, maximumFractionDigits: 6}).format(amount);
-}
-
-export const perMillionFigure = (locale: Locale, perToken: string): string => figure(locale, new Decimal(perToken).times(1_000_000));
-export const perHourFigure = (locale: Locale, perMillionSeconds: string): string => figure(locale, new Decimal(perMillionSeconds).times(3600).dividedBy(1_000_000));
 
 /** The datasheet's worked example: 1M fresh input tokens and 100k output tokens, in USD, from the model's own live prices. */
 export function workedExample(pricing: {input: string; output: string}): Decimal {
