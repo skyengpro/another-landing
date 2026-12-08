@@ -4,7 +4,7 @@ import {notFound} from 'next/navigation';
 import Shell from '../../components/shell';
 import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../components/ui';
 import {ui} from '../../i18n';
-import {cacheWriteUsd, getModels, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, type Model} from '../../models';
+import {cacheWriteUsd, getModels, labelOf, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, type Model} from '../../models';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../site';
 import {toXaf} from '../../xaf';
 
@@ -63,7 +63,7 @@ function Cell({price}: {price: string}) {
 }
 
 function ModelName({model, locale}: {model: Model; locale: Locale}) {
-  return <th scope="row"><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link> <span className="mono muted">{model.id}</span></th>;
+  return <th scope="row"><Link href={`/${locale}/models/${model.slug}`}>{labelOf(model, locale)}</Link>{model.apiId && <> <span className="mono muted">{model.apiId}</span></>}</th>;
 }
 
 export default async function Page({params}: {params: Promise<{locale: string}>}) {
@@ -75,10 +75,11 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
   const speech = models.filter(m => m.kind === 'speech' && m.audioPerMillionSeconds);
   const voice = models.filter(m => m.kind === 'voice');
   const offer = (name: string, usd: {toString(): string}, unitText: string) => ({'@type': 'Offer', name, priceCurrency: 'XAF', price: toXaf(usd.toString()).toFixed(2), priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'XAF', price: toXaf(usd.toString()).toFixed(2), unitText}});
+  const product = (m: Model) => ({'@type': 'Product', name: labelOf(m, locale), ...(m.apiId && {sku: m.apiId}), url: `${siteUrl}/${locale}/models/${m.slug}`});
   const products = [
-    ...text.map(m => ({'@type': 'Product', name: m.name, sku: m.id, url: `${siteUrl}/${locale}/models/${m.id}`, offers: [offer('input', perMillionUsd(m.pricing!.input), '1M input tokens'), offer('cached input', perMillionUsd(m.pricing!.cachedInput), '1M cached input tokens'), offer('cache write', perMillionUsd(cacheWriteUsd(m.pricing!.input)), '1M cache write tokens'), offer('output', perMillionUsd(m.pricing!.output), '1M output tokens')]})),
-    ...voice.filter(m => m.charactersPerMillion).map(m => ({'@type': 'Product', name: m.name, sku: m.id, url: `${siteUrl}/${locale}/models/${m.id}`, offers: [offer('characters', m.charactersPerMillion!, '1M characters')]})),
-    ...speech.map(m => ({'@type': 'Product', name: m.name, sku: m.id, url: `${siteUrl}/${locale}/models/${m.id}`, offers: [offer('audio', perHourUsd(m.audioPerMillionSeconds!), 'hour of audio')]})),
+    ...text.map(m => ({...product(m), offers: [offer('input', perMillionUsd(m.pricing!.input), '1M input tokens'), offer('cached input', perMillionUsd(m.pricing!.cachedInput), '1M cached input tokens'), offer('cache write', perMillionUsd(cacheWriteUsd(m.pricing!.input)), '1M cache write tokens'), offer('output', perMillionUsd(m.pricing!.output), '1M output tokens')]})),
+    ...voice.filter(m => m.charactersPerMillion).map(m => ({...product(m), offers: [offer('characters', m.charactersPerMillion!, '1M characters')]})),
+    ...speech.map(m => ({...product(m), offers: [offer('audio', perHourUsd(m.audioPerMillionSeconds!), 'hour of audio')]})),
   ];
   return <Shell locale={locale} path="/pricing">
     <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.pricing, path: '/pricing'}]}/>
@@ -91,7 +92,7 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
       <h2 id="text">{t.text} <span className="mono muted unit-h">{t.textUnit}</span></h2>
       <div className="wide tablewrap"><table>
         <thead><tr><th scope="col">{t.model}</th><th scope="col">{t.input}</th><th scope="col">{t.cached}</th><th scope="col">{t.cacheWrite}</th><th scope="col">{t.output}</th></tr></thead>
-        <tbody>{text.map(m => <tr key={m.id}>
+        <tbody>{text.map(m => <tr key={m.slug}>
           <ModelName model={m} locale={locale}/>
           <Cell price={perMillionPrice(locale, m.pricing!.input)}/>
           <Cell price={perMillionPrice(locale, m.pricing!.cachedInput)}/>
@@ -102,13 +103,13 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
       <h2 id="speech">{t.speech} <span className="mono muted unit-h">{t.speechUnit}</span></h2>
       <div className="wide tablewrap"><table>
         <thead><tr><th scope="col">{t.model}</th><th scope="col">{t.audio}</th></tr></thead>
-        <tbody>{speech.map(m => <tr key={m.id}><ModelName model={m} locale={locale}/><Cell price={perHourPrice(locale, m.audioPerMillionSeconds!)}/></tr>)}</tbody>
+        <tbody>{speech.map(m => <tr key={m.slug}><ModelName model={m} locale={locale}/><Cell price={perHourPrice(locale, m.audioPerMillionSeconds!)}/></tr>)}</tbody>
       </table></div>
       {voice.length > 0 && <>
         <h2 id="voice">{t.voice} <span className="mono muted unit-h">{t.voiceUnit}</span></h2>
         <div className="wide tablewrap"><table>
           <thead><tr><th scope="col">{t.model}</th><th scope="col">{ui[locale].table.price}</th></tr></thead>
-          <tbody>{voice.map(m => <tr key={m.id}><ModelName model={m} locale={locale}/>{m.charactersPerMillion ? <Cell price={perMillionCharsPrice(locale, m.charactersPerMillion)}/> : <td>{t.noPrice}</td>}</tr>)}</tbody>
+          <tbody>{voice.map(m => <tr key={m.slug}><ModelName model={m} locale={locale}/>{m.charactersPerMillion ? <Cell price={perMillionCharsPrice(locale, m.charactersPerMillion)}/> : <td>{t.noPrice}</td>}</tr>)}</tbody>
         </table></div>
         <p>{t.voiceBody}</p>
       </>}

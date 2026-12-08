@@ -6,7 +6,7 @@ import SiteHeader from '../components/site-header';
 import ProductCards from '../components/product-cards';
 import {JsonLd, OpenAppButton, ButtonLink, secondaryButton} from '../components/ui';
 import {ui} from '../i18n';
-import {cheapestOutput, getModels, perMillionPrice, perMillionUsd, tokens, xafLabel} from '../models';
+import {cheapestOutput, getModels, labelOf, perMillionPrice, perMillionUsd, tokens, xafLabel} from '../models';
 import {productIds, products} from '../products';
 import {isLocale, pageMetadata, siteUrl, webAppUrl} from '../site';
 
@@ -73,8 +73,8 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
       </div>
       <div className="g specrow">
         <div className="spec"><span className="mono muted">A · {sp.models}</span><div className="fig num">{models.length}</div><p>{sp.modelsBody}</p></div>
-        {lowestInput?.pricing && <div className="spec"><span className="mono muted">B · {sp.input}</span><div className="fig num">{perMillionPrice(locale, lowestInput.pricing.input)}<sup>XAF</sup></div><p>{sp.inputBody('1M', lowestInput.name)}</p></div>}
-        {longest && <div className="spec"><span className="mono muted">C · {sp.context}</span><div className="fig num">{tokens(locale, longest.contextLength)}<sup>{sp.tokens}</sup></div><p>{sp.contextBody(longest.name)}</p></div>}
+        {lowestInput?.pricing && <div className="spec"><span className="mono muted">B · {sp.input}</span><div className="fig num">{perMillionPrice(locale, lowestInput.pricing.input)}<sup>XAF</sup></div><p>{sp.inputBody('1M', labelOf(lowestInput, locale))}</p></div>}
+        {longest && <div className="spec"><span className="mono muted">C · {sp.context}</span><div className="fig num">{tokens(locale, longest.contextLength)}<sup>{sp.tokens}</sup></div><p>{sp.contextBody(labelOf(longest, locale))}</p></div>}
         <div className="spec"><span className="mono muted">D · {sp.apis}</span><div className="fig num">2<sup>{sp.apisUnit}</sup></div><p>{sp.apisBody}</p></div>
       </div>
     </div></section>

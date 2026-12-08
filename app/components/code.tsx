@@ -1,4 +1,5 @@
 import type {Model} from '../models';
+import {modelLabel} from '../public-names';
 import {ui} from '../i18n';
 import {openaiBase, type Locale} from '../site';
 import CopyButton from './copy-button';
@@ -14,11 +15,11 @@ export function CodeBlock({code, label, locale}: {code: string; label?: string; 
 
 /** OpenCode's provider block for the gateway, with every language model the gateway lists now, and its limits. It has no `cost` field: the site shows prices in XAF only. */
 export function openCodeConfig(models: Model[]): string {
-  const entries = Object.fromEntries(models.filter(m => m.kind === 'text').map(m => [m.id, {
-    name: m.name,
+  const entries = Object.fromEntries(models.filter(m => m.kind === 'text' && m.apiId).map(m => [m.apiId, {
+    name: modelLabel(m, 'en'),
     ...(m.contextLength && m.maxOutputTokens ? {limit: {context: m.contextLength, output: m.maxOutputTokens}} : {}),
   }]));
-  const first = models.find(m => m.kind === 'text')?.id ?? 'deepseek-v4.1-flash';
+  const first = models.find(m => m.kind === 'text' && m.apiId)?.apiId ?? 'deepseek-v4.1-flash';
   return JSON.stringify({
     $schema: 'https://opencode.ai/config.json',
     provider: {another: {npm: '@ai-sdk/openai', name: 'Another', options: {baseURL: openaiBase, apiKey: '{env:ANOTHER_TOKEN}'}, models: entries}},

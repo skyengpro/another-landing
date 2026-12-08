@@ -1,6 +1,7 @@
 import Decimal from 'decimal.js';
 import snapshot from '@/content/models.snapshot.json';
 import {getPrices, defaultPrices, type Prices} from './prices';
+import {modelLabel, publicNames, type Variant} from './public-names';
 import {apiOrigin, type Locale} from './site';
 import {toXaf} from './xaf';
 
@@ -12,8 +13,16 @@ import {toXaf} from './xaf';
 export type Kind = 'text' | 'speech' | 'voice';
 
 export type Model = {
+  // The gateway's id: for lookups and keys only. A page prints `apiId`, links to `slug` and shows `labelOf(model, locale)`.
   id: string;
+  // The id to print and to put in a code sample; null when the gateway's id says where the model runs (./public-names.ts).
+  apiId: string | null;
+  // The model page is `/models/<slug>`.
+  slug: string;
+  // The model's own name, with no word that says where it runs.
   name: string;
+  // Set when another model has the same name: tells the two apart by price.
+  variant: Variant;
   kind: Kind;
   contextLength: number;
   maxOutputTokens: number;
@@ -37,12 +46,6 @@ export type Model = {
 // no entry there shows no price rather than a wrong one.
 
 type Raw = Record<string, unknown>;
-
-// The gateway may put where a model runs into its name, such as "(self-hosted)". The site never says who serves a model, so a
-// trailing parenthesis that does is dropped. A name is the model's real name; two models that share one are told apart by their id,
-// which every table and page shows beside the name.
-const hostingSuffix = /\s*\((?:self-hosted|self hosted|hosted|local|on-prem|on-premises?)[^)]*\)\s*$/i;
-export const displayName = (name: string): string => name.replace(hostingSuffix, '');
 
 const isString = (value: unknown): value is string => typeof value === 'string';
 const strings = (value: unknown): string[] => (Array.isArray(value) ? value.filter(isString) : []);
@@ -76,9 +79,13 @@ export function normalise(raw: unknown, prices: Prices = defaultPrices): Model |
   // An all-zero token price means "not priced", never "free".
   const priced = kind === 'text' && input && output && cachedInput && (positive(input) || positive(output) || positive(cachedInput));
   const reasoning = entry.reasoning && typeof entry.reasoning === 'object' ? (entry.reasoning as Raw) : null;
+  const naming = publicNames([{id, name: entry.name, price: null}]).get(id)!;
   return {
     id,
-    name: displayName(entry.name),
+    apiId: naming.apiId,
+    slug: naming.slug,
+    name: naming.name,
+    variant: null,
     kind,
     contextLength: typeof entry.context_length === 'number' ? entry.context_length : 0,
     maxOutputTokens: typeof top.max_completion_tokens === 'number' ? top.max_completion_tokens : 0,
@@ -101,18 +108,26 @@ export function normalise(raw: unknown, prices: Prices = defaultPrices): Model |
   };
 }
 
+const priceOf = (model: Model): string | null => model.pricing?.output ?? model.audioPerMillionSeconds ?? model.charactersPerMillion ?? null;
+
 const kindOrder: Record<Kind, number> = {text: 0, speech: 1, voice: 2};
 
 /** Text models first, cheapest output first; then speech to text, cheapest first; then voices, cheapest first. */
 function order(a: Model, b: Model): number {
   if (a.kind !== b.kind) return kindOrder[a.kind] - kindOrder[b.kind];
-  const price = (model: Model) => new Decimal(model.pricing?.output ?? model.audioPerMillionSeconds ?? model.charactersPerMillion ?? '1e9');
+  const price = (model: Model) => new Decimal(priceOf(model) ?? '1e9');
   return price(a).comparedTo(price(b)) || a.name.localeCompare(b.name);
 }
 
 export function fromList(list: unknown, prices: Prices = defaultPrices): Model[] {
-  return (Array.isArray(list) ? list : []).map(raw => normalise(raw, prices)).filter((model): model is Model => model !== null).sort(order);
+  const models = (Array.isArray(list) ? list : []).map(raw => normalise(raw, prices)).filter((model): model is Model => model !== null);
+  // Names, slugs and printed ids are settled over the whole list, so two models that share a name stay apart.
+  const names = publicNames(models.map(model => ({id: model.id, name: model.name, price: priceOf(model)})));
+  return models.map(model => ({...model, ...names.get(model.id)!})).sort(order);
 }
+
+/** The label of a model wherever a page shows it. */
+export const labelOf = (model: Model, locale: Locale): string => modelLabel(model, locale);
 
 export const revalidateSeconds = 3600;
 
@@ -129,8 +144,9 @@ export async function getModels(): Promise<Model[]> {
   }
 }
 
-export async function getModel(id: string): Promise<Model | undefined> {
-  return (await getModels()).find(model => model.id === id);
+/** The model whose page is `/models/<slug>`. */
+export async function getModel(slug: string): Promise<Model | undefined> {
+  return (await getModels()).find(model => model.slug === slug);
 }
 
 // ---- Formatting -------------------------------------------------------------------------------------------------------

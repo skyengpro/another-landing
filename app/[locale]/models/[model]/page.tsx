@@ -6,7 +6,7 @@ import Shell from '../../../components/shell';
 import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, secondaryButton} from '../../../components/ui';
 import {ui} from '../../../i18n';
 import {modelNotes, summaryOf} from '../../../model-notes';
-import {getModel, getModels, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, tokens, workedExample, xafLabel, type Model} from '../../../models';
+import {getModel, getModels, labelOf, perHourPrice, perHourUsd, perMillionCharsPrice, perMillionPrice, perMillionUsd, tokens, workedExample, xafLabel, type Model} from '../../../models';
 import {toXaf} from '../../../xaf';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../../site';
 
@@ -19,7 +19,7 @@ const copy = {
 };
 
 export async function generateStaticParams() {
-  return (await getModels()).map(model => ({model: model.id}));
+  return (await getModels()).map(model => ({model: model.slug}));
 }
 
 function summary(model: Model, locale: Locale): string {
@@ -27,15 +27,16 @@ function summary(model: Model, locale: Locale): string {
 }
 
 export async function generateMetadata({params}: {params: Promise<{locale: string; model: string}>}): Promise<Metadata> {
-  const {locale, model: id} = await params;
+  const {locale, model: slug} = await params;
   if (!isLocale(locale)) return {};
-  const model = await getModel(id);
+  const model = await getModel(slug);
   if (!model) return {};
   const t = copy[locale];
-  const description = model.kind === 'voice' ? t.descVoice(model.name, model.charactersPerMillion ? `${xafLabel(locale, model.charactersPerMillion)} ${t.perMillionChars}` : '-') : model.kind === 'speech'
-    ? t.descSpeech(model.name, model.audioPerMillionSeconds ? `${xafLabel(locale, perHourUsd(model.audioPerMillionSeconds))} ${t.perHour}` : '-')
-    : t.desc(model.name, model.pricing ? `${xafLabel(locale, perMillionUsd(model.pricing.output))} ${t.outputWord} ${t.perMillion}` : '-', tokens(locale, model.contextLength));
-  return pageMetadata(locale, `/models/${model.id}`, `${model.name} — ${t.titleSuffix}`, description);
+  const name = labelOf(model, locale);
+  const description = model.kind === 'voice' ? t.descVoice(name, model.charactersPerMillion ? `${xafLabel(locale, model.charactersPerMillion)} ${t.perMillionChars}` : '-') : model.kind === 'speech'
+    ? t.descSpeech(name, model.audioPerMillionSeconds ? `${xafLabel(locale, perHourUsd(model.audioPerMillionSeconds))} ${t.perHour}` : '-')
+    : t.desc(name, model.pricing ? `${xafLabel(locale, perMillionUsd(model.pricing.output))} ${t.outputWord} ${t.perMillion}` : '-', tokens(locale, model.contextLength));
+  return pageMetadata(locale, `/models/${model.slug}`, `${name} — ${t.titleSuffix}`, description);
 }
 
 function Fact({term, children}: {term: string; children: React.ReactNode}) {
@@ -45,11 +46,13 @@ function Fact({term, children}: {term: string; children: React.ReactNode}) {
 type Fig = {label: string; text?: string; price?: string; unit: string};
 
 export default async function Page({params}: {params: Promise<{locale: string; model: string}>}) {
-  const {locale, model: id} = await params;
+  const {locale, model: slug} = await params;
   if (!isLocale(locale)) notFound();
   const models = await getModels();
-  const model = models.find(m => m.id === id);
+  const model = models.find(m => m.slug === slug);
   if (!model) notFound();
+  const name = labelOf(model, locale);
+  const path = `/models/${model.slug}`;
   const t = copy[locale];
   const m = ui[locale].model;
   const note = modelNotes[model.id]?.[locale];
@@ -72,12 +75,12 @@ export default async function Page({params}: {params: Promise<{locale: string; m
       {label: ui[locale].table.cached, price: perMillionPrice(locale, model.pricing.cachedInput), unit: `XAF ${t.perMillion}`},
       {label: ui[locale].table.output, price: perMillionPrice(locale, model.pricing.output), unit: `XAF ${t.perMillion}`},
     ] : [{label: ui[locale].table.context, text: tokens(locale, model.contextLength), unit: ui[locale].table.tokensUnit}, {label: ui[locale].table.price, text: ui[locale].table.noPrice, unit: kindLabel}];
-  return <Shell locale={locale} path={`/models/${model.id}`}>
-    <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.models, path: '/models'}, {name: model.name, path: `/models/${model.id}`}]}/>
+  return <Shell locale={locale} path={path}>
+    <Breadcrumbs locale={locale} trail={[{name: ui[locale].nav.models, path: '/models'}, {name, path}]}/>
     <div className="sec-body"><article className="ds" aria-labelledby="ds-title">
       <div className="ds-top mono"><span>{m.datasheet} · {kindLabel}</span><span>{ui[locale].nav.gateway} · {ui[locale].alpha}</span></div>
       <div className="g ds-hero">
-        <h1 id="ds-title">{model.name}</h1>
+        <h1 id="ds-title">{name}</h1>
         <p className="abs">{summary(model, locale)}</p>
         <div className="acts"><OpenAppButton locale={locale}/><ButtonLink {...secondaryButton} icon="index" index={String(models.length).padStart(2, '0')} href={`/${locale}/models`}>{m.back}</ButtonLink></div>
       </div>
@@ -91,7 +94,7 @@ export default async function Page({params}: {params: Promise<{locale: string; m
         <div className="facts">
           <h2 className="mono">{m.specification}</h2>
           <dl>
-            <Fact term={m.id}><code className="mono nocase">{model.id}</code></Fact>
+            {model.apiId && <Fact term={m.id}><code className="mono nocase">{model.apiId}</code></Fact>}
             {!speech && !voice && <Fact term={m.context}>{tokens(locale, model.contextLength)}</Fact>}
             {!speech && !voice && model.maxOutputTokens > 0 && <Fact term={m.maxOutput}>{tokens(locale, model.maxOutputTokens)}</Fact>}
             {model.inputModalities.length > 0 && <Fact term={m.inputs}>{model.inputModalities.map(x => ui[locale].modalities[x] ?? x).join(', ')}</Fact>}
@@ -104,15 +107,15 @@ export default async function Page({params}: {params: Promise<{locale: string; m
         <div className="ds-call">
           <h2 className="mono">{m.tryIt}</h2>
           <p>{voice ? m.voiceBody : speech ? m.speechBody : m.tryItBody} <Link href={`/${locale}/gateway#sign-in`}>{t.gateway}</Link>{voice && <> · <Link href={`/${locale}/docs/api/audio-speech`}>{t.speechDocs}</Link></>}</p>
-          <CodeBlock code={voice ? speechCurl(model.id) : speech ? transcriptionCurl(model.id) : responsesCurl(model.id)} label={voice ? 'curl · POST /audio/speech' : speech ? 'curl · POST /audio/transcriptions' : 'curl · POST /responses'} locale={locale}/>
+          {model.apiId && <CodeBlock code={voice ? speechCurl(model.apiId) : speech ? transcriptionCurl(model.apiId) : responsesCurl(model.apiId)} label={voice ? 'curl · POST /audio/speech' : speech ? 'curl · POST /audio/transcriptions' : 'curl · POST /responses'} locale={locale}/>}
           {model.reasoning && model.reasoning.efforts.length > 0 && <p className="eff">{t.effort(model.reasoning.efforts.join(', '))} <code className="mono nocase">{`"reasoning": {"effort": "${model.reasoning.defaultEffort ?? model.reasoning.efforts[0]}"}`}</code> {t.effortTail}</p>}
         </div>
         {example && <div className="calc"><span className="mono muted">{m.example}</span><span className="what num">{m.exampleBody}</span><b className="num">{xafLabel(locale, example)}</b></div>}
       </div>
     </article></div>
     {note && <section className="sec" aria-labelledby="best-for"><h2 id="best-for" className="h2">{m.bestFor}</h2><ul className="bar-list">{note.bestFor.map(item => <li key={item}>{item}</li>)}</ul></section>}
-    {related.length > 0 && <section className="sec" aria-labelledby="related"><h2 id="related" className="h2">{m.related}</h2><ul className="chips">{related.map(other => <li key={other.id}><Link href={`/${locale}/models/${other.id}`}>{other.name}</Link></li>)}</ul></section>}
-    <JsonLd data={{'@context': 'https://schema.org', '@type': 'Product', name: model.name, description: summary(model, locale), sku: model.id, category: kindLabel, brand: {'@type': 'Brand', name: 'Another'}, url: `${siteUrl}/${locale}/models/${model.id}`,
-      ...(offers.length > 0 && {offers: offers.map(offer => ({'@type': 'Offer', priceCurrency: 'XAF', price: offer.price, url: `${siteUrl}/${locale}/models/${model.id}`, priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'XAF', price: offer.price, unitText: offer.unitText}}))})}}/>
+    {related.length > 0 && <section className="sec" aria-labelledby="related"><h2 id="related" className="h2">{m.related}</h2><ul className="chips">{related.map(other => <li key={other.slug}><Link href={`/${locale}/models/${other.slug}`}>{labelOf(other, locale)}</Link></li>)}</ul></section>}
+    <JsonLd data={{'@context': 'https://schema.org', '@type': 'Product', name, description: summary(model, locale), ...(model.apiId && {sku: model.apiId}), category: kindLabel, brand: {'@type': 'Brand', name: 'Another'}, url: `${siteUrl}/${locale}${path}`,
+      ...(offers.length > 0 && {offers: offers.map(offer => ({'@type': 'Offer', priceCurrency: 'XAF', price: offer.price, url: `${siteUrl}/${locale}${path}`, priceSpecification: {'@type': 'UnitPriceSpecification', priceCurrency: 'XAF', price: offer.price, unitText: offer.unitText}}))})}}/>
   </Shell>;
 }

@@ -1,6 +1,6 @@
 # How the content works
 
-The site has several pages: pricing, downloads, the LLM gateway, the model list, the integration guides, the docs and the resources. Each page is in English and French. This page explains how the pages are built, where the text lives, how the model list gets its data, and how to change each part.
+The site has several pages: pricing, downloads, the LLM gateway, the model list, the integration guides, the docs and the resources. Each page is in English and French. This page explains how each is built, where its text and data live, and how to change it.
 
 For the download links, see [downloads](downloads.md). For the pricing, docs and resources sections, and where their text lives, see [sections](sections.md).
 
@@ -17,7 +17,7 @@ For the download links, see [downloads](downloads.md). For the pricing, docs and
 | `/en/download` | `app/[locale]/download/page.tsx` | The desktop and mobile downloads |
 | `/en/gateway` | `app/[locale]/gateway/page.tsx` | The LLM gateway: the API surfaces, sign-in, limits and billing |
 | `/en/models` | `app/[locale]/models/page.tsx` | The price tables for all models |
-| `/en/models/<id>` | `app/[locale]/models/[model]/page.tsx` | One page per model |
+| `/en/models/<slug>` | `app/[locale]/models/[model]/page.tsx` | One page per model |
 | `/en/integrations` | `app/[locale]/integrations/page.tsx` | The list of integrations |
 | `/en/integrations/opencode`, `/en/integrations/mcp` | `app/[locale]/integrations/[slug]/page.tsx` | One guide per integration |
 | `/en/docs`, `/en/docs/<slug>` | `app/[locale]/docs/**` | The documentation, one page per slug of `docSlugs` |
@@ -55,7 +55,7 @@ The model pages, the model list and the price tables use four sources:
 |---|---|---|
 | The live list | `GET /openai/v1/models` on the gateway | The models the gateway serves now, with their limits and prices |
 | The snapshot | [content/models.snapshot.json](../content/models.snapshot.json) | A copy of the list, committed to the repository. It is the fallback |
-| Speech and voice prices | [the price file](#the-price-file), read from `PRICES_FILE` | The price per million seconds of audio. The gateway lists speech-to-text models at zero, so this table gives their real price |
+| Speech and voice prices | [the price file](#the-price-file), read from `PRICES_FILE` | Their real prices: the gateway lists them at zero |
 | Our notes | [app/model-notes.ts](../app/model-notes.ts) | Our own words for each model, in both languages |
 
 The site shows prices in XAF only, the franc of CEMAC (owner, 2026-12-07). The gateway's list prices are converted at 655.957 XAF per unit (owner, 2026-12-03, the EUR peg), rounded half to even to **2 decimals**, for a price per million tokens and for a price per hour of audio. The rate and the rounding live in [app/xaf.ts](../app/xaf.ts) only. The unit is `XAF` in both languages; French writes `255,82`. The OpenCode config has no `cost` field.
@@ -72,7 +72,9 @@ The order is text, speech to text, then voice; within a kind, cheapest first. Th
 
 A zero price is never shown as free. The gateway lists a model that counts no tokens at zero. `normalise` treats an all-zero token price as "not priced" for every kind, and the page then says "Not priced yet".
 
-Text to speech is live: `POST /openai/v1/audio/speech`, billed per character of input (meter `tts.characters` in the gateway's price book). A voice page shows its price per million characters and a curl example, and links to the [speech API reference](../content/docs/api/audio-speech.en.mdx). A voice model with no entry in the price file shows "Not priced yet".
+Text to speech is live: `POST /openai/v1/audio/speech`, billed per character of input. A voice page shows its price per million characters, a curl example and a link to the [speech API reference](../content/docs/api/audio-speech.en.mdx).
+
+No page says where a model runs (owner, 2026-12-07). Pages take a model's label, slug and printed id from [app/public-names.ts](../app/public-names.ts), which drops hosting words such as "(self-hosted)" or "local". A model whose id has one gets no printed id, no code sample, and a slug without it. Of two models with one name, the cheaper is labelled "lower price".
 
 The site asks the gateway for the list with no credential. It keeps the answer for one hour. When the gateway does not answer in time, or answers with an error, the site uses the snapshot instead. A build never fails for want of the network.
 
@@ -125,7 +127,7 @@ The state diagram follows one model page. The files behind each step:
 | Model page rendered and cached | `app/[locale]/models/[model]/page.tsx` |
 | Snapshot refreshed by hand | [scripts/sync-models.mjs](../scripts/sync-models.mjs) |
 
-A model the gateway adds appears on the site after the next render. No deploy is needed. A speech-to-text model with no entry in the price file shows no price. The site shows no price rather than a wrong one.
+A model the gateway adds appears after the next render, with no deploy. A speech or voice model missing from the price file shows no price rather than a wrong one.
 
 ## Settings from the environment
 

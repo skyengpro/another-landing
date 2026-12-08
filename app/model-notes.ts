@@ -1,4 +1,5 @@
 import type {Model} from './models';
+import {modelLabel} from './public-names';
 import type {Locale} from './site';
 
 // Our own words for each model we serve: what it is good at. A model the gateway lists that is missing
@@ -61,5 +62,5 @@ export function summaryOf(model: Model, locale: Locale): string {
     en: {text: 'A language model', speech: 'A speech-to-text model', voice: 'A text-to-speech model'},
     fr: {text: 'Un modèle de langage', speech: 'Un modèle de parole en texte', voice: 'Un modèle de synthèse vocale'},
   }[locale][model.kind];
-  return `${model.name}. ${kind}.`;
+  return `${modelLabel(model, locale)}. ${kind}.`;
 }
