@@ -25,7 +25,8 @@ test('the build wrote the pages of both languages', () => {
   assert.ok(!existsSync(new URL('en/providers.html', out)), 'there is no providers page');
 });
 
-const words = [/deepinfra/i, /llama\.cpp/i, /whisper\.cpp/i, /ssegning/i, /self-hosted/i, /\bUSD\b/, /US dollars?/i, /href="[^"]*\/providers/, /\\?"\/(en|fr)\/providers/];
+// A model id or name that says where the model runs, such as `whisper-large-v3-turbo-local` (app/public-names.ts hides it).
+const words = [/deepinfra/i, /llama\.cpp/i, /whisper\.cpp/i, /ssegning/i, /self[\s-]?hosted/i, /\b[a-z0-9.]+(?:-[a-z0-9.]+)*-(?:local|on-?prem)\b(?!-)/, /\((?:local|on-?prem[^)]*)\)/i, /\bUSD\b/, /US dollars?/i, /href="[^"]*\/providers/, /\\?"\/(en|fr)\/providers/];
 
 test('no built page names an upstream, links /providers or shows USD', async () => {
   for (const page of pages) {

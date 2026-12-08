@@ -297,8 +297,9 @@ test('every model of the snapshot has a positive price, an audio price entry, or
 // Changed on the owner's decision of 2026-12-07 ("Yes, TTS and STT are both live"): the old test asserted that a voice page had no curl.
 test('a voice model page shows the speech curl, and the OpenCode config lists text models only', async () => {
   const page = await read('app/[locale]/models/[model]/page.tsx');
-  assert.match(page, /voice \? speechCurl\(model\.id\)/);
-  assert.match(await read('app/components/code.tsx'), /models\.filter\(m => m\.kind === 'text'\)/);
+  // The sample uses the printed id (app/public-names.ts): a model whose gateway id says where it runs has none, and no sample.
+  assert.match(page, /voice \? speechCurl\(model\.apiId\)/);
+  assert.match(await read('app/components/code.tsx'), /models\.filter\(m => m\.kind === 'text' && m\.apiId\)/);
 });
 
 test('the model sync script writes a fixed path, only from an https origin, under a size cap, and only fields rebuilt from an allowlist', async () => {

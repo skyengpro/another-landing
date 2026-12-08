@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import {ui} from '../i18n';
-import {lowest, perHourPrice, perMillionCharsPrice, perMillionPrice, tokens, type Model} from '../models';
+import {labelOf, lowest, perHourPrice, perMillionCharsPrice, perMillionPrice, tokens, type Model} from '../models';
 import type {Locale} from '../site';
 
 const pad = (index: number) => String(index + 1).padStart(2, '0');
@@ -25,8 +25,8 @@ export default function ModelTable({locale, models}: {locale: Locale; models: Mo
   const low = lowest(text);
   const name = (model: Model, index: number, wide?: boolean) => <div className={wide ? 'c-name c-wide' : 'c-name'} role="rowheader">
     <span className="mono idx" aria-hidden="true">{pad(index)}</span>
-    <h3><Link href={`/${locale}/models/${model.id}`}>{model.name}</Link></h3>
-    <div className="mono nocase tag">{model.id}</div>
+    <h3><Link href={`/${locale}/models/${model.slug}`}>{labelOf(model, locale)}</Link></h3>
+    {model.apiId && <div className="mono nocase tag">{model.apiId}</div>}
   </div>;
   const isMin = (value: string, floor?: {toString(): string}) => floor !== undefined && Number(value) === Number(floor.toString());
   return <div>
@@ -39,7 +39,7 @@ export default function ModelTable({locale, models}: {locale: Locale; models: Mo
         <span className="c-cache" role="columnheader">{t.cached}</span>
         <span className="c-out" role="columnheader">{t.output}</span>
       </div>
-      {text.map((model, index) => <div key={model.id} className="g mrow" role="row">
+      {text.map((model, index) => <div key={model.slug} className="g mrow" role="row">
         {name(model, index)}
         <div className="c-ctx val-wrap" role="cell"><span className="mono lab" aria-hidden="true">{t.context}</span><div className="val num">{tokens(locale, model.contextLength)}<span className="u">{t.tokensUnit}</span></div></div>
         {model.pricing ? <>
@@ -52,7 +52,7 @@ export default function ModelTable({locale, models}: {locale: Locale; models: Mo
     {low.input && <div className="g tfoot"><span className="legend mono"><i aria-hidden="true"/>{t.lowest}</span></div>}
     {speech.length > 0 && <div className="mt again" role="table" aria-label={`${t.speechModels}, XAF ${t.perHour}`}>
       <div className="mt-title mono"><span>{t.speechModels}</span><span>XAF {t.perHour}</span></div>
-      {speech.map((model, index) => <div key={model.id} className="g mrow" role="row">
+      {speech.map((model, index) => <div key={model.slug} className="g mrow" role="row">
         {name(model, index, true)}
         {model.audioPerMillionSeconds
           ? <Figure className="c-one" label={t.audio} price={perHourPrice(locale, model.audioPerMillionSeconds)} unit={t.perHourShort} minLabel=""/>
@@ -61,7 +61,7 @@ export default function ModelTable({locale, models}: {locale: Locale; models: Mo
     </div>}
     {voice.length > 0 && <div className="mt again" role="table" aria-label={`${t.voiceModels}, XAF ${t.perMillionChars}`}>
       <div className="mt-title mono"><span>{t.voiceModels}</span><span>XAF {t.perMillionChars}</span></div>
-      {voice.map((model, index) => <div key={model.id} className="g mrow" role="row">
+      {voice.map((model, index) => <div key={model.slug} className="g mrow" role="row">
         {name(model, index, true)}
         {model.charactersPerMillion
           ? <Figure className="c-one" label={t.price} price={perMillionCharsPrice(locale, model.charactersPerMillion)} unit={t.perMillionCharsShort} minLabel=""/>

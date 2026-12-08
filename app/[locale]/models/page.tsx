@@ -6,7 +6,7 @@ import ModelTable from '../../components/model-table';
 import {Breadcrumbs, ButtonLink, JsonLd, OpenAppButton, PageIntro, secondaryButton} from '../../components/ui';
 import {ui} from '../../i18n';
 import {modelNotes, summaryOf} from '../../model-notes';
-import {getModels} from '../../models';
+import {getModels, labelOf} from '../../models';
 import {isLocale, locales, pageMetadata, siteUrl} from '../../site';
 
 export const revalidate = 3600;
@@ -37,8 +37,8 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
     </PageIntro>
     <section className="min-w-0" aria-label={t.title}><ModelTable locale={locale} models={models}/></section>
     <section className="sec" aria-labelledby="all-models"><h2 id="all-models" className="h2">{t.all}</h2>
-      <ul className="mlist">{models.map((model, index) => <li key={model.id}><Link href={`/${locale}/models/${model.id}`} className="g mitem"><span className="mono idx muted">{String(index + 1).padStart(2, '0')}</span><span className="mname"><b>{model.name}</b><span className="mono nocase muted">{model.id}</span></span><span className="msum">{modelNotes[model.id]?.[locale].summary ?? summaryOf(model, locale)}</span></Link></li>)}</ul>
+      <ul className="mlist">{models.map((model, index) => <li key={model.slug}><Link href={`/${locale}/models/${model.slug}`} className="g mitem"><span className="mono idx muted">{String(index + 1).padStart(2, '0')}</span><span className="mname"><b>{labelOf(model, locale)}</b>{model.apiId && <span className="mono nocase muted">{model.apiId}</span>}</span><span className="msum">{modelNotes[model.id]?.[locale].summary ?? summaryOf(model, locale)}</span></Link></li>)}</ul>
     </section>
-    <JsonLd data={{'@context': 'https://schema.org', '@type': 'ItemList', name: t.title, itemListElement: models.map((model, index) => ({'@type': 'ListItem', position: index + 1, name: model.name, url: `${siteUrl}/${locale}/models/${model.id}`}))}}/>
+    <JsonLd data={{'@context': 'https://schema.org', '@type': 'ItemList', name: t.title, itemListElement: models.map((model, index) => ({'@type': 'ListItem', position: index + 1, name: labelOf(model, locale), url: `${siteUrl}/${locale}/models/${model.slug}`}))}}/>
   </Shell>;
 }
