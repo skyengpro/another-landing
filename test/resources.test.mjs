@@ -31,7 +31,7 @@ test('the resources routes read the shared slug list and every slug has an entry
   assert.match(page, /resourceSlugs/);
   assert.match(page, /dynamicParams = false/);
   const entries = await read('app/[locale]/resources/entries.ts');
-  for (const slug of await slugs()) assert.match(entries, new RegExp(`\\b${slug}: \\{en:`), `entries.ts has no ${slug}`);
+  for (const slug of await slugs()) assert.match(entries, new RegExp(`\\b${slug}'?: \\{en:`), `entries.ts has no ${slug}`);
 });
 
 test('every file the assets page lists exists under public/brand', async () => {
@@ -67,5 +67,15 @@ test('the font notice marks each family verified with a date and a source', asyn
     const row = notice.split('\n').find(line => line.startsWith(`| ${family}`));
     assert.ok(row, `no row for ${family}`);
     assert.match(row, /\*verified\* \(\d{4}-\d{2}-\d{2}, https:\/\//);
+  }
+});
+
+test('the delete-account page says how to ask and links to the form with its topic, in both languages', async () => {
+  assert.ok((await slugs()).includes('delete-account'));
+  for (const locale of ['en', 'fr']) {
+    const page = await read(`content/resources/delete-account.${locale}.mdx`);
+    assert.match(page, new RegExp(`\\(/${locale}/contact\\?topic=account-deletion\\)`), `${locale}: no link to the form`);
+    const privacy = await read(`content/resources/privacy.${locale}.mdx`);
+    assert.match(privacy, new RegExp(`\\(/${locale}/resources/delete-account\\)`), `${locale}: the privacy page does not link to it`);
   }
 });

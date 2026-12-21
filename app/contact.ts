@@ -1,8 +1,13 @@
 // The contact form's rules: validation, cleaning, the rate limit and the log line. No imports, so the unit tests load this file
 // as it is (test/contact.test.mjs). The route handler (app/api/contact/route.ts) and the page call it; docs/contact.md explains it.
 
-export const topics = ['products', 'on-prem', 'partnership', 'press', 'other'] as const;
+export const topics = ['products', 'on-prem', 'partnership', 'press', 'account-deletion', 'other'] as const;
 export type Topic = (typeof topics)[number];
+
+/** The topic a link preselects (`/contact?topic=…`), or '' for none: only a topic of the list, given once. */
+export function topicFrom(value: unknown): Topic | '' {
+  return typeof value === 'string' && isTopic(value) ? value : '';
+}
 
 export const limits = {
   name: 100,

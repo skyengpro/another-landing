@@ -5,6 +5,6 @@ export const docSlugs = [
   'api/responses', 'api/models', 'api/audio-transcriptions', 'api/audio-speech', 'api/chat-completions',
   'api/anthropic-messages', 'api/anthropic-models', 'api/speech-stream',
 ] as const;
-export const resourceSlugs = ['branding', 'assets', 'privacy', 'security'] as const;
+export const resourceSlugs = ['branding', 'assets', 'privacy', 'security', 'delete-account'] as const;
 export type DocSlug = typeof docSlugs[number];
 export type ResourceSlug = typeof resourceSlugs[number];

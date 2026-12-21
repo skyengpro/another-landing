@@ -21,7 +21,7 @@ For the download links, see [downloads](downloads.md). For the pricing, docs and
 | `/en/integrations` | `app/[locale]/integrations/page.tsx` | The list of integrations |
 | `/en/integrations/opencode`, `/en/integrations/mcp` | `app/[locale]/integrations/[slug]/page.tsx` | One guide per integration |
 | `/en/docs`, `/en/docs/<slug>` | `app/[locale]/docs/**` | The documentation, one page per slug of `docSlugs` |
-| `/en/resources`, `/en/resources/<slug>` | `app/[locale]/resources/**` | Branding, assets, privacy and security, one page per slug of `resourceSlugs` |
+| `/en/resources`, `/en/resources/<slug>` | `app/[locale]/resources/**` | Branding, assets, privacy, security, account deletion: one page per slug of `resourceSlugs` |
 
 Every address exists in `/fr` too. [app/sections.ts](../app/sections.ts) lists the docs and resources slugs for the header, footer and sitemap.
 

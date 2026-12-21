@@ -3,7 +3,7 @@ import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import Shell from '../../components/shell';
 import {Breadcrumbs, JsonLd, PageIntro} from '../../components/ui';
-import {limits, topics, type Topic} from '../../contact';
+import {limits, topicFrom, topics, type Topic} from '../../contact';
 import {ui} from '../../i18n';
 import {isLocale, pageMetadata, siteUrl} from '../../site';
 
@@ -18,7 +18,7 @@ const copy = {
     description: 'Contact the Another team about the products, an on-prem or custom deployment, a partnership or press.',
     name: 'Your name', email: 'Email', emailHint: 'Where we reply.', company: 'Company', optional: 'optional', topic: 'Topic', message: 'Message', messageHint: `Up to ${limits.message.toLocaleString('en-US')} characters.`,
     trap: 'Leave this field empty', send: 'Send the message',
-    topics: {products: 'The products', 'on-prem': 'On-prem or custom deployment', partnership: 'Partnership', press: 'Press', other: 'Other'} satisfies Record<Topic, string>,
+    topics: {products: 'The products', 'on-prem': 'On-prem or custom deployment', partnership: 'Partnership', press: 'Press', 'account-deletion': 'Delete my account', other: 'Other'} satisfies Record<Topic, string>,
     privacy: 'What we do with this form', privacyBody: 'We keep your message in our operator logs so a person can read it and reply. Details and retention are on the', privacyLink: 'privacy page',
     sentTitle: 'Thank you. We got your message.', sentBody: 'We will reply to the email you gave. You can close this page.', again: 'Send another message',
     errorTitle: 'The message was not sent',
@@ -39,7 +39,7 @@ const copy = {
     description: 'Contactez l’équipe Another pour les produits, un déploiement sur site ou sur mesure, un partenariat ou la presse.',
     name: 'Votre nom', email: 'E-mail', emailHint: 'Là où nous répondons.', company: 'Entreprise', optional: 'facultatif', topic: 'Sujet', message: 'Message', messageHint: `Jusqu’à ${limits.message.toLocaleString('fr-FR')} caractères.`,
     trap: 'Laissez ce champ vide', send: 'Envoyer le message',
-    topics: {products: 'Les produits', 'on-prem': 'Déploiement sur site ou sur mesure', partnership: 'Partenariat', press: 'Presse', other: 'Autre'} satisfies Record<Topic, string>,
+    topics: {products: 'Les produits', 'on-prem': 'Déploiement sur site ou sur mesure', partnership: 'Partenariat', press: 'Presse', 'account-deletion': 'Supprimer mon compte', other: 'Autre'} satisfies Record<Topic, string>,
     privacy: 'Ce que nous faisons de ce formulaire', privacyBody: 'Nous gardons votre message dans nos journaux d’exploitation, pour qu’une personne le lise et réponde. Le détail et la durée de conservation sont sur la', privacyLink: 'page de confidentialité',
     sentTitle: 'Merci. Nous avons bien reçu votre message.', sentBody: 'Nous répondrons à l’e-mail que vous avez indiqué. Vous pouvez fermer cette page.', again: 'Envoyer un autre message',
     errorTitle: 'Le message n’a pas été envoyé',
@@ -65,10 +65,10 @@ export async function generateMetadata({params}: {params: Promise<{locale: strin
   return pageMetadata(locale, '/contact', copy[locale].title, copy[locale].description);
 }
 
-export default async function Page({params, searchParams}: {params: Promise<{locale: string}>; searchParams: Promise<{sent?: string; error?: string}>}) {
+export default async function Page({params, searchParams}: {params: Promise<{locale: string}>; searchParams: Promise<{sent?: string; error?: string; topic?: string | string[]}>}) {
   const {locale} = await params;
   if (!isLocale(locale)) notFound();
-  const {sent, error} = await searchParams;
+  const {sent, error, topic} = await searchParams;
   const t = copy[locale];
   const problem = isError(error) ? error : undefined;
   return <Shell locale={locale} path="/contact">
@@ -83,7 +83,7 @@ export default async function Page({params, searchParams}: {params: Promise<{loc
           <div className="field"><label htmlFor="c-name">{t.name}</label><input id="c-name" name="name" type="text" required maxLength={limits.name} autoComplete="name"/></div>
           <div className="field"><label htmlFor="c-email">{t.email}</label><input id="c-email" name="email" type="email" required maxLength={limits.email} autoComplete="email" aria-describedby="c-email-hint"/><p id="c-email-hint" className="hint">{t.emailHint}</p></div>
           <div className="field"><label htmlFor="c-company">{t.company} <span className="muted">({t.optional})</span></label><input id="c-company" name="company" type="text" maxLength={limits.company} autoComplete="organization"/></div>
-          <div className="field"><label htmlFor="c-topic">{t.topic}</label><select id="c-topic" name="topic" required defaultValue="">
+          <div className="field"><label htmlFor="c-topic">{t.topic}</label><select id="c-topic" name="topic" required defaultValue={topicFrom(topic)}>
             <option value="" disabled>-</option>
             {topics.map(topic => <option key={topic} value={topic}>{t.topics[topic]}</option>)}
           </select></div>
