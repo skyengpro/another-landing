@@ -18,7 +18,7 @@ A rejected call writes `{"event":"contact.rejected","reason":"…","ts":"…"}`,
 
 | Rule | Value |
 |---|---|
-| Fields | name (1 to 100), email (up to 254, one `@`, a dot in the domain), company (optional, up to 120), topic (`products`, `on-prem`, `partnership`, `press`, `other`), message (10 to 4,000) |
+| Fields | name (1 to 100), email (up to 254, one `@`, a dot in the domain), company (optional, up to 120), topic (`products`, `on-prem`, `partnership`, `press`, `account-deletion`, `other`); a link may preselect one with `?topic=`, message (10 to 4,000) |
 | Content types | `application/x-www-form-urlencoded` and `application/json`; any other is `415` |
 | Body size | 64 KiB, read with a cap; over it is `413` |
 | Origin | The `Origin` header must equal `SITE_ORIGIN` (the site). Missing or different is `403`. `localhost` passes in development only |

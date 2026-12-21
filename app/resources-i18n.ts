@@ -4,7 +4,7 @@ import type {Locale} from './site';
 // (swatches, do and don't tiles, the asset list). The prose of each page is in content/resources/<slug>.{en,fr}.mdx.
 
 /** The date of the last edit of the privacy page, as an ISO date. The notice shows it; change it in the commit that edits the page. */
-export const privacyUpdated = '2026-12-07';
+export const privacyUpdated = '2026-12-21';
 
 /** Where to report a vulnerability in this website: GitHub's private reporting for the site's public repository (SECURITY.md). */
 export const reportUrl = 'https://github.com/skyengpro/another-landing/security/advisories/new';
@@ -22,7 +22,7 @@ export const resourcesUi = {
     draftBody: 'This page is a draft. It describes what we do today. Text in square brackets marks a fact we still have to confirm.',
     reportLink: 'Security tab of the website’s repository',
     updatedLabel: 'Last updated',
-    updated: '7 December 2026',
+    updated: '21 December 2026',
     brand: {
       light: 'On a light surface', dark: 'On a dark surface', clear: 'Clear space', clearNote: 'x is half the height of the mark. Keep x free on every side.',
       min: 'Minimum size', minMark: 'Mark alone: 16 px', minLockup: 'Mark and name: 72 px wide',
@@ -59,7 +59,7 @@ export const resourcesUi = {
     draftBody: 'Cette page est un projet. Elle décrit ce que nous faisons aujourd’hui. Un texte entre crochets signale un fait que nous devons encore confirmer.',
     reportLink: 'onglet Security du dépôt du site',
     updatedLabel: 'Dernière mise à jour',
-    updated: '7 décembre 2026',
+    updated: '21 décembre 2026',
     brand: {
       light: 'Sur une surface claire', dark: 'Sur une surface sombre', clear: 'Zone de protection', clearNote: 'x vaut la moitié de la hauteur de la marque. Laissez x libre de chaque côté.',
       min: 'Taille minimale', minMark: 'Marque seule : 16 px', minLockup: 'Marque et nom : 72 px de large',

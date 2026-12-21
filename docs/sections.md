@@ -34,12 +34,13 @@ To add a docs page: add its slug to `docSlugs`, then add `<slug>.en.mdx` and `<s
 
 ## Resources
 
-The resources section holds branding, assets, privacy and security.
+The resources section holds branding, assets, privacy, security and account deletion.
 
 - **Branding** draws the logo, colours, type and button with the site's own elements, so the page cannot disagree with the site.
 - **Assets** lists the logo files in `public/brand/`, each with its size. The files are SVG only. The site has a test that forbids raster images in `app/`, so no PNG is offered. A PNG export would need a change to that test, in its own pull request.
 - **Privacy** is a draft under legal review. It ships with `robots: {index: false, follow: true}` and is left out of the sitemap ([app/sitemap.ts](../app/sitemap.ts)). When the owner has filled in the placeholders, remove the noindex in `app/[locale]/resources/[slug]/page.tsx` and the `draftPaths` entry in the sitemap, then update `privacyUpdated` in `app/resources-i18n.ts`.
 - **Security** describes the practices of Another and how to report a problem.
+- **Delete your account** is the page app stores ask for: how to ask (the contact form, topic `account-deletion`, which `?topic=` preselects), what is deleted and what is kept. The app's settings open it. A person on the team handles each request.
 
 The fonts and their licences are in [app/fonts/NOTICE.md](../app/fonts/NOTICE.md).
 

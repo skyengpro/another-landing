@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
 import test from 'node:test';
-import {check, clean, clientKey, createLimiter, limits, logLine, otlpLogs, sameOrigin, mediaType, topics} from '../app/contact.ts';
+import {check, clean, clientKey, createLimiter, limits, logLine, otlpLogs, sameOrigin, mediaType, topicFrom, topics} from '../app/contact.ts';
 
 const now = 1_800_000_000_000;
 const good = {name: 'Ada Ngo', email: 'ada@example.com', company: 'Acme', topic: 'on-prem', message: 'We want models on our own servers.', locale: 'fr', website: '', rendered: String(now - 10_000)};
@@ -151,4 +151,12 @@ test('every talk-to-us call to action points at the contact page', async () => {
   assert.match(await read('app/[locale]/solutions/page.tsx'), /<p>\{t\.ctaBody\}<\/p><ContactButton/);
   assert.match(await read('app/sitemap.ts'), /'\/contact'/);
   assert.match(await read('app/components/site-footer.tsx'), /'\/contact'/);
+});
+
+test('a link can preselect a topic, and only one from the list', () => {
+  assert.ok(topics.includes('account-deletion'), 'an account can be asked to be deleted through the form');
+  assert.equal(topicFrom('account-deletion'), 'account-deletion');
+  assert.equal(topicFrom('sales'), '');
+  assert.equal(topicFrom(undefined), '');
+  assert.equal(topicFrom(['press']), '');
 });
