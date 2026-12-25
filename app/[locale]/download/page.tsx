@@ -1,8 +1,10 @@
 import type {Metadata} from 'next';
+import Link from 'next/link';
 import {notFound} from 'next/navigation';
 import DownloadPicker from '../../download-picker';
 import Shell from '../../components/shell';
 import {Breadcrumbs, JsonLd, OpenAppButton, PageIntro} from '../../components/ui';
+import {extensionUi, storeUrl} from '../../extension';
 import {ui} from '../../i18n';
 import {isLocale, locales, pageMetadata, siteUrl, webAppUrl} from '../../site';
 
@@ -30,6 +32,7 @@ export default async function Page({params}: {params: Promise<{locale: string}>}
       <span className="mono note">{t.platforms}</span>
     </PageIntro>
     <section className="sec-body" aria-label={t.title}><DownloadPicker locale={locale} labels={{mobile: t.mobile, desktop: t.desktop, note: t.note}}/></section>
+    {storeUrl && <section className="prose"><h2>{extensionUi[locale].link}</h2><p>{extensionUi[locale].linkBody} <Link href={`/${locale}/extension`}>{extensionUi[locale].install}</Link></p></section>}
     <JsonLd data={{'@context': 'https://schema.org', '@type': 'SoftwareApplication', name: 'Another', applicationCategory: 'ProductivityApplication', operatingSystem: 'Windows, macOS, Linux, Android, iOS, Web', url: webAppUrl, downloadUrl: `${siteUrl}/${locale}/download`, inLanguage: locale}}/>
   </Shell>;
 }
