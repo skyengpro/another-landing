@@ -8,7 +8,12 @@ import {Breadcrumbs, ButtonLink, JsonLd, PageIntro, secondaryButton} from '../..
 import {privacyUpdated, reportUrl, resourcesUi} from '../../../resources-i18n';
 import {resourceSlugs, type ResourceSlug} from '../../../sections';
 import {isLocale, locales, pageMetadata, siteUrl, type Locale} from '../../../site';
+import {privacyApproved} from '../../../extension';
 import {entries} from '../entries';
+import ExtensionPrivacyEn from '@/content/shared/extension-privacy.en.mdx';
+import ExtensionPrivacyFr from '@/content/shared/extension-privacy.fr.mdx';
+
+const extensionPrivacy = {en: ExtensionPrivacyEn, fr: ExtensionPrivacyFr};
 
 export const dynamicParams = false;
 
@@ -45,7 +50,9 @@ export default async function Page({params}: {params: Promise<{locale: string; s
   if (!isLocale(locale) || !isSlug(slug)) notFound();
   const t = resourcesUi[locale];
   const {Body, meta} = entries[slug][locale];
+  const ExtensionPrivacy = privacyApproved ? extensionPrivacy[locale] : () => null;
   const parts = {
+    ExtensionPrivacy,
     LogoShowcase: () => <LogoShowcase locale={locale}/>, ClearSpace: () => <ClearSpace locale={locale}/>, DoDont: () => <DoDont locale={locale}/>,
     ColourRoles: () => <ColourRoles locale={locale}/>, TypeSpecimen: () => <TypeSpecimen locale={locale}/>, ButtonAnatomy: () => <ButtonAnatomy locale={locale}/>,
     AssetsList: () => <AssetsList locale={locale}/>,

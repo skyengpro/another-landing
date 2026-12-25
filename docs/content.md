@@ -1,8 +1,8 @@
 # How the content works
 
-The site has several pages: pricing, downloads, the LLM gateway, the model list, the integration guides, the docs and the resources. Each page is in English and French. This page explains how each is built, where its text and data live, and how to change it.
+The site has several pages: pricing, downloads, the LLM gateway, the model list, the integration guides, the docs and the resources. Each page is in English and French. This page explains how each is built and how to change it.
 
-For the download links, see [downloads](downloads.md). For the pricing, docs and resources sections, and where their text lives, see [sections](sections.md).
+For the download links, see [downloads](downloads.md). For the other sections, see [sections](sections.md).
 
 ## The pages
 
@@ -15,6 +15,7 @@ For the download links, see [downloads](downloads.md). For the pricing, docs and
 | `/en/contact` | `app/[locale]/contact/page.tsx` | The contact form, which posts to `/api/contact` ([contact](contact.md)) |
 | `/en/pricing` | `app/[locale]/pricing/page.tsx` | The full price list, XAF first, and how billing works |
 | `/en/download` | `app/[locale]/download/page.tsx` | The desktop and mobile downloads |
+| `/en/extension` | `app/[locale]/extension/page.tsx` | [The browser extension](sections.md#the-browser-extension) |
 | `/en/gateway` | `app/[locale]/gateway/page.tsx` | The LLM gateway: the API surfaces, sign-in, limits and billing |
 | `/en/models` | `app/[locale]/models/page.tsx` | The price tables for all models |
 | `/en/models/<slug>` | `app/[locale]/models/[model]/page.tsx` | One page per model |

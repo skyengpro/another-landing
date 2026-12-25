@@ -44,6 +44,40 @@ The resources section holds branding, assets, privacy, security and account dele
 
 The fonts and their licences are in [app/fonts/NOTICE.md](../app/fonts/NOTICE.md).
 
+## The browser extension
+
+The page `/extension` has the button to the extension's entry in the Chrome Web Store. The entry is unlisted, so this page is how people find it. Two values in [app/extension.ts](../app/extension.ts) hold it back until the owner says yes:
+
+| Value | While it is empty or false | Set it when |
+|---|---|---|
+| `privacyApproved` | The privacy page has no part on the extension | The owner approved `content/shared/extension-privacy.{en,fr}.mdx`. The store asks for this text before its review |
+| `storeUrl` | `/extension` is a 404. The sitemap and the download page do not name it | The store approved the extension, and the desktop app offers it |
+
+```mermaid
+sequenceDiagram
+  participant P as "Person"
+  participant S as "/extension<br/>app/[locale]/extension/page.tsx"
+  participant W as "Chrome Web Store"
+  P->>S: GET /en/extension
+  alt storeUrl is empty
+    S --x P: 404
+  else storeUrl is set
+    S-->>P: steps, Add to Chrome
+    P->>W: storeUrl
+    W-->>P: Chrome's own install dialog
+  end
+```
+
+```mermaid
+stateDiagram-v2
+  [*] --> Hidden
+  Hidden --> PrivacyShown: privacyApproved
+  PrivacyShown --> InReview: submitted by hand in the store
+  InReview --> PrivacyShown: refused by the store
+  InReview --> Live: storeUrl set, app offers it
+  Hidden --> Live: blocked, the store needs the privacy text
+```
+
 ## Related
 
 - [Content](content.md): the pages, the model catalogue and the look.

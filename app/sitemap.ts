@@ -1,4 +1,5 @@
 import type {MetadataRoute} from 'next';
+import {storeUrl} from './extension';
 import {getModels} from './models';
 import {productSlugs} from './products';
 import {docSlugs, resourceSlugs} from './sections';
@@ -22,6 +23,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...models.map(model => ({path: `/models/${model.slug}`, changeFrequency: 'weekly' as const, priority: 0.7})),
     {path: '/pricing', changeFrequency: 'weekly', priority: 0.9},
     {path: '/download', changeFrequency: 'weekly', priority: 0.8},
+    ...(storeUrl ? [{path: '/extension', changeFrequency: 'monthly' as const, priority: 0.6}] : []),
     {path: '/docs', changeFrequency: 'weekly', priority: 0.8},
     ...docSlugs.map(slug => ({path: `/docs/${slug}`, changeFrequency: 'monthly' as const, priority: 0.7})),
     {path: '/resources', changeFrequency: 'monthly', priority: 0.5},
