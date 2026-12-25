@@ -21,7 +21,7 @@ const blocks = {
     label: 'The site', title: 'Everything has its own page.', body: 'Six more pages for builders and buyers. Pick one.', more: 'Open',
     description: 'Another is four products: the Another app, an OpenAI- and Anthropic-compatible LLM Gateway, Kombi cloud agents and on-prem model hosting.',
     items: (count: number, price?: string) => [
-      ['gateway', 'The LLM Gateway', 'One base URL, two API styles, and a device-grant sign-in. No API key to leak.'],
+      ['gateway', 'The LLM Gateway', 'One base URL, two API styles, and a device-grant sign-in, or an API key for your scripts.'],
       ['models', 'Models', `${count} models${price ? `, from ${price} per million output tokens` : ''}.`],
       ['pricing', 'Pricing', 'Every price in XAF, and how billing works.'],
       ['docs', 'Docs', 'Quickstart, sign-in, errors, limits and the endpoint reference.'],
@@ -33,7 +33,7 @@ const blocks = {
     label: 'Le site', title: 'Chaque sujet a sa page.', body: 'Six autres pages pour les développeurs et les acheteurs. Choisissez-en une.', more: 'Ouvrir',
     description: 'Another, ce sont quatre produits : l’app Another, une passerelle LLM compatible OpenAI et Anthropic, les agents cloud Kombi et l’hébergement de modèles sur site.',
     items: (count: number, price?: string) => [
-      ['gateway', 'La passerelle LLM', 'Une seule URL de base, deux styles d’API et une connexion par flux d’appareil. Aucune clé d’API à laisser fuiter.'],
+      ['gateway', 'La passerelle LLM', 'Une seule URL de base, deux styles d’API et une connexion par flux d’appareil, ou une clé d’API pour vos scripts.'],
       ['models', 'Modèles', `${count} modèles${price ? `, à partir de ${price} le million de tokens de sortie` : ''}.`],
       ['pricing', 'Tarifs', 'Tous les prix en XAF, et le fonctionnement de la facturation.'],
       ['docs', 'Docs', 'Démarrage rapide, connexion, erreurs, limites et référence des points d’accès.'],

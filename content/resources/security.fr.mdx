@@ -11,7 +11,7 @@ export const meta = {
 
 - **Vous vous connectez avec votre e-mail.** Another vous envoie par e-mail un code à six chiffres. Chaque e-mail contient aussi un lien de connexion à usage unique. Il n’y a pas de mot de passe à voler ou à réutiliser. L’envoi est limité en fréquence, les essais erronés sont plafonnés, et Another répond de la même façon qu’une adresse ait ou non un compte.
 - **Un outil se connecte en votre nom.** Un outil en ligne de commande, un éditeur ou un script utilise l’autorisation d’appareil d’OAuth (« device authorization grant ») : il vous affiche un code, vous l’approuvez dans un navigateur, et l’outil reçoit un jeton qui vous appartient. La [page de la passerelle](/fr/gateway) montre les étapes.
-- **Il n’y a pas de clés d’API.** Une clé de longue durée, laissée dans un fichier ou un message, est le secret le plus facile à divulguer : Another n’en délivre donc pas.
+- **La clé d’API est l’exception.** Vous pouvez en créer une pour un script qui tourne sans vous. Vous choisissez ce qu’elle ouvre et quand elle expire, un an au plus. Another l’affiche une seule fois, n’en garde aucune copie et la refuse dès que vous la révoquez. Une clé dans un fichier fuit facilement : laissez vos outils se connecter quand ils le peuvent.
 
 ## Combien de temps dure un accès
 

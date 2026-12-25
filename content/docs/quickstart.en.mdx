@@ -7,7 +7,7 @@ export const meta = {
 
 ## Before you start
 
-You need an Another account, a terminal with `curl` and `jq`, and a model id. The gateway has no API keys: you sign in as yourself, and each call is charged to your Another balance.
+You need an Another account, a terminal with `curl` and `jq`, and a model id. You sign in as yourself, or you use an [API key](/en/docs/authentication#use-an-api-key) in a script that runs without you. Each call is charged to your Another balance.
 
 The gateway has two compatible surfaces. Use the OpenAI one if you do not know which to choose; use the Anthropic one if your tool is built on an Anthropic SDK. Their base URLs are on the [documentation index](/en/docs).
 
@@ -55,7 +55,7 @@ The [streaming page](/en/docs/streaming) lists the events in order.
 
 Every refusal has an HTTP status. Read the status first, then `error.code` in the body.
 
-- `401`: the token is missing, wrong or older than 5 minutes. [Refresh it](/en/docs/authentication) and try again once.
+- `401`: the token is missing, wrong or older than 5 minutes. [Refresh it](/en/docs/authentication) and try again once. An API key gets `401` when it has ended, was revoked or lacks the right scope.
 - `402`: your balance is spent. Add credit in the app.
 - `429`: you sent more than 30 requests in a minute. Wait for the number of seconds in the `Retry-After` header.
 - `502`, `503`, `504`: the model or the gateway had a problem. Retry after a short wait.

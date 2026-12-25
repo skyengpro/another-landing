@@ -37,7 +37,7 @@ export const docsUi: Record<Locale, Words> = {
       title: 'Conventions',
       items: [
         'Requests and answers are JSON (UTF-8), except the audio upload (multipart) and the streams (server-sent events).',
-        'Every call except the model lists needs a bearer access token. There are no API keys.',
+        'Every call except the model lists needs a bearer access token or an API key.',
         'Field names, JSON and code are the same in English and French. Only the prose changes.',
         'Prices are not repeated on these pages. See the [pricing page](/en/pricing).',
       ],
@@ -62,7 +62,7 @@ export const docsUi: Record<Locale, Words> = {
       title: 'Conventions',
       items: [
         'Les requêtes et les réponses sont en JSON (UTF-8), sauf l’envoi d’audio (multipart) et les flux (événements serveur, SSE).',
-        'Tout appel, sauf les listes de modèles, demande un jeton d’accès porteur (bearer). Il n’y a pas de clé d’API.',
+        'Tout appel, sauf les listes de modèles, demande un jeton d’accès porteur (bearer) ou une clé d’API.',
         'Les noms de champs, le JSON et le code sont identiques en français et en anglais. Seul le texte change.',
         'Les prix ne sont pas répétés dans ces pages. Voir la [page des tarifs](/fr/pricing).',
       ],
