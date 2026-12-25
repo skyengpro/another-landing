@@ -2,7 +2,7 @@ export const meta = {
   title: "Authentification",
   description: "Connexion à la passerelle LLM d’Another par le flux OAuth 2.0 « device grant » : demander un code, l’approuver, obtenir un jeton d’accès et le renouveler.",
   eyebrow: "Pour commencer",
-  lead: "Il n’y a pas de clé d’API. Un outil se connecte au nom d’une personne avec le flux OAuth device grant (RFC 8628) et envoie le jeton d’accès obtenu comme jeton porteur (bearer).",
+  lead: "Un outil se connecte au nom d’une personne avec le flux OAuth device grant (RFC 8628) et envoie le jeton d’accès obtenu comme jeton porteur (bearer). Un script qui tourne sans personne utilise une clé d’API.",
 };
 
 ## Comment fonctionne la connexion
@@ -138,8 +138,25 @@ Si deux copies de votre outil se renouvellent en même temps avec le même jeton
 
 Un renouvellement est aussi refusé quand le compte de la personne n’est plus actif.
 
+## Utiliser une clé d’API
+
+Utilisez une clé d’API pour un script ou un serveur auquel personne ne se connecte. Pour un outil qu’une personne utilise, préférez la connexion ci-dessus : son jeton d’accès dure 5 minutes, alors qu’une clé dure des jours ou des mois.
+
+Créez la clé dans l’application Another : ouvrez **You**, puis **Gateway keys**. Choisissez ce qu’elle ouvre et quand elle expire. L’application affiche la clé une seule fois : copiez-la à ce moment-là. Elle commence par `ak1.`. Envoyez-la comme un jeton d’accès :
+
+```http
+Authorization: Bearer <api_key>
+```
+
+- Une clé qui a la portée d’appel des modèles fonctionne sur l’interface OpenAI et sur l’interface Anthropic. Chaque appel est facturé au compte pour lequel la clé a été créée.
+- Une clé compte dans les mêmes [limites](/fr/docs/rate-limits) que la personne qui l’a créée.
+- Une clé ne se renouvelle pas. Quand elle expire, créez-en une autre.
+- Pour arrêter une clé, révoquez-la dans l’application. Son appel suivant reçoit `401`.
+
+Another ne garde aucune copie de la clé elle-même. Si vous la perdez, révoquez-la et créez-en une autre.
+
 ## Garder les jetons en sécurité
 
-- Traitez les deux jetons comme des mots de passe. Ne les écrivez ni dans un dépôt, ni dans un journal, ni dans une capture d’écran, ni dans une URL.
+- Traitez les deux jetons, et toute clé d’API, comme des mots de passe. Ne les écrivez ni dans un dépôt, ni dans un journal, ni dans une capture d’écran, ni dans une URL.
 - Le jeton d’accès est un jeton signé qui désigne le compte de la personne et la passerelle comme audience. Il ne contient pas l’adresse e-mail de la personne.
 - Pour arrêter un outil, jetez son jeton de renouvellement. Le jeton d’accès reste valable jusqu’à son expiration, dans les 5 minutes.

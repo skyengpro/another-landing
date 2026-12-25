@@ -123,7 +123,7 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'Tools that act', body: 'An agent that calls tools can change things. What it may do must stay under your control.'},
         ]},
         {label: 'Today', title: 'What protects you now', note: 'These are in the products today or in their design.', items: [
-          {title: 'No API keys to leak', body: 'A tool signs in as you with the OAuth device grant. The access token lasts 5 minutes.', status: 'alpha'},
+          {title: 'Tools sign in, without a key to leak', body: 'A tool signs in as you with the OAuth device grant. The access token lasts 5 minutes.', status: 'alpha'},
           {title: 'Credentials stay sealed', body: 'When you attach an MCP server, the agent never sees its credential. Another leases it for each call.', status: 'alpha'},
           {title: 'Every tool call is visible', body: 'Each tool call shows as a step in the conversation.', status: 'alpha'},
           {title: 'Device keys stay on the device', body: 'Each device keeps its signing key in its secure keystore, and the key never leaves it.', status: 'alpha'},
@@ -269,7 +269,7 @@ export const solutions: Record<Locale, Record<SolutionSlug, Topic>> = {
           {title: 'Des outils qui agissent', body: 'Un agent qui appelle des outils peut changer des choses. Ce qu’il a le droit de faire doit rester sous votre contrôle.'},
         ]},
         {label: 'Aujourd’hui', title: 'Ce qui vous protège maintenant', note: 'Cela existe dans les produits ou dans leur design.', items: [
-          {title: 'Pas de clés d’API à laisser fuiter', body: 'Un outil se connecte en votre nom avec le flux d’appareil OAuth. Le jeton d’accès dure 5 minutes.', status: 'alpha'},
+          {title: 'Des outils qui se connectent, sans clé à laisser fuiter', body: 'Un outil se connecte en votre nom avec le flux d’appareil OAuth. Le jeton d’accès dure 5 minutes.', status: 'alpha'},
           {title: 'Les identifiants restent scellés', body: 'Quand vous rattachez un serveur MCP, l’agent ne voit jamais son identifiant. Another le prête pour chaque appel.', status: 'alpha'},
           {title: 'Chaque appel d’outil est visible', body: 'Chaque appel d’outil apparaît comme une étape de la conversation.', status: 'alpha'},
           {title: 'Les clés d’appareil restent sur l’appareil', body: 'Chaque appareil garde sa clé de signature dans son coffre sécurisé, et la clé ne le quitte jamais.', status: 'alpha'},

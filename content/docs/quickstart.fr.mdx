@@ -7,7 +7,7 @@ export const meta = {
 
 ## Avant de commencer
 
-Il vous faut un compte Another, un terminal avec `curl` et `jq`, et l’identifiant d’un modèle. La passerelle n’a pas de clé d’API : vous vous connectez en votre nom, et chaque appel est facturé sur votre solde Another.
+Il vous faut un compte Another, un terminal avec `curl` et `jq`, et l’identifiant d’un modèle. Vous vous connectez en votre nom, ou vous utilisez une [clé d’API](/fr/docs/authentication#utiliser-une-cle-d-api) dans un script qui tourne sans vous. Chaque appel est facturé sur votre solde Another.
 
 La passerelle offre deux interfaces compatibles. Prenez celle d’OpenAI si vous hésitez, et celle d’Anthropic si votre outil repose sur un SDK Anthropic. Leurs URL de base sont sur l’[index de la documentation](/fr/docs).
 
@@ -55,7 +55,7 @@ La [page sur les flux](/fr/docs/streaming) liste les événements dans l’ordre
 
 Chaque refus a un statut HTTP. Lisez d’abord le statut, puis `error.code` dans le corps.
 
-- `401` : le jeton manque, est faux ou a plus de 5 minutes. [Renouvelez-le](/fr/docs/authentication) et réessayez une fois.
+- `401` : le jeton manque, est faux ou a plus de 5 minutes. [Renouvelez-le](/fr/docs/authentication) et réessayez une fois. Une clé d’API reçoit `401` quand elle a expiré, a été révoquée ou n’a pas la bonne portée.
 - `402` : votre solde est épuisé. Ajoutez du crédit dans l’app.
 - `429` : vous avez envoyé plus de 30 requêtes en une minute. Attendez le nombre de secondes de l’en-tête `Retry-After`.
 - `502`, `503`, `504` : le modèle ou la passerelle a eu un problème. Réessayez après une courte attente.

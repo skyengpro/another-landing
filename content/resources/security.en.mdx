@@ -11,7 +11,7 @@ export const meta = {
 
 - **You sign in with your email.** Another sends you a six-digit code by email. Each email also carries a single-use sign-in link. There is no password to steal or reuse. Sending is rate-limited, wrong tries are capped, and Another gives the same answer whether or not an address has an account.
 - **A tool signs in as you.** A command-line tool, an editor or a script uses the OAuth device authorization grant: it shows you a code, you approve it in a browser, and the tool receives a token that belongs to you. The [gateway page](/en/gateway) shows the steps.
-- **There are no API keys.** A long-lived key that sits in a file or a chat message is the easiest secret to leak, so Another does not issue one.
+- **An API key is the exception.** You can make one for a script that runs without you. You choose what it opens and when it ends, one year at most. Another shows it once, keeps no copy and refuses it as soon as you revoke it. A key in a file is easy to leak, so let your tools sign in where they can.
 
 ## How long access lasts
 

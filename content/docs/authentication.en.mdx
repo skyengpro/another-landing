@@ -2,7 +2,7 @@ export const meta = {
   title: "Authentication",
   description: "Sign in to the Another LLM Gateway with the OAuth 2.0 device authorization grant: request a code, approve it, collect an access token and refresh it.",
   eyebrow: "Getting started",
-  lead: "There are no API keys. A tool signs in as a person with the OAuth device grant (RFC 8628) and sends the access token it gets as a bearer token.",
+  lead: "A tool signs in as a person with the OAuth device grant (RFC 8628) and sends the access token it gets as a bearer token. A script that runs without a person uses an API key.",
 };
 
 ## How sign-in works
@@ -138,8 +138,25 @@ If two copies of your tool refresh at the same time with the same token, one of 
 
 A refresh is also refused when the person's account is no longer active.
 
+## Use an API key
+
+Use an API key for a script or a server that nobody signs in to. For a tool that a person uses, prefer the sign-in above: its access token lasts 5 minutes, and a key lasts for days or months.
+
+Make the key in the Another app: open **You**, then **Gateway keys**. Choose what it opens and when it ends. The app shows the key once, so copy it then. It starts with `ak1.`. Send it like an access token:
+
+```http
+Authorization: Bearer <api_key>
+```
+
+- A key with the scope to call the models works on the OpenAI and the Anthropic surface. Each call is charged to the account the key was made for.
+- A key counts in the same [rate limits](/en/docs/rate-limits) as the person who made it.
+- A key cannot be refreshed. When it ends, make a new one.
+- To stop a key, revoke it in the app. Its next call gets `401`.
+
+Another keeps no copy of the key itself. If you lose it, revoke it and make another.
+
 ## Keep tokens safe
 
-- Treat both tokens as passwords. Do not write them in a repository, a log, a screenshot or a URL.
+- Treat both tokens, and any API key, as passwords. Do not write them in a repository, a log, a screenshot or a URL.
 - The access token is a signed token that names the person's account and the gateway as its audience. It does not contain the person's email address.
 - To stop a tool, throw away its refresh token. The access token still works until it expires, within 5 minutes.
